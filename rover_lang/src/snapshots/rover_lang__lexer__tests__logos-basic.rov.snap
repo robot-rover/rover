@@ -1,0 +1,713 @@
+---
+source: rover_lang/src/lexer.rs
+expression: Logos test for basic.rov
+---
+- NewlineIndent: 0
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: add
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: int
+- Comma
+- Whitespace
+- Ident: b
+- Colon
+- Whitespace
+- Ident: int
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: a
+- Whitespace
+- Add
+- Whitespace
+- Ident: b
+- NewlineIndent: 0
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Proc
+- Whitespace
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- StringLiteral: "\"Hello, world!\""
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: bubble_sort
+- OpenParen
+- OpenBrace
+- IntLiteral: 0
+- Comma
+- Whitespace
+- IntLiteral: 1
+- Comma
+- Whitespace
+- IntLiteral: 3
+- Comma
+- Whitespace
+- IntLiteral: 2
+- Comma
+- Whitespace
+- IntLiteral: 0
+- CloseBrace
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: mult_generic
+- OpenParen
+- IntLiteral: 2
+- Comma
+- Whitespace
+- IntLiteral: 3
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: mult_generic
+- OpenParen
+- OpenBrace
+- IntLiteral: 1
+- Comma
+- Whitespace
+- IntLiteral: 2
+- CloseBrace
+- Comma
+- Whitespace
+- OpenBrace
+- IntLiteral: 3
+- Comma
+- Whitespace
+- IntLiteral: 4
+- CloseBrace
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: sum
+- OpenParen
+- OpenBrace
+- IntLiteral: 5
+- Comma
+- Whitespace
+- IntLiteral: 5
+- CloseBrace
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: mat_mult
+- OpenParen
+- OpenBrace
+- OpenBrace
+- IntLiteral: 1
+- Comma
+- Whitespace
+- IntLiteral: 2
+- CloseBrace
+- Comma
+- Whitespace
+- OpenBrace
+- IntLiteral: 3
+- Comma
+- Whitespace
+- IntLiteral: 4
+- CloseBrace
+- CloseBrace
+- Comma
+- Whitespace
+- OpenBrace
+- OpenBrace
+- IntLiteral: 1
+- Comma
+- Whitespace
+- IntLiteral: 2
+- CloseBrace
+- Comma
+- Whitespace
+- OpenBrace
+- IntLiteral: 3
+- Comma
+- Whitespace
+- IntLiteral: 4
+- CloseBrace
+- CloseBrace
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: test
+- OpenParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: is_tim
+- OpenParen
+- StringLiteral: "\"Tim\""
+- CloseParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: is_tim
+- OpenParen
+- StringLiteral: "\"Not Tim\""
+- CloseParen
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: mult_generic
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: T
+- Comma
+- Whitespace
+- Ident: b
+- Colon
+- Whitespace
+- Ident: T
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: a
+- Whitespace
+- Multiply
+- Whitespace
+- Ident: b
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: sub_vec
+- LessThan
+- Ident: N
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- Comma
+- Whitespace
+- Ident: b
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- Colon
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: c
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- Ident: a
+- Whitespace
+- Subtract
+- Whitespace
+- Ident: b
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: c
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: sum
+- LessThan
+- Ident: T
+- Comma
+- Whitespace
+- Ident: N
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: T
+- OpenBrace
+- Ident: N
+- CloseBrace
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: T
+- Colon
+- NewlineIndent: 2
+- Var
+- Whitespace
+- Ident: s
+- Colon
+- Whitespace
+- Ident: T
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- NewlineIndent: 2
+- For
+- Whitespace
+- Ident: i
+- Whitespace
+- In
+- Whitespace
+- IntLiteral: 0
+- Colon
+- Ident: N
+- Colon
+- NewlineIndent: 4
+- Ident: s
+- Whitespace
+- AddAssign
+- Whitespace
+- Ident: a
+- OpenBrace
+- Ident: i
+- CloseBrace
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: s
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: mat_mult
+- LessThan
+- Ident: I
+- Comma
+- Ident: J
+- Comma
+- Ident: K
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: float
+- OpenBrace
+- Ident: I
+- Comma
+- Whitespace
+- Ident: J
+- CloseBrace
+- Comma
+- Whitespace
+- Ident: b
+- Colon
+- Whitespace
+- Ident: float
+- OpenBrace
+- Ident: J
+- Comma
+- Whitespace
+- Ident: K
+- CloseBrace
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: float
+- OpenBrace
+- Ident: I
+- Comma
+- Whitespace
+- Ident: K
+- CloseBrace
+- Colon
+- NewlineIndent: 2
+- Var
+- Whitespace
+- Ident: c
+- Colon
+- Whitespace
+- Ident: float
+- OpenBrace
+- Colon
+- Comma
+- Whitespace
+- Colon
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- FloatLiteral: 0
+- OpenBrace
+- Period
+- Comma
+- Period
+- CloseBrace
+- NewlineIndent: 2
+- NewlineIndent: 2
+- For
+- Whitespace
+- Ident: i
+- Whitespace
+- In
+- Whitespace
+- IntLiteral: 0
+- Colon
+- Ident: N
+- Colon
+- NewlineIndent: 4
+- For
+- Whitespace
+- Ident: j
+- Whitespace
+- In
+- Whitespace
+- IntLiteral: 0
+- Colon
+- Ident: N
+- Colon
+- NewlineIndent: 6
+- Val
+- Whitespace
+- Ident: dot
+- Whitespace
+- Assign
+- Whitespace
+- Ident: sum
+- OpenParen
+- Ident: a
+- OpenBrace
+- Ident: i
+- Comma
+- Whitespace
+- Colon
+- CloseBrace
+- Whitespace
+- Multiply
+- Whitespace
+- Ident: b
+- OpenBrace
+- Colon
+- Comma
+- Whitespace
+- Ident: j
+- CloseBrace
+- CloseParen
+- NewlineIndent: 6
+- Ident: c
+- OpenBrace
+- Ident: i
+- Comma
+- Whitespace
+- Ident: j
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- Ident: c
+- OpenBrace
+- Ident: i
+- Comma
+- Whitespace
+- Ident: j
+- CloseBrace
+- Whitespace
+- Add
+- Whitespace
+- Ident: dot
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: c
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Proc
+- Whitespace
+- Ident: test
+- OpenParen
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: vec
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Colon
+- IntLiteral: 10
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- OpenBrace
+- Period
+- CloseBrace
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: vec
+- CloseParen
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: arange
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Colon
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- Colon
+- IntLiteral: 20
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: arange
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: a
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- Colon
+- IntLiteral: 20
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: b
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 0
+- NewlineIndent: 2
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: c
+- Whitespace
+- Assign
+- Whitespace
+- Ident: add
+- OpenParen
+- Ident: a
+- Comma
+- Whitespace
+- Ident: b
+- OpenBrace
+- Period
+- CloseBrace
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: bubble_sort
+- LessThan
+- Ident: N
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- Colon
+- NewlineIndent: 2
+- Var
+- Whitespace
+- Ident: swapped
+- Whitespace
+- Assign
+- Whitespace
+- Ident: "true"
+- NewlineIndent: 2
+- While
+- Whitespace
+- Ident: swapped
+- Colon
+- NewlineIndent: 4
+- Ident: swapped
+- Whitespace
+- Assign
+- Whitespace
+- Ident: "false"
+- NewlineIndent: 4
+- For
+- Whitespace
+- Ident: i
+- Whitespace
+- In
+- Whitespace
+- IntLiteral: 0
+- Colon
+- Ident: N
+- IntLiteral: -1
+- Colon
+- NewlineIndent: 6
+- If
+- Whitespace
+- Ident: a
+- OpenBrace
+- Ident: i
+- CloseBrace
+- Whitespace
+- GreaterThan
+- Whitespace
+- Ident: a
+- OpenBrace
+- Ident: i
+- IntLiteral: 1
+- CloseBrace
+- Colon
+- NewlineIndent: 8
+- Ident: let
+- Whitespace
+- Ident: tmp
+- Whitespace
+- Assign
+- Whitespace
+- Ident: a
+- OpenBrace
+- Ident: i
+- CloseBrace
+- NewlineIndent: 8
+- Ident: a
+- OpenBrace
+- Ident: i
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- Ident: a
+- OpenBrace
+- Ident: i
+- IntLiteral: 1
+- CloseBrace
+- NewlineIndent: 8
+- Ident: a
+- OpenBrace
+- Ident: i
+- IntLiteral: 1
+- CloseBrace
+- Whitespace
+- Assign
+- Whitespace
+- Ident: tmp
+- NewlineIndent: 8
+- Ident: swapped
+- Whitespace
+- Assign
+- Whitespace
+- Ident: "true"
+- NewlineIndent: 6
+- Else
+- Colon
+- NewlineIndent: 8
+- Pass
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: a
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: is_tim
+- OpenParen
+- Ident: maybe_tim
+- Colon
+- Whitespace
+- Ident: str
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: bool
+- Colon
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: maybe_tim
+- Whitespace
+- Equals
+- Whitespace
+- StringLiteral: "\"Tim\""
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- Ident: "true"
+- NewlineIndent: 2
+- Else
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- Ident: "false"
+- NewlineIndent: 0

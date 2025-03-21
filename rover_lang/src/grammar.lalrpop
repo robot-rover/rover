@@ -1,0 +1,245 @@
+use super::super::{
+  lexer::{Token, LexerError},
+  parser::ast::*,
+};
+
+grammar;
+
+// Macros
+
+Comma<T>: Vec<T> = {
+  <mut v:(<T> ",")*> <e:T?> => match e {
+    None => v,
+    Some(e) => {
+      v.push(e);
+      v
+    }
+  }
+}
+
+Box<T>: Box<T> = {
+  <T> => Box::new(<>)
+}
+
+// Basics
+
+Type: Type = {
+  <scalar:Ident> => Type { <>, dims: Vec::new() },
+  <scalar:Ident> "[" <dims:Comma<Dim>> "]"
+    => Type { <> },
+}
+
+Dim: Dim = {
+  <int_lit?> ":" <int_lit?> => Dim::Range(<>),
+  <name:Ident> => Dim::Generic(<>),
+}
+
+pub Ident: Ident = {
+  <name:ident> => Ident { <> }
+}
+
+// Expressions
+
+Term: Expression = {
+  Literal => Expression::Literal(<>),
+  Ident => Expression::Ident(<>),
+  <func: Trm> "(" <args: Comma<Expr>> ")" => Expression::Call(Call { <> }),
+}
+
+Trm: Expr = { Term => Box::new(<>) }
+
+Expression: Expression = {
+  #[precedence(level="0")]
+  Term,
+  #[precedence(level="1")]
+  Slice => Expression::Slice(<>),
+  #[precedence(level="2")] #[assoc(side="left")]
+  <lhs: Box<Expression>> "*" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Mul }),
+  <lhs: Box<Expression>> "/" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Div }),
+  #[precedence(level="3")] #[assoc(side="left")]
+  <lhs: Box<Expression>> "+" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Add }),
+  <lhs: Box<Expression>> "-" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Sub }),
+}
+
+Expr: Expr = {
+  Expression => Box::new(<>)
+}
+
+Literal: Literal = {
+  int_lit => Literal::Int(<>),
+  float_lit => Literal::Float(<>),
+  string_lit => Literal::String(<>),
+  "[" <Comma<Expression>> "]" => Literal::Array(<>),
+}
+
+Slice: Slice = {
+  <array: Trm> "[" <indicies: Comma<Index>> "]" => Slice { <> }
+}
+
+Index: Index = {
+  <Expr> => Index::Single(<>),
+  <Expr?> ":" <Expr?> => Index::Range(<>),
+  "." => Index::Broadcast,
+}
+
+// Statements
+
+Block: Vec<Statement> = {
+  "\n"* <mut s: (<Statement> "\n"*)*> <e: Statement> "\n"*
+    => {
+      s.push(e);
+      s
+    }
+}
+
+
+SimpleStatement: Statement = {
+  <Expr> => Statement::Void(<>),
+  VarDef => Statement::VarDef(<>),
+  Assign => Statement::Assign(<>),
+  "ret" <Expr> => Statement::Ret(<>),
+}
+
+ComplexStatement: Statement = {
+  ForLoop => Statement::ForLoop(<>),
+  WhileLoop => Statement::WhileLoop(<>),
+  IfStmt => Statement::IfStmt(<>),
+}
+
+Statement: Statement = {
+  <SimpleStatement> "\n", ComplexStatement
+}
+
+Stmt: Stmt = {
+  Statement => Box::new(<>)
+}
+
+IsDefVal: bool = {
+  "val" => true,
+  "var" => false,
+}
+
+VarDef: VarDef = {
+  <is_val: IsDefVal> <name: Ident> <typ: (":" <Type>)?> "=" <value: Expr>
+    => VarDef { <> }
+}
+
+Assign: Assign = {
+  <name: Ident> <typ: AssignType> <value: Expr>
+    => Assign { <>, index: vec![] }
+}
+
+AssignType: AssignType = {
+  "=" => AssignType::Assign,
+  "+=" => AssignType::AddAssign,
+  "*=" => AssignType::MulAssign,
+}
+
+ForLoop: ForLoop = {
+  "for" <var: Ident> "in" <start: Expr> ":" <end: Expr> ":" "\n"
+    "{" <body: Block> "}"
+      => ForLoop { var, body, range: (start, end) }
+}
+
+WhileLoop: WhileLoop = {
+  "while" <cond: Expr> ":" "\n"
+    "{" <body: Block> "}"
+      => WhileLoop { <> }
+}
+
+IfStmt: IfStmt = {
+  "if" <cond: Expr> ":" "\n"
+    "{" <body: Block> "}"
+    <else_body: ElseBody>
+      => IfStmt { <> }
+}
+
+ElseBody: Vec<Statement> = {
+  "else" ":" "\n" "{" <Block> "}",
+  /* nothing */ => vec![]
+}
+
+
+// Top Level
+
+pub Program: Program = {
+  "\n"* <functions: (<FuncDef> "\n"*)*> => Program { <> }
+}
+
+FuncDef: FuncDef = {
+  <is_pure: IsFuncPure>
+    <name: Ident>
+    <generics: FuncGenerics>
+    "(" <args: Comma<FuncArg>> ")"
+    <ret_type: ("->" <Type>)?> ":" "\n"
+    "{" <body: Block> "}"
+      => FuncDef { <> }
+}
+
+IsFuncPure: bool = {
+  "proc" => false,
+  "func" => true,
+}
+
+FuncGenerics: Vec<Ident> = {
+  "<" <Comma<Ident>> ">",
+  /* nothing */ => vec![]
+}
+
+FuncArg = { <Ident> ":" <Type> }
+
+extern {
+  type Location = usize;
+  type Error = LexerError;
+
+  enum Token {
+    "\n" => Token::Newline,
+    "{" => Token::OpenBlock,
+    "}" => Token::CloseBlock,
+
+    "func" => Token::Func,
+    "proc" => Token::Proc,
+    "var" => Token::Var,
+    "val" => Token::Val,
+    "ret" => Token::Ret,
+    "pass" => Token::Pass,
+    "in" => Token::In,
+    "for" => Token::For,
+    "while" => Token::While,
+    "if" => Token::If,
+    "else" => Token::Else,
+
+    "(" => Token::OpenParen,
+    ")" => Token::CloseParen,
+    "[" => Token::OpenBrace,
+    "]" => Token::CloseBrace,
+
+    ">" => Token::GreaterThan,
+    "<" => Token::LessThan,
+    "==" => Token::Equals,
+
+    ":" => Token::Colon,
+    "," => Token::Comma,
+    "." => Token::Period,
+    "->" => Token::Returns,
+
+    "+" => Token::Add,
+    "-" => Token::Subtract,
+    "*" => Token::Multiply,
+    "/" => Token::Divide,
+
+    "=" => Token::Assign,
+    "+=" => Token::AddAssign,
+    "*=" => Token::MulAssign,
+
+    string_lit => Token::StringLiteral(<String>),
+    int_lit => Token::IntLiteral(<i64>),
+    float_lit => Token::FloatLiteral(<f64>),
+
+    ident => Token::Ident(<String>),
+  }
+}

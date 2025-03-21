@@ -6,7 +6,7 @@ edition = "2024"
 [dependencies]
 logos = "0.14"
 serde = { version = "1.0", features = ["derive"] }
-ariadne = "0.4.1"
+ariadne = "0.5.1"
 thiserror = "2.0.12"
 lalrpop-util = "0.22.1"
 # strum_macros = "0.26.4"
