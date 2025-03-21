@@ -10,6 +10,10 @@
 - `tuple` are relational and columnar. You can select a subset of their fields,
   all fields are public, and types are not distinct (matching field types means
   matching type)
+- Slicing rules
+  - `.` is an elided dimension in a type, or a new dimension in a slice (like
+    numpy's np.newaxis)
+  - `:` is a range, with optionally elided start and end
 - % `object` has private fields by default and inheritance.
 - `throw` / `catch` errors.
   - % Compiler infers possible errors, ensures all are caught or documented

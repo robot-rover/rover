@@ -1,0 +1,618 @@
+---
+source: rover_lang/src/chunker.rs
+expression: Chunker test for basic.rov
+---
+- tokens:
+    - Comment: "# Python style comments"
+  children: []
+- tokens:
+    - Comment: "# Basic function declaration"
+  children: []
+- tokens:
+    - Func
+    - Ident: add
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: int
+    - Comma
+    - Ident: b
+    - Colon
+    - Ident: int
+    - CloseParen
+    - Colon
+  children:
+    - tokens:
+        - Ret
+        - Ident: a
+        - Add
+        - Ident: b
+      children: []
+- tokens:
+    - Comment: "# Need to use proc for doing I/O"
+  children: []
+- tokens:
+    - Ident: proc
+    - Ident: main
+    - OpenParen
+    - CloseParen
+    - Colon
+  children:
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - StringLiteral: "\"Hello, world!\""
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: bubble_sort
+        - OpenParen
+        - OpenBrace
+        - IntLiteral: 0
+        - Comma
+        - IntLiteral: 1
+        - Comma
+        - IntLiteral: 3
+        - Comma
+        - IntLiteral: 2
+        - Comma
+        - IntLiteral: 0
+        - CloseBrace
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: mult_generic
+        - OpenParen
+        - IntLiteral: 2
+        - Comma
+        - IntLiteral: 3
+        - CloseParen
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: mult_generic
+        - OpenParen
+        - OpenBrace
+        - IntLiteral: 1
+        - Comma
+        - IntLiteral: 2
+        - CloseBrace
+        - Comma
+        - OpenBrace
+        - IntLiteral: 3
+        - Comma
+        - IntLiteral: 4
+        - CloseBrace
+        - CloseParen
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: sum
+        - OpenParen
+        - OpenBrace
+        - IntLiteral: 5
+        - Comma
+        - IntLiteral: 5
+        - CloseBrace
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: mat_mult
+        - OpenParen
+        - OpenBrace
+        - OpenBrace
+        - IntLiteral: 1
+        - Comma
+        - IntLiteral: 2
+        - CloseBrace
+        - Comma
+        - OpenBrace
+        - IntLiteral: 3
+        - Comma
+        - IntLiteral: 4
+        - CloseBrace
+        - CloseBrace
+        - Comma
+        - OpenBrace
+        - OpenBrace
+        - IntLiteral: 1
+        - Comma
+        - IntLiteral: 2
+        - CloseBrace
+        - Comma
+        - OpenBrace
+        - IntLiteral: 3
+        - Comma
+        - IntLiteral: 4
+        - CloseBrace
+        - CloseBrace
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: test
+        - OpenParen
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: is_tim
+        - OpenParen
+        - StringLiteral: "\"Tim\""
+        - CloseParen
+        - CloseParen
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: is_tim
+        - OpenParen
+        - StringLiteral: "\"Not Tim\""
+        - CloseParen
+        - CloseParen
+      children: []
+- tokens:
+    - Func
+    - Ident: mult_generic
+    - GreaterThan
+    - Ident: T
+    - LessThan
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: T
+    - Comma
+    - Ident: b
+    - Colon
+    - Ident: T
+    - CloseParen
+    - Colon
+  children:
+    - tokens:
+        - Ret
+        - Ident: a
+        - Multiply
+        - Ident: b
+      children: []
+- tokens:
+    - Func
+    - Ident: sub_vec
+    - GreaterThan
+    - Ident: N
+    - LessThan
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: int
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - Comma
+    - Ident: b
+    - Colon
+    - Ident: int
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - CloseParen
+    - Returns
+    - Ident: int
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - Colon
+  children:
+    - tokens:
+        - Val
+        - Ident: c
+        - Colon
+        - Ident: int
+        - OpenBrace
+        - Ident: N
+        - CloseBrace
+        - Assign
+        - Ident: a
+        - Subtract
+        - Ident: b
+      children: []
+    - tokens:
+        - Ret
+        - Ident: c
+      children: []
+- tokens:
+    - Func
+    - Ident: sum
+    - GreaterThan
+    - Ident: T
+    - Comma
+    - Ident: N
+    - LessThan
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: T
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - CloseParen
+    - Returns
+    - Ident: T
+    - Colon
+  children:
+    - tokens:
+        - Var
+        - Ident: s
+        - Colon
+        - Ident: T
+        - Assign
+        - IntLiteral: 0
+      children: []
+    - tokens:
+        - Ident: for
+        - Ident: i
+        - Ident: in
+        - IntLiteral: 0
+        - Range
+        - Ident: N
+        - Colon
+      children:
+        - tokens:
+            - Ident: s
+            - Add
+            - Assign
+            - Ident: a
+            - OpenBrace
+            - Ident: i
+            - CloseBrace
+          children: []
+    - tokens:
+        - Ret
+        - Ident: s
+      children: []
+- tokens:
+    - Func
+    - Ident: mat_mult
+    - GreaterThan
+    - Ident: I
+    - Comma
+    - Ident: J
+    - Comma
+    - Ident: K
+    - LessThan
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: float
+    - OpenBrace
+    - Ident: I
+    - Comma
+    - Ident: J
+    - CloseBrace
+    - Comma
+    - Ident: b
+    - Colon
+    - Ident: float
+    - OpenBrace
+    - Ident: J
+    - Comma
+    - Ident: K
+    - CloseBrace
+    - CloseParen
+    - Returns
+    - Ident: float
+    - OpenBrace
+    - Ident: I
+    - Comma
+    - Ident: K
+    - CloseBrace
+    - Colon
+  children:
+    - tokens:
+        - Var
+        - Ident: c
+        - Colon
+        - Ident: float
+        - OpenBrace
+        - Period
+        - Comma
+        - Period
+        - CloseBrace
+        - Assign
+        - IntLiteral: 0
+        - Period
+        - IntLiteral: 0
+        - OpenBrace
+        - Period
+        - Comma
+        - Period
+        - CloseBrace
+      children: []
+    - tokens:
+        - Comment: "# TODO: Better foreach loop"
+      children: []
+    - tokens:
+        - Ident: for
+        - Ident: i
+        - Ident: in
+        - IntLiteral: 0
+        - Range
+        - Ident: N
+        - Colon
+      children:
+        - tokens:
+            - Ident: for
+            - Ident: j
+            - Ident: in
+            - IntLiteral: 0
+            - Range
+            - Ident: N
+            - Colon
+          children:
+            - tokens:
+                - Val
+                - Ident: dot
+                - Assign
+                - Ident: sum
+                - OpenParen
+                - Ident: a
+                - OpenBrace
+                - Ident: i
+                - Comma
+                - Colon
+                - CloseBrace
+                - Multiply
+                - Ident: b
+                - OpenBrace
+                - Colon
+                - Comma
+                - Ident: j
+                - CloseBrace
+                - CloseParen
+              children: []
+            - tokens:
+                - Ident: c
+                - OpenBrace
+                - Ident: i
+                - Comma
+                - Ident: j
+                - CloseBrace
+                - Assign
+                - Ident: c
+                - OpenBrace
+                - Ident: i
+                - Comma
+                - Ident: j
+                - CloseBrace
+                - Add
+                - Ident: dot
+              children: []
+    - tokens:
+        - Ret
+        - Ident: c
+      children: []
+- tokens:
+    - Ident: proc
+    - Ident: test
+    - OpenParen
+    - CloseParen
+    - Colon
+  children:
+    - tokens:
+        - Val
+        - Ident: vec
+        - Colon
+        - Ident: int
+        - OpenBrace
+        - Range
+        - IntLiteral: 10
+        - CloseBrace
+        - Assign
+        - IntLiteral: 0
+        - OpenBrace
+        - Period
+        - CloseBrace
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: vec
+        - CloseParen
+      children: []
+    - tokens:
+        - Val
+        - Ident: arange
+        - Colon
+        - Ident: int
+        - OpenBrace
+        - Range
+        - CloseBrace
+        - Assign
+        - IntLiteral: 0
+        - Range
+        - IntLiteral: 20
+      children: []
+    - tokens:
+        - Ident: print
+        - OpenParen
+        - Ident: arange
+        - CloseParen
+      children: []
+    - tokens:
+        - Val
+        - Ident: a
+        - Assign
+        - IntLiteral: 0
+        - Range
+        - IntLiteral: 20
+      children: []
+    - tokens:
+        - Val
+        - Ident: b
+        - Assign
+        - IntLiteral: 1
+      children: []
+    - tokens:
+        - Comment: "# c is inferred to be int[..20]"
+      children: []
+    - tokens:
+        - Val
+        - Ident: c
+        - Assign
+        - Ident: add
+        - OpenParen
+        - Ident: a
+        - Comma
+        - Ident: b
+        - OpenBrace
+        - Period
+        - CloseBrace
+        - CloseParen
+      children: []
+- tokens:
+    - Func
+    - Ident: bubble_sort
+    - GreaterThan
+    - Ident: N
+    - LessThan
+    - OpenParen
+    - Ident: a
+    - Colon
+    - Ident: int
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - CloseParen
+    - Returns
+    - Ident: int
+    - OpenBrace
+    - Ident: N
+    - CloseBrace
+    - Colon
+  children:
+    - tokens:
+        - Var
+        - Ident: swapped
+        - Assign
+        - Ident: "true"
+      children: []
+    - tokens:
+        - Ident: while
+        - Ident: swapped
+        - Colon
+      children:
+        - tokens:
+            - Ident: swapped
+            - Assign
+            - Ident: "false"
+          children: []
+        - tokens:
+            - Ident: for
+            - Ident: i
+            - Ident: in
+            - IntLiteral: 0
+            - Range
+            - Ident: N
+            - IntLiteral: -1
+            - Colon
+          children:
+            - tokens:
+                - Ident: if
+                - Ident: a
+                - OpenBrace
+                - Ident: i
+                - CloseBrace
+                - LessThan
+                - Ident: a
+                - OpenBrace
+                - Ident: i
+                - IntLiteral: 1
+                - CloseBrace
+                - Colon
+              children:
+                - tokens:
+                    - Ident: let
+                    - Ident: tmp
+                    - Assign
+                    - Ident: a
+                    - OpenBrace
+                    - Ident: i
+                    - CloseBrace
+                  children: []
+                - tokens:
+                    - Ident: a
+                    - OpenBrace
+                    - Ident: i
+                    - CloseBrace
+                    - Assign
+                    - Ident: a
+                    - OpenBrace
+                    - Ident: i
+                    - IntLiteral: 1
+                    - CloseBrace
+                  children: []
+                - tokens:
+                    - Ident: a
+                    - OpenBrace
+                    - Ident: i
+                    - IntLiteral: 1
+                    - CloseBrace
+                    - Assign
+                    - Ident: tmp
+                  children: []
+                - tokens:
+                    - Ident: swapped
+                    - Assign
+                    - Ident: "true"
+                  children: []
+            - tokens:
+                - Ident: else
+                - Colon
+              children:
+                - tokens:
+                    - Pass
+                  children: []
+    - tokens:
+        - Ret
+        - Ident: a
+      children: []
+- tokens:
+    - Func
+    - Ident: is_tim
+    - OpenParen
+    - Ident: maybe_tim
+    - Colon
+    - Ident: str
+    - CloseParen
+    - Returns
+    - Ident: bool
+    - Colon
+  children:
+    - tokens:
+        - Ident: if
+        - Ident: maybe_tim
+        - Equals
+        - StringLiteral: "\"Tim\""
+        - Colon
+      children:
+        - tokens:
+            - Ret
+            - Ident: "true"
+          children: []
+    - tokens:
+        - Ident: else
+        - Colon
+      children:
+        - tokens:
+            - Ret
+            - Ident: "false"
+          children: []
