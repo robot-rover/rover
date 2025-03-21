@@ -173,6 +173,16 @@ expression: Logos test for basic.rov
 - CloseParen
 - CloseParen
 - NewlineIndent: 0
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: neg_one
+- Whitespace
+- Assign
+- Whitespace
+- Subtract
+- IntLiteral: 1
+- NewlineIndent: 0
 - NewlineIndent: 0
 - NewlineIndent: 0
 - Func
@@ -302,7 +312,7 @@ expression: Logos test for basic.rov
 - In
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - NewlineIndent: 4
@@ -373,10 +383,9 @@ expression: Logos test for basic.rov
 - Whitespace
 - Ident: float
 - OpenBrace
-- Colon
+- Period
 - Comma
-- Whitespace
-- Colon
+- Period
 - CloseBrace
 - Whitespace
 - Assign
@@ -396,7 +405,7 @@ expression: Logos test for basic.rov
 - In
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - NewlineIndent: 4
@@ -407,7 +416,7 @@ expression: Logos test for basic.rov
 - In
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - NewlineIndent: 6
@@ -479,7 +488,6 @@ expression: Logos test for basic.rov
 - Whitespace
 - Ident: int
 - OpenBrace
-- Colon
 - IntLiteral: 10
 - CloseBrace
 - Whitespace
@@ -502,13 +510,13 @@ expression: Logos test for basic.rov
 - Whitespace
 - Ident: int
 - OpenBrace
-- Colon
+- Period
 - CloseBrace
 - Whitespace
 - Assign
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - IntLiteral: 20
 - NewlineIndent: 2
 - Ident: print
@@ -524,7 +532,7 @@ expression: Logos test for basic.rov
 - Assign
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - IntLiteral: 20
 - NewlineIndent: 2
 - Val
@@ -605,9 +613,10 @@ expression: Logos test for basic.rov
 - In
 - Whitespace
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
-- IntLiteral: -1
+- Subtract
+- IntLiteral: 1
 - Colon
 - NewlineIndent: 6
 - If
@@ -622,11 +631,12 @@ expression: Logos test for basic.rov
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - Colon
 - NewlineIndent: 8
-- Ident: let
+- Val
 - Whitespace
 - Ident: tmp
 - Whitespace
@@ -647,12 +657,14 @@ expression: Logos test for basic.rov
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - NewlineIndent: 8
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - Whitespace
@@ -693,21 +705,24 @@ expression: Logos test for basic.rov
 - NewlineIndent: 2
 - If
 - Whitespace
+- Not
+- OpenParen
 - Ident: maybe_tim
 - Whitespace
 - Equals
 - Whitespace
 - StringLiteral: "\"Tim\""
+- CloseParen
 - Colon
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: "true"
+- Ident: "false"
 - NewlineIndent: 2
 - Else
 - Colon
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: "false"
+- Ident: "true"
 - NewlineIndent: 0

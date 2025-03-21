@@ -17,6 +17,8 @@ proc main():
   print(is_tim("Tim"))
   print(is_tim("Not Tim"))
 
+  val neg_one = -1
+
 
 func mult_generic<T>(a: T, b: T):
   ret a * b
@@ -27,38 +29,38 @@ func sub_vec<N>(a: int[N], b: int[N]) -> int[N]:
 
 func sum<T, N>(a: T[N]) -> T:
   var s: T = 0
-  for i in 0:N:
+  for i in 0..N:
     s += a[i]
   ret s
 
 func mat_mult<I,J,K>(a: float[I, J], b: float[J, K]) -> float[I, K]:
-  var c: float[:, :] = 0.0[.,.]
+  var c: float[.,.] = 0.0[.,.]
   # TODO: Better foreach loop
-  for i in 0:N:
-    for j in 0:N:
+  for i in 0..N:
+    for j in 0..N:
       val dot = sum(a[i, :] * b[:, j])
       c[i, j] = c[i, j] + dot
   ret c
 
 proc test():
-  val vec: int[:10] = 0[.]
+  val vec: int[10] = 0[.]
   print(vec)
-  val arange: int[:] = 0:20
+  val arange: int[.] = 0..20
   print(arange)
 
-  val a = 0:20
+  val a = 0..20
   val b = 1
 
-  # c is inferred to be int[:20]
+  # c is inferred to be int[20]
   val c = add(a, b[.])
 
 func bubble_sort<N>(a: int[N]) -> int[N]:
   var swapped = true
   while swapped:
     swapped = false
-    for i in 0:N-1:
+    for i in 0..N-1:
       if a[i] > a[i+1]:
-        let tmp = a[i]
+        val tmp = a[i]
         a[i] = a[i+1]
         a[i+1] = tmp
         swapped = true
@@ -67,7 +69,7 @@ func bubble_sort<N>(a: int[N]) -> int[N]:
   ret a
 
 func is_tim(maybe_tim: str) -> bool:
-  if maybe_tim == "Tim":
-    ret true
-  else:
+  if !(maybe_tim == "Tim"):
     ret false
+  else:
+    ret true

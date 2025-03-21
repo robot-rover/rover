@@ -30,8 +30,9 @@ Type: Type = {
 }
 
 Dim: Dim = {
-  <int_lit?> ":" <int_lit?> => Dim::Range(<>),
+  <int_lit> => Dim::Sized(<>),
   <name:Ident> => Dim::Generic(<>),
+  "." => Dim::Elided,
 }
 
 pub Ident: Ident = {
@@ -43,7 +44,10 @@ pub Ident: Ident = {
 Term: Expression = {
   Literal => Expression::Literal(<>),
   Ident => Expression::Ident(<>),
-  <func: Trm> "(" <args: Comma<Expr>> ")" => Expression::Call(Call { <> }),
+  "(" <Expression> ")",
+
+  // TODO: Eventually this will have to support arb expressions
+  <func: Ident> "(" <args: Comma<Expr>> ")" => Expression::Call(Call { <> }),
 }
 
 Trm: Expr = { Term => Box::new(<>) }
@@ -51,18 +55,41 @@ Trm: Expr = { Term => Box::new(<>) }
 Expression: Expression = {
   #[precedence(level="0")]
   Term,
+
   #[precedence(level="1")]
-  Slice => Expression::Slice(<>),
-  #[precedence(level="2")] #[assoc(side="left")]
+  Indexed => Expression::Indexed(<>),
+
+  #[precedence(level="2")]
+  "!" <val: Box<Expression>>
+    => Expression::Unary(Unary { <>, op: UnaryOp::Not }),
+  "-" <val: Box<Expression>>
+    => Expression::Unary(Unary { <>, op: UnaryOp::Neg }),
+
+  #[precedence(level="3")] #[assoc(side="left")]
+  <lhs: Box<Expression>> ".." <rhs: Box<Expression>>
+    => Expression::Range(<>),
+
+  #[precedence(level="4")] #[assoc(side="left")]
   <lhs: Box<Expression>> "*" <rhs: Box<Expression>>
     => Expression::Binary(Binary { <>, op: BinaryOp::Mul }),
   <lhs: Box<Expression>> "/" <rhs: Box<Expression>>
     => Expression::Binary(Binary { <>, op: BinaryOp::Div }),
-  #[precedence(level="3")] #[assoc(side="left")]
+
+  #[precedence(level="5")] #[assoc(side="left")]
   <lhs: Box<Expression>> "+" <rhs: Box<Expression>>
     => Expression::Binary(Binary { <>, op: BinaryOp::Add }),
   <lhs: Box<Expression>> "-" <rhs: Box<Expression>>
     => Expression::Binary(Binary { <>, op: BinaryOp::Sub }),
+
+  #[precedence(level="6")] #[assoc(side="left")]
+  <lhs: Box<Expression>> "<" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Less }),
+  <lhs: Box<Expression>> ">" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Greater }),
+
+  #[precedence(level="7")] #[assoc(side="left")]
+  <lhs: Box<Expression>> "==" <rhs: Box<Expression>>
+    => Expression::Binary(Binary { <>, op: BinaryOp::Eq }),
 }
 
 Expr: Expr = {
@@ -76,14 +103,14 @@ Literal: Literal = {
   "[" <Comma<Expression>> "]" => Literal::Array(<>),
 }
 
-Slice: Slice = {
-  <array: Trm> "[" <indicies: Comma<Index>> "]" => Slice { <> }
+Indexed: Indexed = {
+  <array: Trm> "[" <indicies: Comma<Index>> "]" => Indexed { <> }
 }
 
 Index: Index = {
   <Expr> => Index::Single(<>),
-  <Expr?> ":" <Expr?> => Index::Range(<>),
   "." => Index::Broadcast,
+  <Expr?> ":" <Expr?> => Index::Sliced(<>),
 }
 
 // Statements
@@ -102,6 +129,7 @@ SimpleStatement: Statement = {
   VarDef => Statement::VarDef(<>),
   Assign => Statement::Assign(<>),
   "ret" <Expr> => Statement::Ret(<>),
+  "pass" => Statement::Empty,
 }
 
 ComplexStatement: Statement = {
@@ -129,8 +157,8 @@ VarDef: VarDef = {
 }
 
 Assign: Assign = {
-  <name: Ident> <typ: AssignType> <value: Expr>
-    => Assign { <>, index: vec![] }
+  <target: Expr> <typ: AssignType> <value: Expr>
+    => Assign { <> }
 }
 
 AssignType: AssignType = {
@@ -140,9 +168,9 @@ AssignType: AssignType = {
 }
 
 ForLoop: ForLoop = {
-  "for" <var: Ident> "in" <start: Expr> ":" <end: Expr> ":" "\n"
+  "for" <var: Ident> "in" <range: Expr> ":" "\n"
     "{" <body: Block> "}"
-      => ForLoop { var, body, range: (start, end) }
+      => ForLoop { <> }
 }
 
 WhileLoop: WhileLoop = {
@@ -218,6 +246,7 @@ extern {
     "[" => Token::OpenBrace,
     "]" => Token::CloseBrace,
 
+    "!" => Token::Not,
     ">" => Token::GreaterThan,
     "<" => Token::LessThan,
     "==" => Token::Equals,
@@ -225,6 +254,7 @@ extern {
     ":" => Token::Colon,
     "," => Token::Comma,
     "." => Token::Period,
+    ".." => Token::DoublePeriod,
     "->" => Token::Returns,
 
     "+" => Token::Add,

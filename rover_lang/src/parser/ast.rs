@@ -10,8 +10,9 @@ pub struct Type {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum Dim {
-    Range(Option<i64>, Option<i64>),
+    Sized(i64),
     Generic(Ident),
+    Elided,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -25,9 +26,11 @@ pub struct Ident {
 pub enum Expression {
     Literal(Literal),
     Binary(Binary),
-    Slice(Slice),
+    Indexed(Indexed),
     Ident(Ident),
     Call(Call),
+    Range(Expr, Expr),
+    Unary(Unary),
 }
 
 pub type Expr = Box<Expression>;
@@ -53,10 +56,26 @@ pub enum BinaryOp {
     Sub,
     Mul,
     Div,
+
+    Less,
+    Greater,
+    Eq,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Slice {
+pub struct Unary {
+    pub val: Expr,
+    pub op: UnaryOp,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum UnaryOp {
+    Not,
+    Neg,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct Indexed {
     pub array: Expr,
     pub indicies: Vec<Index>,
 }
@@ -64,13 +83,13 @@ pub struct Slice {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum Index {
     Single(Expr),
-    Range(Option<Expr>, Option<Expr>),
+    Sliced(Option<Expr>, Option<Expr>),
     Broadcast,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
-    pub func: Expr,
+    pub func: Ident,
     pub args: Vec<Expr>,
 }
 
@@ -85,6 +104,7 @@ pub enum Statement {
     WhileLoop(WhileLoop),
     IfStmt(IfStmt),
     Ret(Expr),
+    Empty,
 }
 
 pub type Stmt = Box<Statement>;
@@ -99,8 +119,7 @@ pub struct VarDef {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Assign {
-    pub name: Ident,
-    pub index: Vec<Index>,
+    pub target: Expr,
     pub typ: AssignType,
     pub value: Expr,
 }
@@ -117,7 +136,7 @@ pub enum AssignType {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ForLoop {
     pub var: Ident,
-    pub range: (Expr, Expr),
+    pub range: Expr,
     pub body: Vec<Statement>,
 }
 

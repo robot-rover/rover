@@ -147,6 +147,12 @@ expression: lexer test for basic.rov
 - CloseParen
 - CloseParen
 - Newline
+- Val
+- Ident: neg_one
+- Assign
+- Subtract
+- IntLiteral: 1
+- Newline
 - CloseBlock
 - Func
 - Ident: mult_generic
@@ -246,7 +252,7 @@ expression: lexer test for basic.rov
 - Ident: i
 - In
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - Newline
@@ -306,9 +312,9 @@ expression: lexer test for basic.rov
 - Colon
 - Ident: float
 - OpenBrace
-- Colon
+- Period
 - Comma
-- Colon
+- Period
 - CloseBrace
 - Assign
 - FloatLiteral: 0
@@ -322,7 +328,7 @@ expression: lexer test for basic.rov
 - Ident: i
 - In
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - Newline
@@ -331,7 +337,7 @@ expression: lexer test for basic.rov
 - Ident: j
 - In
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
 - Colon
 - Newline
@@ -390,7 +396,6 @@ expression: lexer test for basic.rov
 - Colon
 - Ident: int
 - OpenBrace
-- Colon
 - IntLiteral: 10
 - CloseBrace
 - Assign
@@ -409,11 +414,11 @@ expression: lexer test for basic.rov
 - Colon
 - Ident: int
 - OpenBrace
-- Colon
+- Period
 - CloseBrace
 - Assign
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - IntLiteral: 20
 - Newline
 - Ident: print
@@ -425,7 +430,7 @@ expression: lexer test for basic.rov
 - Ident: a
 - Assign
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - IntLiteral: 20
 - Newline
 - Val
@@ -486,9 +491,10 @@ expression: lexer test for basic.rov
 - Ident: i
 - In
 - IntLiteral: 0
-- Colon
+- DoublePeriod
 - Ident: N
-- IntLiteral: -1
+- Subtract
+- IntLiteral: 1
 - Colon
 - Newline
 - OpenBlock
@@ -501,12 +507,13 @@ expression: lexer test for basic.rov
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - Colon
 - Newline
 - OpenBlock
-- Ident: let
+- Val
 - Ident: tmp
 - Assign
 - Ident: a
@@ -522,12 +529,14 @@ expression: lexer test for basic.rov
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - Newline
 - Ident: a
 - OpenBrace
 - Ident: i
+- Add
 - IntLiteral: 1
 - CloseBrace
 - Assign
@@ -564,14 +573,17 @@ expression: lexer test for basic.rov
 - Newline
 - OpenBlock
 - If
+- Not
+- OpenParen
 - Ident: maybe_tim
 - Equals
 - StringLiteral: "\"Tim\""
+- CloseParen
 - Colon
 - Newline
 - OpenBlock
 - Ret
-- Ident: "true"
+- Ident: "false"
 - Newline
 - CloseBlock
 - Else
@@ -579,7 +591,7 @@ expression: lexer test for basic.rov
 - Newline
 - OpenBlock
 - Ret
-- Ident: "false"
+- Ident: "true"
 - Newline
 - CloseBlock
 - CloseBlock

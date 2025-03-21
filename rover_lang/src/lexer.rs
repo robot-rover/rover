@@ -64,6 +64,8 @@ pub enum Token {
     #[token("]")]
     CloseBrace,
 
+    #[token("!")]
+    Not,
     #[token(">")]
     GreaterThan,
     #[token("<")]
@@ -77,6 +79,8 @@ pub enum Token {
     Comma,
     #[token(".")]
     Period,
+    #[token("..")]
+    DoublePeriod,
     #[token("->")]
     Returns,
 
@@ -98,9 +102,9 @@ pub enum Token {
 
     #[regex(r#""[^"]+""#, |lex| lex.slice().to_owned())]
     StringLiteral(String),
-    #[regex(r"(\+|-)?\d+", |lex| lex.slice().parse())]
+    #[regex(r"\d+", |lex| lex.slice().parse())]
     IntLiteral(i64),
-    #[regex(r"(\+|-)?\d+\.(\d+)?", |lex| lex.slice().parse())]
+    #[regex(r"\d+\.\d+", |lex| lex.slice().parse())]
     FloatLiteral(f64),
 
     #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_owned())]

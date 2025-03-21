@@ -1,0 +1,740 @@
+---
+source: rover_lang/src/parser/mod.rs
+expression: parser test for basic.rov
+---
+functions:
+  - is_pure: true
+    name:
+      name: add
+    generics: []
+    args:
+      - - name: a
+        - scalar:
+            name: int
+          dims: []
+      - - name: b
+        - scalar:
+            name: int
+          dims: []
+    ret_type: ~
+    body:
+      - Ret:
+          Binary:
+            lhs:
+              Ident:
+                name: a
+            rhs:
+              Ident:
+                name: b
+            op: Add
+  - is_pure: false
+    name:
+      name: main
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Literal:
+                  String: "\"Hello, world!\""
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: bubble_sort
+                  args:
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Int: 0
+                          - Literal:
+                              Int: 1
+                          - Literal:
+                              Int: 3
+                          - Literal:
+                              Int: 2
+                          - Literal:
+                              Int: 0
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: mult_generic
+                  args:
+                    - Literal:
+                        Int: 2
+                    - Literal:
+                        Int: 3
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: mult_generic
+                  args:
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Int: 1
+                          - Literal:
+                              Int: 2
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Int: 3
+                          - Literal:
+                              Int: 4
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: sum
+                  args:
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Int: 5
+                          - Literal:
+                              Int: 5
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: mat_mult
+                  args:
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Array:
+                                - Literal:
+                                    Int: 1
+                                - Literal:
+                                    Int: 2
+                          - Literal:
+                              Array:
+                                - Literal:
+                                    Int: 3
+                                - Literal:
+                                    Int: 4
+                    - Literal:
+                        Array:
+                          - Literal:
+                              Array:
+                                - Literal:
+                                    Int: 1
+                                - Literal:
+                                    Int: 2
+                          - Literal:
+                              Array:
+                                - Literal:
+                                    Int: 3
+                                - Literal:
+                                    Int: 4
+      - Void:
+          Call:
+            func:
+              name: test
+            args: []
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: is_tim
+                  args:
+                    - Literal:
+                        String: "\"Tim\""
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Call:
+                  func:
+                    name: is_tim
+                  args:
+                    - Literal:
+                        String: "\"Not Tim\""
+      - VarDef:
+          is_val: true
+          name:
+            name: neg_one
+          typ: ~
+          value:
+            Unary:
+              val:
+                Literal:
+                  Int: 1
+              op: Neg
+  - is_pure: true
+    name:
+      name: mult_generic
+    generics:
+      - name: T
+    args:
+      - - name: a
+        - scalar:
+            name: T
+          dims: []
+      - - name: b
+        - scalar:
+            name: T
+          dims: []
+    ret_type: ~
+    body:
+      - Ret:
+          Binary:
+            lhs:
+              Ident:
+                name: a
+            rhs:
+              Ident:
+                name: b
+            op: Mul
+  - is_pure: true
+    name:
+      name: sub_vec
+    generics:
+      - name: N
+    args:
+      - - name: a
+        - scalar:
+            name: int
+          dims:
+            - Generic:
+                name: N
+      - - name: b
+        - scalar:
+            name: int
+          dims:
+            - Generic:
+                name: N
+    ret_type:
+      scalar:
+        name: int
+      dims:
+        - Generic:
+            name: N
+    body:
+      - VarDef:
+          is_val: true
+          name:
+            name: c
+          typ:
+            scalar:
+              name: int
+            dims:
+              - Generic:
+                  name: N
+          value:
+            Binary:
+              lhs:
+                Ident:
+                  name: a
+              rhs:
+                Ident:
+                  name: b
+              op: Sub
+      - Ret:
+          Ident:
+            name: c
+  - is_pure: true
+    name:
+      name: sum
+    generics:
+      - name: T
+      - name: N
+    args:
+      - - name: a
+        - scalar:
+            name: T
+          dims:
+            - Generic:
+                name: N
+    ret_type:
+      scalar:
+        name: T
+      dims: []
+    body:
+      - VarDef:
+          is_val: false
+          name:
+            name: s
+          typ:
+            scalar:
+              name: T
+            dims: []
+          value:
+            Literal:
+              Int: 0
+      - ForLoop:
+          var:
+            name: i
+          range:
+            Range:
+              - Literal:
+                  Int: 0
+              - Ident:
+                  name: N
+          body:
+            - Assign:
+                target:
+                  Ident:
+                    name: s
+                typ: AddAssign
+                value:
+                  Indexed:
+                    array:
+                      Ident:
+                        name: a
+                    indicies:
+                      - Single:
+                          Ident:
+                            name: i
+      - Ret:
+          Ident:
+            name: s
+  - is_pure: true
+    name:
+      name: mat_mult
+    generics:
+      - name: I
+      - name: J
+      - name: K
+    args:
+      - - name: a
+        - scalar:
+            name: float
+          dims:
+            - Generic:
+                name: I
+            - Generic:
+                name: J
+      - - name: b
+        - scalar:
+            name: float
+          dims:
+            - Generic:
+                name: J
+            - Generic:
+                name: K
+    ret_type:
+      scalar:
+        name: float
+      dims:
+        - Generic:
+            name: I
+        - Generic:
+            name: K
+    body:
+      - VarDef:
+          is_val: false
+          name:
+            name: c
+          typ:
+            scalar:
+              name: float
+            dims:
+              - Elided
+              - Elided
+          value:
+            Indexed:
+              array:
+                Literal:
+                  Float: 0
+              indicies:
+                - Broadcast
+                - Broadcast
+      - ForLoop:
+          var:
+            name: i
+          range:
+            Range:
+              - Literal:
+                  Int: 0
+              - Ident:
+                  name: N
+          body:
+            - ForLoop:
+                var:
+                  name: j
+                range:
+                  Range:
+                    - Literal:
+                        Int: 0
+                    - Ident:
+                        name: N
+                body:
+                  - VarDef:
+                      is_val: true
+                      name:
+                        name: dot
+                      typ: ~
+                      value:
+                        Call:
+                          func:
+                            name: sum
+                          args:
+                            - Binary:
+                                lhs:
+                                  Indexed:
+                                    array:
+                                      Ident:
+                                        name: a
+                                    indicies:
+                                      - Single:
+                                          Ident:
+                                            name: i
+                                      - Sliced:
+                                          - ~
+                                          - ~
+                                rhs:
+                                  Indexed:
+                                    array:
+                                      Ident:
+                                        name: b
+                                    indicies:
+                                      - Sliced:
+                                          - ~
+                                          - ~
+                                      - Single:
+                                          Ident:
+                                            name: j
+                                op: Mul
+                  - Assign:
+                      target:
+                        Indexed:
+                          array:
+                            Ident:
+                              name: c
+                          indicies:
+                            - Single:
+                                Ident:
+                                  name: i
+                            - Single:
+                                Ident:
+                                  name: j
+                      typ: Assign
+                      value:
+                        Binary:
+                          lhs:
+                            Indexed:
+                              array:
+                                Ident:
+                                  name: c
+                              indicies:
+                                - Single:
+                                    Ident:
+                                      name: i
+                                - Single:
+                                    Ident:
+                                      name: j
+                          rhs:
+                            Ident:
+                              name: dot
+                          op: Add
+      - Ret:
+          Ident:
+            name: c
+  - is_pure: false
+    name:
+      name: test
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - VarDef:
+          is_val: true
+          name:
+            name: vec
+          typ:
+            scalar:
+              name: int
+            dims:
+              - Sized: 10
+          value:
+            Indexed:
+              array:
+                Literal:
+                  Int: 0
+              indicies:
+                - Broadcast
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Ident:
+                  name: vec
+      - VarDef:
+          is_val: true
+          name:
+            name: arange
+          typ:
+            scalar:
+              name: int
+            dims:
+              - Elided
+          value:
+            Range:
+              - Literal:
+                  Int: 0
+              - Literal:
+                  Int: 20
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Ident:
+                  name: arange
+      - VarDef:
+          is_val: true
+          name:
+            name: a
+          typ: ~
+          value:
+            Range:
+              - Literal:
+                  Int: 0
+              - Literal:
+                  Int: 20
+      - VarDef:
+          is_val: true
+          name:
+            name: b
+          typ: ~
+          value:
+            Literal:
+              Int: 1
+      - VarDef:
+          is_val: true
+          name:
+            name: c
+          typ: ~
+          value:
+            Call:
+              func:
+                name: add
+              args:
+                - Ident:
+                    name: a
+                - Indexed:
+                    array:
+                      Ident:
+                        name: b
+                    indicies:
+                      - Broadcast
+  - is_pure: true
+    name:
+      name: bubble_sort
+    generics:
+      - name: N
+    args:
+      - - name: a
+        - scalar:
+            name: int
+          dims:
+            - Generic:
+                name: N
+    ret_type:
+      scalar:
+        name: int
+      dims:
+        - Generic:
+            name: N
+    body:
+      - VarDef:
+          is_val: false
+          name:
+            name: swapped
+          typ: ~
+          value:
+            Ident:
+              name: "true"
+      - WhileLoop:
+          cond:
+            Ident:
+              name: swapped
+          body:
+            - Assign:
+                target:
+                  Ident:
+                    name: swapped
+                typ: Assign
+                value:
+                  Ident:
+                    name: "false"
+            - ForLoop:
+                var:
+                  name: i
+                range:
+                  Binary:
+                    lhs:
+                      Range:
+                        - Literal:
+                            Int: 0
+                        - Ident:
+                            name: N
+                    rhs:
+                      Literal:
+                        Int: 1
+                    op: Sub
+                body:
+                  - IfStmt:
+                      cond:
+                        Binary:
+                          lhs:
+                            Indexed:
+                              array:
+                                Ident:
+                                  name: a
+                              indicies:
+                                - Single:
+                                    Ident:
+                                      name: i
+                          rhs:
+                            Indexed:
+                              array:
+                                Ident:
+                                  name: a
+                              indicies:
+                                - Single:
+                                    Binary:
+                                      lhs:
+                                        Ident:
+                                          name: i
+                                      rhs:
+                                        Literal:
+                                          Int: 1
+                                      op: Add
+                          op: Greater
+                      body:
+                        - VarDef:
+                            is_val: true
+                            name:
+                              name: tmp
+                            typ: ~
+                            value:
+                              Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Ident:
+                                        name: i
+                        - Assign:
+                            target:
+                              Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Ident:
+                                        name: i
+                            typ: Assign
+                            value:
+                              Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Binary:
+                                        lhs:
+                                          Ident:
+                                            name: i
+                                        rhs:
+                                          Literal:
+                                            Int: 1
+                                        op: Add
+                        - Assign:
+                            target:
+                              Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Binary:
+                                        lhs:
+                                          Ident:
+                                            name: i
+                                        rhs:
+                                          Literal:
+                                            Int: 1
+                                        op: Add
+                            typ: Assign
+                            value:
+                              Ident:
+                                name: tmp
+                        - Assign:
+                            target:
+                              Ident:
+                                name: swapped
+                            typ: Assign
+                            value:
+                              Ident:
+                                name: "true"
+                      else_body:
+                        - Empty
+      - Ret:
+          Ident:
+            name: a
+  - is_pure: true
+    name:
+      name: is_tim
+    generics: []
+    args:
+      - - name: maybe_tim
+        - scalar:
+            name: str
+          dims: []
+    ret_type:
+      scalar:
+        name: bool
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            Unary:
+              val:
+                Binary:
+                  lhs:
+                    Ident:
+                      name: maybe_tim
+                  rhs:
+                    Literal:
+                      String: "\"Tim\""
+                  op: Eq
+              op: Not
+          body:
+            - Ret:
+                Ident:
+                  name: "false"
+          else_body:
+            - Ret:
+                Ident:
+                  name: "true"
