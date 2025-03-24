@@ -1,0 +1,27 @@
+---
+source: rover_lang/src/parser/mod.rs
+expression: parser test for simple/nofunc.rov
+---
+functions:
+  - is_pure: false
+    name:
+      name: main
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - VarDef:
+          is_val: true
+          name:
+            name: i
+          typ: ~
+          value:
+            Literal:
+              Int: 1
+      - Void:
+          Call:
+            func:
+              name: print
+            args:
+              - Ident:
+                  name: i

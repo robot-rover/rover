@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/lexer.rs
-expression: Logos test for basic.rov
+expression: Logos test for dims.rov
 ---
 - NewlineIndent: 0
 - NewlineIndent: 0

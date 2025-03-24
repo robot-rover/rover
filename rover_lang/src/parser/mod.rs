@@ -19,6 +19,8 @@ mod tests {
 
     use super::*;
 
+    use crate::test_foreach;
+
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = format!("parser-{}", file_name.replace("/", "-"));
         let test_desc = format!("parser test for {}", file_name);
@@ -46,8 +48,5 @@ mod tests {
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
 
-    #[test]
-    fn basic_sample_test() {
-        sample_test("basic.rov", include_str!("../../../samples/basic.rov"));
-    }
+    test_foreach!(sample_test, parser);
 }

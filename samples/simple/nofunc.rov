@@ -1,0 +1,3 @@
+proc main():
+  val i = 1
+  print(i)

@@ -1,0 +1,24 @@
+---
+source: rover_lang/src/lexer.rs
+expression: Logos test for simple/nofunc.rov
+---
+- Proc
+- Whitespace
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: i
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- Ident: i
+- CloseParen
+- NewlineIndent: 0

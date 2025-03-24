@@ -1,0 +1,22 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/nofunc.rov
+---
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- Val
+- Ident: i
+- Assign
+- IntLiteral: 1
+- Newline
+- Ident: print
+- OpenParen
+- Ident: i
+- CloseParen
+- Newline
+- CloseBlock

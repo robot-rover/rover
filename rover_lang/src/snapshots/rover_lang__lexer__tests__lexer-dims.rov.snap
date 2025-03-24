@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/lexer.rs
-expression: lexer test for basic.rov
+expression: lexer test for dims.rov
 ---
 - Newline
 - Func
