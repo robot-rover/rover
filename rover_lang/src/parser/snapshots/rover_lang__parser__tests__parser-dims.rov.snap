@@ -19,14 +19,14 @@ functions:
     ret_type: ~
     body:
       - Ret:
-          Binary:
-            lhs:
-              Ident:
-                name: a
-            rhs:
-              Ident:
-                name: b
-            op: Add
+          Call:
+            func:
+              name: +
+            args:
+              - Ident:
+                  name: a
+              - Ident:
+                  name: b
   - is_pure: false
     name:
       name: main
@@ -181,11 +181,12 @@ functions:
             name: neg_one
           typ: ~
           value:
-            Unary:
-              val:
-                Literal:
-                  Int: 1
-              op: Neg
+            Call:
+              func:
+                name: "-"
+              args:
+                - Literal:
+                    Int: 1
   - is_pure: true
     name:
       name: mult_generic
@@ -203,14 +204,14 @@ functions:
     ret_type: ~
     body:
       - Ret:
-          Binary:
-            lhs:
-              Ident:
-                name: a
-            rhs:
-              Ident:
-                name: b
-            op: Mul
+          Call:
+            func:
+              name: "*"
+            args:
+              - Ident:
+                  name: a
+              - Ident:
+                  name: b
   - is_pure: true
     name:
       name: sub_vec
@@ -247,14 +248,14 @@ functions:
               - Generic:
                   name: N
           value:
-            Binary:
-              lhs:
-                Ident:
-                  name: a
-              rhs:
-                Ident:
-                  name: b
-              op: Sub
+            Call:
+              func:
+                name: "-"
+              args:
+                - Ident:
+                    name: a
+                - Ident:
+                    name: b
       - Ret:
           Ident:
             name: c
@@ -395,32 +396,32 @@ functions:
                           func:
                             name: sum
                           args:
-                            - Binary:
-                                lhs:
-                                  Indexed:
-                                    array:
-                                      Ident:
-                                        name: a
-                                    indicies:
-                                      - Single:
-                                          Ident:
-                                            name: i
-                                      - Sliced:
-                                          - ~
-                                          - ~
-                                rhs:
-                                  Indexed:
-                                    array:
-                                      Ident:
-                                        name: b
-                                    indicies:
-                                      - Sliced:
-                                          - ~
-                                          - ~
-                                      - Single:
-                                          Ident:
-                                            name: j
-                                op: Mul
+                            - Call:
+                                func:
+                                  name: "*"
+                                args:
+                                  - Indexed:
+                                      array:
+                                        Ident:
+                                          name: a
+                                      indicies:
+                                        - Single:
+                                            Ident:
+                                              name: i
+                                        - Sliced:
+                                            - ~
+                                            - ~
+                                  - Indexed:
+                                      array:
+                                        Ident:
+                                          name: b
+                                      indicies:
+                                        - Sliced:
+                                            - ~
+                                            - ~
+                                        - Single:
+                                            Ident:
+                                              name: j
                   - Assign:
                       target:
                         Indexed:
@@ -436,23 +437,23 @@ functions:
                                   name: j
                       typ: Assign
                       value:
-                        Binary:
-                          lhs:
-                            Indexed:
-                              array:
-                                Ident:
-                                  name: c
-                              indicies:
-                                - Single:
-                                    Ident:
-                                      name: i
-                                - Single:
-                                    Ident:
-                                      name: j
-                          rhs:
-                            Ident:
-                              name: dot
-                          op: Add
+                        Call:
+                          func:
+                            name: +
+                          args:
+                            - Indexed:
+                                array:
+                                  Ident:
+                                    name: c
+                                indicies:
+                                  - Single:
+                                      Ident:
+                                        name: i
+                                  - Single:
+                                      Ident:
+                                        name: j
+                            - Ident:
+                                name: dot
       - Ret:
           Ident:
             name: c
@@ -589,46 +590,46 @@ functions:
                 var:
                   name: i
                 range:
-                  Binary:
-                    lhs:
-                      Range:
-                        - Literal:
-                            Int: 0
-                        - Ident:
-                            name: N
-                    rhs:
-                      Literal:
-                        Int: 1
-                    op: Sub
+                  Call:
+                    func:
+                      name: "-"
+                    args:
+                      - Range:
+                          - Literal:
+                              Int: 0
+                          - Ident:
+                              name: N
+                      - Literal:
+                          Int: 1
                 body:
                   - IfStmt:
                       cond:
-                        Binary:
-                          lhs:
-                            Indexed:
-                              array:
-                                Ident:
-                                  name: a
-                              indicies:
-                                - Single:
-                                    Ident:
-                                      name: i
-                          rhs:
-                            Indexed:
-                              array:
-                                Ident:
-                                  name: a
-                              indicies:
-                                - Single:
-                                    Binary:
-                                      lhs:
-                                        Ident:
-                                          name: i
-                                      rhs:
-                                        Literal:
-                                          Int: 1
-                                      op: Add
-                          op: Greater
+                        Call:
+                          func:
+                            name: ">"
+                          args:
+                            - Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Ident:
+                                        name: i
+                            - Indexed:
+                                array:
+                                  Ident:
+                                    name: a
+                                indicies:
+                                  - Single:
+                                      Call:
+                                        func:
+                                          name: +
+                                        args:
+                                          - Ident:
+                                              name: i
+                                          - Literal:
+                                              Int: 1
                       body:
                         - VarDef:
                             is_val: true
@@ -662,14 +663,14 @@ functions:
                                     name: a
                                 indicies:
                                   - Single:
-                                      Binary:
-                                        lhs:
-                                          Ident:
-                                            name: i
-                                        rhs:
-                                          Literal:
-                                            Int: 1
-                                        op: Add
+                                      Call:
+                                        func:
+                                          name: +
+                                        args:
+                                          - Ident:
+                                              name: i
+                                          - Literal:
+                                              Int: 1
                         - Assign:
                             target:
                               Indexed:
@@ -678,14 +679,14 @@ functions:
                                     name: a
                                 indicies:
                                   - Single:
-                                      Binary:
-                                        lhs:
-                                          Ident:
-                                            name: i
-                                        rhs:
-                                          Literal:
-                                            Int: 1
-                                        op: Add
+                                      Call:
+                                        func:
+                                          name: +
+                                        args:
+                                          - Ident:
+                                              name: i
+                                          - Literal:
+                                              Int: 1
                             typ: Assign
                             value:
                               Ident:
@@ -719,17 +720,18 @@ functions:
     body:
       - IfStmt:
           cond:
-            Unary:
-              val:
-                Binary:
-                  lhs:
-                    Ident:
-                      name: maybe_tim
-                  rhs:
-                    Literal:
-                      String: "\"Tim\""
-                  op: Eq
-              op: Not
+            Call:
+              func:
+                name: "!"
+              args:
+                - Call:
+                    func:
+                      name: "=="
+                    args:
+                      - Ident:
+                          name: maybe_tim
+                      - Literal:
+                          String: "\"Tim\""
           body:
             - Ret:
                 Ident:

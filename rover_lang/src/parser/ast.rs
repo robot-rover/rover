@@ -25,12 +25,10 @@ pub struct Ident {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum Expression {
     Literal(Literal),
-    Binary(Binary),
     Indexed(Indexed),
     Ident(Ident),
     Call(Call),
     Range(Expr, Expr),
-    Unary(Unary),
 }
 
 pub type Expr = Box<Expression>;
@@ -41,37 +39,6 @@ pub enum Literal {
     Float(f64),
     String(String),
     Array(Vec<Expression>),
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Binary {
-    pub lhs: Expr,
-    pub rhs: Expr,
-    pub op: BinaryOp,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum BinaryOp {
-    Add,
-    Sub,
-    Mul,
-    Div,
-
-    Less,
-    Greater,
-    Eq,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Unary {
-    pub val: Expr,
-    pub op: UnaryOp,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum UnaryOp {
-    Not,
-    Neg,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -90,7 +57,17 @@ pub enum Index {
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
     pub func: Ident,
-    pub args: Vec<Expr>,
+    pub args: Vec<Expression>,
+}
+
+impl Call {
+    pub fn binop(op: &str, lhs: Expression, rhs: Expression) -> Self {
+        Call { func: Ident { name: op.to_owned() }, args: vec![lhs, rhs] }
+    }
+
+    pub fn unop(op: &str, val: Expression) -> Self {
+        Call { func: Ident { name: op.to_owned() }, args: vec![val] }
+    }
 }
 
 // Statements
