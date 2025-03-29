@@ -65,17 +65,22 @@ pub struct FuncDefScope<'ast> {
 }
 
 impl<'ast> FuncDefScope<'ast> {
-    pub fn parse_src_dim(&mut self, dim: &SrcDim) -> DimKey {
+    pub fn parse_src_dim(&mut self, dim: &'ast SrcDim) -> DimKey {
         match dim {
             &SrcDim::Sized(size) => self.dims.new_key(Dim::Constant(size.try_into().unwrap())),
-            SrcDim::Generic(ident) => *self.dims_vis.get(ident).unwrap(),
+            SrcDim::Generic(ident) => {
+                *self.dims_vis.entry(ident).or_insert_with(|| {
+                    let var_idx = self.dims.len().try_into().unwrap();
+                    self.dims.new_key(Dim::Variable(var_idx))
+                })
+            },
             SrcDim::Elided => self.new_dim(Dim::Top),
         }
     }
 
-    pub fn parse_type_sig(&mut self, sig: &TypeSig) -> TypeKey {
+    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig) -> TypeKey {
         let TypeSig { scalar, dims } = sig;
-        let scalar_ty = *self.types_vis.get(scalar).unwrap();
+        let scalar_ty = *dbg!(&self.types_vis).get(dbg!(scalar)).unwrap();
 
         if !dims.is_empty() {
             let dims = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
@@ -156,7 +161,7 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
         }
     }
 
-    pub fn new_ident(&mut self, ident: &'ast Ident, is_var: bool, typ: Option<&TypeSig>) {
+    pub fn new_ident(&mut self, ident: &'ast Ident, is_var: bool, typ: Option<&'ast TypeSig>) {
         let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
 
         let type_key = typ

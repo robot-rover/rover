@@ -157,4 +157,3 @@ pub struct FuncDef {
     pub body: Vec<Statement>,
 }
 
-fn resolve_idents(block: &Vec<Statement>) {}

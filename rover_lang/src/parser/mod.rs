@@ -4,7 +4,7 @@ use thiserror::Error;
 use crate::lexer;
 
 pub mod ast;
-lalrpop_mod!(grammar);
+lalrpop_mod!(pub grammar);
 
 #[derive(Debug, Error)]
 pub enum ParserError {

@@ -23,17 +23,17 @@ proc main():
 func mult_generic<T>(a: T, b: T):
   ret a * b
 
-func sub_vec<N>(a: int[N], b: int[N]) -> int[N]:
+func sub_vec(a: int[N], b: int[N]) -> int[N]:
   val c: int[N] = a - b
   ret c
 
-func sum<T, N>(a: T[N]) -> T:
+func sum<T>(a: T[N]) -> T:
   var s: T = 0
   for i in 0..N:
     s += a[i]
   ret s
 
-func mat_mult<I,J,K>(a: float[I, J], b: float[J, K]) -> float[I, K]:
+func mat_mult(a: float[I, J], b: float[J, K]) -> float[I, K]:
   var c: float[.,.] = 0.0[.,.]
   # TODO: Better foreach loop
   for i in 0..N:
@@ -54,7 +54,7 @@ proc test():
   # c is inferred to be int[20]
   val c = add(a, b[.])
 
-func bubble_sort<N>(a: int[N]) -> int[N]:
+func bubble_sort(a: int[N]) -> int[N]:
   var swapped = true
   while swapped:
     swapped = false

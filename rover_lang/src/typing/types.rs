@@ -11,12 +11,15 @@ pub enum Scalar {
     Integral,
     Rational,
     String,
+    Boolean,
 }
 
 pub struct Builtins {
     int_ident: Ident,
     float_ident: Ident,
     str_ident: Ident,
+    bool_ident: Ident,
+    print_ident: Ident,
 }
 
 impl Builtins {
@@ -31,14 +34,32 @@ impl Builtins {
             str_ident: Ident {
                 name: "str".to_string(),
             },
+            bool_ident: Ident {
+                name: "bool".to_string(),
+            },
+            print_ident: Ident {
+                name: "print".to_string(),
+            },
         }
     }
 
-    pub fn get_map(&self) -> HashMap<&Ident, Scalar> {
+    pub fn get_types(&self) -> HashMap<&Ident, Scalar> {
         [
             (&self.int_ident, Scalar::Integral),
             (&self.float_ident, Scalar::Rational),
             (&self.str_ident, Scalar::String),
+            (&self.bool_ident, Scalar::Boolean),
+        ]
+        .into_iter()
+        .collect()
+    }
+
+    pub fn get_funcs(&self) -> HashMap<&Ident, FuncType> {
+        let mut fds = FuncDefScope::default();
+        let arg_ty = fds.new_type(Type::Top);
+        let print_func = FuncType { generics: vec![], args: vec![arg_ty], ret: None, fds };
+        [
+            (&self.print_ident, print_func),
         ]
         .into_iter()
         .collect()

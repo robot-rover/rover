@@ -8,13 +8,15 @@ use super::{
 
 pub fn type_check_mod<'ast>(module: &'ast Program) {
     let builtins = Builtins::new();
-    let default_vis = builtins.get_map();
+    let default_vis = builtins.get_types();
 
-    let functions = module
-        .functions
-        .iter()
-        .map(|f| (&f.name, parse_func_type(f, &default_vis)))
-        .collect();
+    let mut functions = builtins.get_funcs();
+    functions.extend(
+        module
+            .functions
+            .iter()
+            .map(|f| (&f.name, parse_func_type(f, &default_vis))),
+    );
 
     let mut file = ModScope { functions };
 

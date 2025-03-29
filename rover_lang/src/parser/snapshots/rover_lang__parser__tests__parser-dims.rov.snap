@@ -215,8 +215,7 @@ functions:
   - is_pure: true
     name:
       name: sub_vec
-    generics:
-      - name: N
+    generics: []
     args:
       - - name: a
         - scalar:
@@ -264,7 +263,6 @@ functions:
       name: sum
     generics:
       - name: T
-      - name: N
     args:
       - - name: a
         - scalar:
@@ -318,10 +316,7 @@ functions:
   - is_pure: true
     name:
       name: mat_mult
-    generics:
-      - name: I
-      - name: J
-      - name: K
+    generics: []
     args:
       - - name: a
         - scalar:
@@ -549,8 +544,7 @@ functions:
   - is_pure: true
     name:
       name: bubble_sort
-    generics:
-      - name: N
+    generics: []
     args:
       - - name: a
         - scalar:
