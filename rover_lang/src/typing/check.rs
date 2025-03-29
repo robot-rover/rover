@@ -6,8 +6,8 @@ use crate::parser::ast::*;
 use super::types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey};
 
 #[derive(Debug, Default)]
-pub struct ModScope {
-    functions: Vec<FuncType>,
+pub struct ModScope<'ast> {
+    functions: Vec<FuncType<'ast>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,21 +70,27 @@ impl<'ast> FuncDefScope<'ast> {
         }
     }
 
-    fn parse_type_sig(&mut self, sig: &TypeSig) -> Type {
+    pub fn parse_type_sig(&mut self, sig: &TypeSig) -> TypeKey {
         let TypeSig { scalar, dims } = sig;
         let scalar_ty = *self.types_vis.get(scalar).unwrap();
-        let dims = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
 
-        Type::Array { scalar: scalar_ty, dims }
+        if !dims.is_empty() {
+            let dims = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
+
+            self.new_type(Type::Array { scalar: scalar_ty, dims })
+        } else {
+            scalar_ty
+        }
     }
 
     pub fn new_type(&mut self, ty: Type) -> TypeKey {
         self.types.new_key(ty)
     }
 
-    pub fn new_named_type(&mut self, name: &'ast Ident, ty: Type) {
+    pub fn new_named_type(&mut self, name: &'ast Ident, ty: Type) -> TypeKey {
         let tkey = self.types.new_key(ty);
         self.types_vis.insert(name, tkey);
+        tkey
     }
 
     pub fn new_named_dim(&mut self, name: &'ast Ident, arg_idx: usize) {
@@ -103,7 +109,7 @@ impl<'ast> FuncDefScope<'ast> {
 
 #[derive(Debug)]
 pub struct FuncScope<'ast, 'm> {
-    pub ms: &'m mut ModScope,
+    pub ms: &'m mut ModScope<'ast>,
     ident_resolve: HashMap<*const Ident, IdentKey>,
     idents: Vec<IdentData>,
 
@@ -113,7 +119,7 @@ pub struct FuncScope<'ast, 'm> {
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
-    pub fn new(ms: &'m mut ModScope) -> Self {
+    pub fn new(ms: &'m mut ModScope<'ast>) -> Self {
         FuncScope {
             ms,
             ident_resolve: HashMap::new(),
@@ -145,10 +151,9 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
     pub fn new_ident(&mut self, ident: &'ast Ident, is_var: bool, typ: Option<&TypeSig>) {
         let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
 
-        let t = typ
+        let type_key = typ
             .map(|sig| self.fs.fds.parse_type_sig(sig))
-            .unwrap_or(Type::Top);
-        let type_key = self.fs.fds.types.new_key(t);
+            .unwrap_or_else(|| self.fs.fds.new_type(Type::Top));
 
         self.fs.ident_resolve.insert(ident, ikey);
         self.ident_vis.insert(ident, ikey);

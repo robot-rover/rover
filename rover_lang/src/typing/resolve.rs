@@ -7,7 +7,7 @@ use super::{check::{BlockScope, Constraint, ModScope, FuncScope}, types::{Dim, S
 
 // TODO:
 #[allow(dead_code)]
-pub fn type_check(function: &FuncDef, file: &mut ModScope) {
+pub fn type_check<'ast>(function: &'ast FuncDef, file: &mut ModScope<'ast>) {
     let mut fs = FuncScope::new(file);
     let mut bs = BlockScope::new(&mut fs);
 

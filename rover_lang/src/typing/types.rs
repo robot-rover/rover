@@ -1,4 +1,4 @@
-use ena::unify::{UnifyKey, UnifyValue};
+use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
 
 use crate::parser::ast::*;
@@ -102,26 +102,27 @@ impl<'a> UnifyKey for TypeKey {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub enum FuncSubType {
-    Type(Type),
-    Generic(u8),
+#[derive(Debug)]
+pub struct FuncType<'ast> {
+    generics: Vec<TypeKey>,
+    args: Vec<TypeKey>,
+    ret: Option<TypeKey>,
+    fds: FuncDefScope<'ast>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub struct FuncType {
-    num_gen: u8,
-    args: Vec<FuncSubType>,
-    ret: FuncSubType,
-}
-
-pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: im::HashMap<&'ast Ident, Scalar>) {
+pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: im::HashMap<&'ast Ident, Scalar>) -> FuncType<'ast> {
     let mut fds = FuncDefScope::default();
+    // TODO: Better way to extend fs idents
     for (ident, scalar) in type_vis {
         fds.new_named_type(ident, Type::Scalar(scalar));
     }
 
-    for (idx, generic) in func_def.generics.iter().enumerate() {
-        fds.new_named_type(generic, Type::Variable(idx.try_into().unwrap()));
-    }
+    // TODO: How to tell between type generics and dim generics
+    let generics = func_def.generics.iter().map(|g| fds.new_named_type(g, Type::Top)).collect();
+
+    let args = func_def.args.iter().map(|(_, ty)| fds.parse_type_sig(ty)).collect();
+
+    let ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
+
+    FuncType { generics, args, ret, fds }
 }
