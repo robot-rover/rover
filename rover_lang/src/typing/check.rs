@@ -3,7 +3,7 @@ use hashbrown::HashMap;
 
 use crate::parser::ast::*;
 
-use super::types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey};
+use super::types::{Dim, DimKey, FuncType, Type, TypeKey};
 
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {
@@ -36,8 +36,6 @@ impl From<&Index> for IndexKind {
     }
 }
 
-
-
 #[derive(Debug)]
 pub enum Constraint<'ast, 'm> {
     ArrayOf {
@@ -54,7 +52,7 @@ pub enum Constraint<'ast, 'm> {
         func: &'m FuncType<'ast>,
         args_ty: Vec<TypeKey>,
         ret_ty: TypeKey,
-    }
+    },
 }
 
 #[derive(Debug, Default)]
@@ -82,7 +80,10 @@ impl<'ast> FuncDefScope<'ast> {
         if !dims.is_empty() {
             let dims = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
 
-            self.new_type(Type::Array { scalar: scalar_ty, dims })
+            self.new_type(Type::Array {
+                scalar: scalar_ty,
+                dims,
+            })
         } else {
             scalar_ty
         }
@@ -99,7 +100,9 @@ impl<'ast> FuncDefScope<'ast> {
     }
 
     pub fn new_named_dim(&mut self, name: &'ast Ident, arg_idx: usize) {
-        let dkey = self.dims.new_key(Dim::Variable(arg_idx.try_into().unwrap()));
+        let dkey = self
+            .dims
+            .new_key(Dim::Variable(arg_idx.try_into().unwrap()));
         self.dims_vis.insert(name, dkey);
     }
 
@@ -162,10 +165,7 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
 
         self.fs.ident_resolve.insert(ident, ikey);
         self.ident_vis.insert(ident, ikey);
-        self.fs.idents.push(IdentData {
-            type_key,
-            is_var,
-        });
+        self.fs.idents.push(IdentData { type_key, is_var });
     }
 
     pub fn resolve_ident(&mut self, ident: &Ident) -> TypeKey {
@@ -175,6 +175,9 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
     }
 
     pub fn reborrow<'nb>(&'nb mut self) -> BlockScope<'ast, 'm, 'nb> {
-        BlockScope { fs: &mut self.fs, ident_vis: self.ident_vis.clone() }
+        BlockScope {
+            fs: &mut self.fs,
+            ident_vis: self.ident_vis.clone(),
+        }
     }
 }

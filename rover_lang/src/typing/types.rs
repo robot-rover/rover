@@ -1,4 +1,4 @@
-use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
+use ena::unify::{UnifyKey, UnifyValue};
 use hashbrown::HashMap;
 
 use crate::parser::ast::*;
@@ -22,9 +22,15 @@ pub struct Builtins {
 impl Builtins {
     pub fn new() -> Self {
         Self {
-            int_ident: Ident { name: "int".to_string() },
-            float_ident: Ident { name: "float".to_string() },
-            str_ident: Ident { name: "str".to_string() },
+            int_ident: Ident {
+                name: "int".to_string(),
+            },
+            float_ident: Ident {
+                name: "float".to_string(),
+            },
+            str_ident: Ident {
+                name: "str".to_string(),
+            },
         }
     }
 
@@ -33,7 +39,9 @@ impl Builtins {
             (&self.int_ident, Scalar::Integral),
             (&self.float_ident, Scalar::Rational),
             (&self.str_ident, Scalar::String),
-        ].into_iter().collect()
+        ]
+        .into_iter()
+        .collect()
     }
 }
 
@@ -68,13 +76,11 @@ impl UnifyKey for DimKey {
     }
 }
 
-
 //#[derive(Clone, Debug, PartialEq)]
 //pub enum Type {
 //    Arrayed(Arrayed),
 //    Function { args: Vec<Type>, ret: Box<Type> },
 //}
-
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Type {
@@ -124,7 +130,10 @@ pub struct FuncType<'ast> {
     fds: FuncDefScope<'ast>,
 }
 
-pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: &HashMap<&'ast Ident, Scalar>) -> FuncType<'ast> {
+pub fn parse_func_type<'ast>(
+    func_def: &'ast FuncDef,
+    type_vis: &HashMap<&'ast Ident, Scalar>,
+) -> FuncType<'ast> {
     let mut fds = FuncDefScope::default();
     // TODO: Better way to extend fs idents
     for (ident, scalar) in type_vis {
@@ -132,11 +141,24 @@ pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: &HashMap<&'ast I
     }
 
     // TODO: How to tell between type generics and dim generics
-    let generics = func_def.generics.iter().map(|g| fds.new_named_type(g, Type::Top)).collect();
+    let generics = func_def
+        .generics
+        .iter()
+        .map(|g| fds.new_named_type(g, Type::Top))
+        .collect();
 
-    let args = func_def.args.iter().map(|(_, ty)| fds.parse_type_sig(ty)).collect();
+    let args = func_def
+        .args
+        .iter()
+        .map(|(_, ty)| fds.parse_type_sig(ty))
+        .collect();
 
     let ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
 
-    FuncType { generics, args, ret, fds }
+    FuncType {
+        generics,
+        args,
+        ret,
+        fds,
+    }
 }

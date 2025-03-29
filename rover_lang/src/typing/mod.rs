@@ -1,3 +1,3 @@
-mod types;
-mod resolve;
 mod check;
+mod resolve;
+mod types;

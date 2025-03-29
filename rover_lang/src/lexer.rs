@@ -1,4 +1,4 @@
-use std::{cmp::Ordering, num};
+use std::num;
 
 use logos::Logos;
 use serde::{Deserialize, Serialize};
