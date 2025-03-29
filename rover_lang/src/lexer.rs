@@ -142,7 +142,7 @@ impl<'a> Lexer<'a> {
                 Some(Ok(other_tok)) => {
                     self.peeked.push(other_tok);
                     break;
-                },
+                }
                 Some(Err(err)) => return Err(err),
                 None => break,
             }
@@ -183,16 +183,16 @@ impl<'a> Iterator for Lexer<'a> {
             return Some(Ok((span.start, peeked, span.end)));
         }
 
-        let res = self.logos.next()
-            .and_then(|tok| {
-                match tok {
-                    Ok(Token::Whitespace) if self.first => Some(Err(LexerError::WhitespaceError)),
-                    Ok(Token::Whitespace) => self.logos.next(),
-                    Ok(Token::NewlineIndent(amt)) => {
-                        Some(self.handle_newline(amt).map(|_unit| Token::Newline))
-                    }
-                    other => Some(other),
+        let res = self
+            .logos
+            .next()
+            .and_then(|tok| match tok {
+                Ok(Token::Whitespace) if self.first => Some(Err(LexerError::WhitespaceError)),
+                Ok(Token::Whitespace) => self.logos.next(),
+                Ok(Token::NewlineIndent(amt)) => {
+                    Some(self.handle_newline(amt).map(|_unit| Token::Newline))
                 }
+                other => Some(other),
             })?
             .map(|tok| {
                 let span = self.logos.span();
@@ -226,7 +226,11 @@ mod tests {
 
         let tokens = Lexer::new(file_contents);
 
-        let actual_data = tokens.into_iter().map(|res| res.map(|(_, tok, _)| tok)).collect::<Result<Vec<_>, _>>().unwrap();
+        let actual_data = tokens
+            .into_iter()
+            .map(|res| res.map(|(_, tok, _)| tok))
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
 
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }

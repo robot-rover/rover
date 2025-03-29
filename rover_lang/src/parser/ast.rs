@@ -1,21 +1,21 @@
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 // Basics
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct Type {
+pub struct TypeSig {
     pub scalar: Ident,
-    pub dims: Vec<Dim>,
+    pub dims: Vec<SrcDim>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum Dim {
+pub enum SrcDim {
     Sized(i64),
     Generic(Ident),
     Elided,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Hash, PartialEq, Eq, Debug, Serialize, Deserialize, Clone)]
 pub struct Ident {
     pub name: String,
 }
@@ -62,11 +62,21 @@ pub struct Call {
 
 impl Call {
     pub fn binop(op: &str, lhs: Expression, rhs: Expression) -> Self {
-        Call { func: Ident { name: op.to_owned() }, args: vec![lhs, rhs] }
+        Call {
+            func: Ident {
+                name: op.to_owned(),
+            },
+            args: vec![lhs, rhs],
+        }
     }
 
     pub fn unop(op: &str, val: Expression) -> Self {
-        Call { func: Ident { name: op.to_owned() }, args: vec![val] }
+        Call {
+            func: Ident {
+                name: op.to_owned(),
+            },
+            args: vec![val],
+        }
     }
 }
 
@@ -90,7 +100,7 @@ pub type Stmt = Box<Statement>;
 pub struct VarDef {
     pub is_val: bool,
     pub name: Ident,
-    pub typ: Option<Type>,
+    pub typ: Option<TypeSig>,
     pub value: Expr,
 }
 
@@ -142,7 +152,9 @@ pub struct FuncDef {
     pub is_pure: bool,
     pub name: Ident,
     pub generics: Vec<Ident>,
-    pub args: Vec<(Ident, Type)>,
-    pub ret_type: Option<Type>,
+    pub args: Vec<(Ident, TypeSig)>,
+    pub ret_type: Option<TypeSig>,
     pub body: Vec<Statement>,
 }
+
+fn resolve_idents(block: &Vec<Statement>) {}

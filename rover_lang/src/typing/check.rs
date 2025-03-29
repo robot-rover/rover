@@ -1,0 +1,170 @@
+use ena::unify::InPlaceUnificationTable;
+use hashbrown::HashMap;
+
+use crate::parser::ast::*;
+
+use super::types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey};
+
+#[derive(Debug, Default)]
+pub struct ModScope {
+    functions: Vec<FuncType>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct IdentKey(u32);
+
+#[derive(Debug)]
+pub struct IdentData {
+    type_key: TypeKey,
+    is_var: bool,
+}
+
+#[derive(Debug)]
+pub enum IndexKind {
+    Reduce,
+    Keep,
+    New,
+}
+
+impl From<&Index> for IndexKind {
+    fn from(value: &Index) -> Self {
+        match value {
+            Index::Single(_) => IndexKind::Reduce,
+            Index::Sliced(_, _) => IndexKind::Keep,
+            Index::Broadcast => IndexKind::New,
+        }
+    }
+}
+
+
+
+#[derive(Debug)]
+pub enum Constraint {
+    ArrayOf {
+        elem_ty: TypeKey,
+        array_ty: TypeKey,
+        outer_dim: DimKey,
+    },
+    IndexFrom {
+        array_ty: TypeKey,
+        ret_ty: TypeKey,
+        index: Vec<IndexKind>,
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct FuncDefScope<'ast> {
+    types_vis: im::HashMap<&'ast Ident, TypeKey>,
+    pub types: InPlaceUnificationTable<TypeKey>,
+
+    dims_vis: HashMap<&'ast Ident, DimKey>,
+    pub dims: InPlaceUnificationTable<DimKey>,
+}
+
+impl<'ast> FuncDefScope<'ast> {
+    pub fn parse_src_dim(&mut self, dim: &SrcDim) -> DimKey {
+        match dim {
+            &SrcDim::Sized(size) => self.dims.new_key(Dim::Constant(size.try_into().unwrap())),
+            SrcDim::Generic(ident) => *self.dims_vis.get(ident).unwrap(),
+            SrcDim::Elided => self.new_dim(Dim::Top),
+        }
+    }
+
+    fn parse_type_sig(&mut self, sig: &TypeSig) -> Type {
+        let TypeSig { scalar, dims } = sig;
+        let scalar_ty = *self.types_vis.get(scalar).unwrap();
+        let dims = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
+
+        Type::Array { scalar: scalar_ty, dims }
+    }
+
+    pub fn new_type(&mut self, ty: Type) -> TypeKey {
+        self.types.new_key(ty)
+    }
+
+    pub fn new_named_type(&mut self, name: &'ast Ident, ty: Type) {
+        let tkey = self.types.new_key(ty);
+        self.types_vis.insert(name, tkey);
+    }
+
+    pub fn new_named_dim(&mut self, name: &'ast Ident, arg_idx: usize) {
+        let dkey = self.dims.new_key(Dim::Variable(arg_idx.try_into().unwrap()));
+        self.dims_vis.insert(name, dkey);
+    }
+
+    pub fn resolve_named_dim(&mut self, ident: &Ident) -> DimKey {
+        *self.dims_vis.get(ident).unwrap()
+    }
+
+    pub fn new_dim(&mut self, dim: Dim) -> DimKey {
+        self.dims.new_key(dim)
+    }
+}
+
+#[derive(Debug)]
+pub struct FuncScope<'ast, 'm> {
+    pub ms: &'m mut ModScope,
+    ident_resolve: HashMap<*const Ident, IdentKey>,
+    idents: Vec<IdentData>,
+
+    pub fds: FuncDefScope<'ast>,
+
+    constraints: Vec<Constraint>,
+}
+
+impl<'ast, 'm> FuncScope<'ast, 'm> {
+    pub fn new(ms: &'m mut ModScope) -> Self {
+        FuncScope {
+            ms,
+            ident_resolve: HashMap::new(),
+            idents: Vec::new(),
+            fds: FuncDefScope::default(),
+            constraints: Vec::new(),
+        }
+    }
+
+    pub fn add_constraint(&mut self, constraint: Constraint) {
+        self.constraints.push(constraint);
+    }
+}
+
+#[derive(Debug)]
+pub struct BlockScope<'ast, 'm, 'f> {
+    pub fs: &'f mut FuncScope<'ast, 'm>,
+    ident_vis: im::HashMap<&'ast Ident, IdentKey>,
+}
+
+impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
+    pub fn new(fs: &'f mut FuncScope<'ast, 'm>) -> Self {
+        BlockScope {
+            fs,
+            ident_vis: im::HashMap::new(),
+        }
+    }
+
+    pub fn new_ident(&mut self, ident: &'ast Ident, is_var: bool, typ: Option<&TypeSig>) {
+        let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
+
+        let t = typ
+            .map(|sig| self.fs.fds.parse_type_sig(sig))
+            .unwrap_or(Type::Top);
+        let type_key = self.fs.fds.types.new_key(t);
+
+        self.fs.ident_resolve.insert(ident, ikey);
+        self.ident_vis.insert(ident, ikey);
+        self.fs.idents.push(IdentData {
+            type_key,
+            is_var,
+        });
+    }
+
+    pub fn resolve_ident(&mut self, ident: &Ident) -> TypeKey {
+        let ikey = self.ident_vis.get(ident).unwrap();
+        self.fs.ident_resolve.insert(ident, *ikey);
+        self.fs.idents[ikey.0 as usize].type_key
+    }
+
+    pub fn reborrow<'nb>(&'nb mut self) -> BlockScope<'ast, 'm, 'nb> {
+        BlockScope { fs: &mut self.fs, ident_vis: self.ident_vis.clone() }
+    }
+}

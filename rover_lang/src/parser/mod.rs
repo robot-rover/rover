@@ -3,7 +3,7 @@ use thiserror::Error;
 
 use crate::lexer;
 
-mod ast;
+pub mod ast;
 lalrpop_mod!(grammar);
 
 #[derive(Debug, Error)]
@@ -29,10 +29,14 @@ mod tests {
 
         let actual_data = match grammar::ProgramParser::new().parse(lexer) {
             Ok(tree) => tree,
-            Err(ParseError::UnrecognizedToken { token: (start, tok, end), expected }) => {
+            Err(ParseError::UnrecognizedToken {
+                token: (start, tok, end),
+                expected,
+            }) => {
                 Report::build(ariadne::ReportKind::Error, (file_name, start..end))
                     .with_message("Encountered unexpected token!")
-                    .with_label(Label::new((file_name, start..end))
+                    .with_label(
+                        Label::new((file_name, start..end))
                             .with_message("Here".to_owned())
                             .with_color(Color::Red),
                     )
@@ -41,7 +45,7 @@ mod tests {
                     .print((file_name, Source::from(file_contents)))
                     .unwrap();
                 panic!();
-            },
+            }
             Err(err) => panic!("{:?}", err),
         };
 

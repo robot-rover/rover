@@ -23,16 +23,16 @@ Box<T>: Box<T> = {
 
 // Basics
 
-Type: Type = {
-  <scalar:Ident> => Type { <>, dims: Vec::new() },
+Type: TypeSig = {
+  <scalar:Ident> => TypeSig { <>, dims: Vec::new() },
   <scalar:Ident> "[" <dims:Comma<Dim>> "]"
-    => Type { <> },
+    => TypeSig { <> },
 }
 
-Dim: Dim = {
-  <int_lit> => Dim::Sized(<>),
-  <name:Ident> => Dim::Generic(<>),
-  "." => Dim::Elided,
+Dim: SrcDim = {
+  <int_lit> => SrcDim::Sized(<>),
+  <name:Ident> => SrcDim::Generic(<>),
+  "." => SrcDim::Elided,
 }
 
 pub Ident: Ident = {
