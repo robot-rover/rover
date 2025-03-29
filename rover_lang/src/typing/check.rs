@@ -7,7 +7,7 @@ use super::types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey};
 
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {
-    functions: Vec<FuncType<'ast>>,
+    pub functions: HashMap<&'ast Ident, FuncType<'ast>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -39,7 +39,7 @@ impl From<&Index> for IndexKind {
 
 
 #[derive(Debug)]
-pub enum Constraint {
+pub enum Constraint<'ast, 'm> {
     ArrayOf {
         elem_ty: TypeKey,
         array_ty: TypeKey,
@@ -49,6 +49,11 @@ pub enum Constraint {
         array_ty: TypeKey,
         ret_ty: TypeKey,
         index: Vec<IndexKind>,
+    },
+    Call {
+        func: &'m FuncType<'ast>,
+        args_ty: Vec<TypeKey>,
+        ret_ty: TypeKey,
     }
 }
 
@@ -109,13 +114,13 @@ impl<'ast> FuncDefScope<'ast> {
 
 #[derive(Debug)]
 pub struct FuncScope<'ast, 'm> {
-    pub ms: &'m mut ModScope<'ast>,
+    pub ms: &'m ModScope<'ast>,
     ident_resolve: HashMap<*const Ident, IdentKey>,
     idents: Vec<IdentData>,
 
     pub fds: FuncDefScope<'ast>,
 
-    constraints: Vec<Constraint>,
+    constraints: Vec<Constraint<'ast, 'm>>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
@@ -129,7 +134,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
         }
     }
 
-    pub fn add_constraint(&mut self, constraint: Constraint) {
+    pub fn add_constraint(&mut self, constraint: Constraint<'ast, 'm>) {
         self.constraints.push(constraint);
     }
 }

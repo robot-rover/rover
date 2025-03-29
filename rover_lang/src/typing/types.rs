@@ -5,7 +5,7 @@ use crate::parser::ast::*;
 
 use super::check::FuncDefScope;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Scalar {
     Top,
     Integral,
@@ -13,15 +13,29 @@ pub enum Scalar {
     String,
 }
 
-fn builtin_scalars(ident: &Ident) -> Scalar {
-    match ident.name.as_str() {
-        "int" => Scalar::Integral,
-        "float" => Scalar::Rational,
-        "str" => Scalar::String,
-        _ => panic!("Invalid scalar type"),
-    }
+pub struct Builtins {
+    int_ident: Ident,
+    float_ident: Ident,
+    str_ident: Ident,
 }
 
+impl Builtins {
+    pub fn new() -> Self {
+        Self {
+            int_ident: Ident { name: "int".to_string() },
+            float_ident: Ident { name: "float".to_string() },
+            str_ident: Ident { name: "str".to_string() },
+        }
+    }
+
+    pub fn get_map(&self) -> HashMap<&Ident, Scalar> {
+        [
+            (&self.int_ident, Scalar::Integral),
+            (&self.float_ident, Scalar::Rational),
+            (&self.str_ident, Scalar::String),
+        ].into_iter().collect()
+    }
+}
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Dim {
@@ -110,11 +124,11 @@ pub struct FuncType<'ast> {
     fds: FuncDefScope<'ast>,
 }
 
-pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: im::HashMap<&'ast Ident, Scalar>) -> FuncType<'ast> {
+pub fn parse_func_type<'ast>(func_def: &'ast FuncDef, type_vis: &HashMap<&'ast Ident, Scalar>) -> FuncType<'ast> {
     let mut fds = FuncDefScope::default();
     // TODO: Better way to extend fs idents
     for (ident, scalar) in type_vis {
-        fds.new_named_type(ident, Type::Scalar(scalar));
+        fds.new_named_type(ident, Type::Scalar(*scalar));
     }
 
     // TODO: How to tell between type generics and dim generics

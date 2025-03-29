@@ -3,11 +3,26 @@ use hashbrown::HashMap;
 
 use crate::parser::ast::*;
 
-use super::{check::{BlockScope, Constraint, ModScope, FuncScope}, types::{Dim, Scalar, Type, TypeKey}};
+use super::{check::{BlockScope, Constraint, FuncDefScope, FuncScope, ModScope}, types::{parse_func_type, Builtins, Dim, Scalar, Type, TypeKey}};
 
-// TODO:
-#[allow(dead_code)]
-pub fn type_check<'ast>(function: &'ast FuncDef, file: &mut ModScope<'ast>) {
+pub fn type_check_mod<'ast>(module: &'ast Program) {
+    let builtins = Builtins::new();
+    let default_vis = builtins.get_map();
+
+    let functions = module.functions.iter().map(|f| {
+        (&f.name, parse_func_type(f, &default_vis))
+    }).collect();
+
+    let mut file = ModScope {
+        functions,
+    };
+
+    for function in &module.functions {
+        type_check_func(function, &mut file);
+    }
+}
+
+pub fn type_check_func<'ast>(function: &'ast FuncDef, file: &mut ModScope<'ast>) {
     let mut fs = FuncScope::new(file);
     let mut bs = BlockScope::new(&mut fs);
 
@@ -102,8 +117,15 @@ fn type_check_expr<'a, 'm, 'f>(
             ret_ty
         },
         Expression::Ident(ident) => { bs.resolve_ident(ident) },
-        Expression::Call(call) => {
-            todo!()
+        Expression::Call(Call { func, args }) => {
+            let func = bs.fs.ms.functions.get(func).unwrap();
+
+            let args_ty = args.iter().map(|arg| type_check_expr(arg, bs)).collect::<Vec<_>>();
+            let ret_ty = bs.fs.fds.new_type(Type::Top);
+
+            bs.fs.add_constraint(Constraint::Call { func, args_ty, ret_ty });
+
+            ret_ty
         },
         Expression::Range(start, end) => {
             let idx_ty = bs.fs.fds.new_type(Scalar::Integral.into());
