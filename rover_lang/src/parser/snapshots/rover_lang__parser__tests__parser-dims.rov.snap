@@ -369,7 +369,7 @@ functions:
               - Literal:
                   Int: 0
               - Ident:
-                  name: N
+                  name: I
           body:
             - ForLoop:
                 var:
@@ -379,7 +379,7 @@ functions:
                     - Literal:
                         Int: 0
                     - Ident:
-                        name: N
+                        name: J
                 body:
                   - VarDef:
                       is_val: true
@@ -565,8 +565,8 @@ functions:
             name: swapped
           typ: ~
           value:
-            Ident:
-              name: "true"
+            Literal:
+              Boolean: true
       - WhileLoop:
           cond:
             Ident:
@@ -578,8 +578,8 @@ functions:
                     name: swapped
                 typ: Assign
                 value:
-                  Ident:
-                    name: "false"
+                  Literal:
+                    Boolean: false
             - ForLoop:
                 var:
                   name: i
@@ -691,8 +691,8 @@ functions:
                                 name: swapped
                             typ: Assign
                             value:
-                              Ident:
-                                name: "true"
+                              Literal:
+                                Boolean: true
                       else_body:
                         - Empty
       - Ret:
@@ -728,9 +728,9 @@ functions:
                           String: "\"Tim\""
           body:
             - Ret:
-                Ident:
-                  name: "false"
+                Literal:
+                  Boolean: false
           else_body:
             - Ret:
-                Ident:
-                  name: "true"
+                Literal:
+                  Boolean: true

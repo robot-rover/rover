@@ -100,6 +100,7 @@ Literal: Literal = {
   int_lit => Literal::Int(<>),
   float_lit => Literal::Float(<>),
   string_lit => Literal::String(<>),
+  bool_lit => Literal::Boolean(<>),
   "[" <Comma<Expression>> "]" => Literal::Array(<>),
 }
 
@@ -269,6 +270,7 @@ extern {
     string_lit => Token::StringLiteral(<String>),
     int_lit => Token::IntLiteral(<i64>),
     float_lit => Token::FloatLiteral(<f64>),
+    bool_lit => Token::BoolLiteral(<bool>),
 
     ident => Token::Ident(<String>),
   }

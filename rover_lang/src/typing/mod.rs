@@ -2,6 +2,8 @@ mod check;
 mod resolve;
 mod types;
 
+pub use resolve::type_check_mod;
+
 #[cfg(test)]
 mod tests {
     use crate::{lexer, parser::grammar, test_foreach, typing::resolve};

@@ -106,6 +106,8 @@ pub enum Token {
     IntLiteral(i64),
     #[regex(r"\d+\.\d+", |lex| lex.slice().parse())]
     FloatLiteral(f64),
+    #[regex(r"(true|false)", |lex| match lex.slice() { "true" => true, "false" => false, _ => unreachable!() })]
+    BoolLiteral(bool),
 
     #[regex(r"[a-zA-Z_][a-zA-Z0-9_]*", |lex| lex.slice().to_owned())]
     Ident(String),

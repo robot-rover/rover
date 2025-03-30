@@ -393,7 +393,7 @@ expression: Logos test for dims.rov
 - Whitespace
 - IntLiteral: 0
 - DoublePeriod
-- Ident: N
+- Ident: I
 - Colon
 - NewlineIndent: 4
 - For
@@ -404,7 +404,7 @@ expression: Logos test for dims.rov
 - Whitespace
 - IntLiteral: 0
 - DoublePeriod
-- Ident: N
+- Ident: J
 - Colon
 - NewlineIndent: 6
 - Val
@@ -577,7 +577,7 @@ expression: Logos test for dims.rov
 - Whitespace
 - Assign
 - Whitespace
-- Ident: "true"
+- BoolLiteral: true
 - NewlineIndent: 2
 - While
 - Whitespace
@@ -588,7 +588,7 @@ expression: Logos test for dims.rov
 - Whitespace
 - Assign
 - Whitespace
-- Ident: "false"
+- BoolLiteral: false
 - NewlineIndent: 4
 - For
 - Whitespace
@@ -660,7 +660,7 @@ expression: Logos test for dims.rov
 - Whitespace
 - Assign
 - Whitespace
-- Ident: "true"
+- BoolLiteral: true
 - NewlineIndent: 6
 - Else
 - Colon
@@ -701,12 +701,12 @@ expression: Logos test for dims.rov
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: "false"
+- BoolLiteral: false
 - NewlineIndent: 2
 - Else
 - Colon
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: "true"
+- BoolLiteral: true
 - NewlineIndent: 0

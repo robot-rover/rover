@@ -36,8 +36,8 @@ func sum<T>(a: T[N]) -> T:
 func mat_mult(a: float[I, J], b: float[J, K]) -> float[I, K]:
   var c: float[.,.] = 0.0[.,.]
   # TODO: Better foreach loop
-  for i in 0..N:
-    for j in 0..N:
+  for i in 0..I:
+    for j in 0..J:
       val dot = sum(a[i, :] * b[:, j])
       c[i, j] = c[i, j] + dot
   ret c

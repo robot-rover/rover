@@ -1,0 +1,3 @@
+[submodule "ena"]
+	path = ena
+	url = https://github.com/robot-rover/ena

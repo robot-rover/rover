@@ -1,5 +1,6 @@
-use ena::unify::{UnifyKey, UnifyValue};
+use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
+use itertools::Itertools;
 
 use crate::parser::ast::*;
 
@@ -14,55 +15,40 @@ pub enum Scalar {
     Boolean,
 }
 
-pub struct Builtins {
-    int_ident: Ident,
-    float_ident: Ident,
-    str_ident: Ident,
-    bool_ident: Ident,
-    print_ident: Ident,
-}
+pub enum Builtins {}
 
 impl Builtins {
-    pub fn new() -> Self {
-        Self {
-            int_ident: Ident {
-                name: "int".to_string(),
-            },
-            float_ident: Ident {
-                name: "float".to_string(),
-            },
-            str_ident: Ident {
-                name: "str".to_string(),
-            },
-            bool_ident: Ident {
-                name: "bool".to_string(),
-            },
-            print_ident: Ident {
-                name: "print".to_string(),
-            },
-        }
-    }
-
-    pub fn get_types(&self) -> HashMap<&Ident, Scalar> {
+    pub fn get_types() -> HashMap<&'static str, Scalar> {
         [
-            (&self.int_ident, Scalar::Integral),
-            (&self.float_ident, Scalar::Rational),
-            (&self.str_ident, Scalar::String),
-            (&self.bool_ident, Scalar::Boolean),
+            ("int", Scalar::Integral),
+            ("float", Scalar::Rational),
+            ("str", Scalar::String),
+            ("bool", Scalar::Boolean),
         ]
         .into_iter()
         .collect()
     }
 
-    pub fn get_funcs(&self) -> HashMap<&Ident, FuncType> {
+    pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {
+        [("print", FuncType::new_simple(vec![Type::top()], None))]
+            .into_iter()
+            .chain(
+                ["+", "-", "*", "/"]
+                    .into_iter()
+                    .map(|op| (op, Builtins::get_bin())),
+            )
+            .collect()
+    }
+
+    fn get_bin<'a>() -> FuncType<'a> {
         let mut fds = FuncDefScope::default();
-        let arg_ty = fds.new_type(Type::Top);
-        let print_func = FuncType { generics: vec![], args: vec![arg_ty], ret: None, fds };
-        [
-            (&self.print_ident, print_func),
-        ]
-        .into_iter()
-        .collect()
+        let ty = fds.new_type(Type::top());
+        FuncType {
+            generics: vec![],
+            args: vec![ty, ty],
+            ret: Some(ty),
+            fds,
+        }
     }
 }
 
@@ -71,13 +57,18 @@ pub enum Dim {
     Top,
     Constant(usize),
     Variable(u8),
-    ManyTop,
 }
 
 impl UnifyValue for Dim {
     type Error = ();
-    fn unify_values(value1: &Self, value2: &Self) -> Result<Self, Self::Error> {
-        todo!()
+    type Context = ();
+    fn unify_values(value1: &Self, value2: &Self, _context: &mut ()) -> Result<Self, Self::Error> {
+        match (value1, value2) {
+            (Dim::Top, d) | (d, Dim::Top) => Ok(*d),
+            (Dim::Constant(c1), Dim::Constant(c2)) if c1 == c2 => Ok(Dim::Constant(*c1)),
+            (Dim::Variable(v1), Dim::Variable(v2)) if v1 == v2 => Ok(Dim::Variable(*v1)),
+            _ => Err(()),
+        }
     }
 }
 
@@ -104,23 +95,101 @@ impl UnifyKey for DimKey {
 //}
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Type {
-    Top,
-    Scalar(Scalar),
-    Array { scalar: TypeKey, dims: Vec<DimKey> },
+pub struct Type {
+    scalar: Scalar,
+    dims: Vec<DimKey>,
+    can_expand_dims: bool,
 }
 
-impl From<Scalar> for Type {
-    fn from(value: Scalar) -> Self {
-        Type::Scalar(value)
+impl Type {
+    pub fn top() -> Self {
+        Self {
+            scalar: Scalar::Top,
+            dims: vec![],
+            can_expand_dims: true,
+        }
+    }
+
+    pub fn scalar_top() -> Self {
+        Self::scalar(Scalar::Top)
+    }
+
+    pub fn scalar(scalar: Scalar) -> Self {
+        Type {
+            scalar,
+            dims: vec![],
+            can_expand_dims: false,
+        }
+    }
+
+    pub fn arrayed(scalar: Scalar, dims: Vec<DimKey>) -> Self {
+        Type {
+            scalar,
+            dims,
+            can_expand_dims: false,
+        }
+    }
+
+    pub fn array_lit(top_dim: DimKey) -> Self {
+        Type {
+            scalar: Scalar::Top,
+            dims: vec![top_dim],
+            can_expand_dims: true,
+        }
     }
 }
 
 impl UnifyValue for Type {
     type Error = ();
+    type Context = InPlaceUnificationTable<DimKey>;
 
-    fn unify_values(value1: &Self, value2: &Self) -> Result<Self, Self::Error> {
-        todo!()
+    fn unify_values(
+        value1: &Self,
+        value2: &Self,
+        context: &mut Self::Context,
+    ) -> Result<Self, Self::Error> {
+        let &Type {
+            scalar: s1,
+            dims: ref d1,
+            can_expand_dims: e1,
+        } = value1;
+        let &Type {
+            scalar: s2,
+            dims: ref d2,
+            can_expand_dims: e2,
+        } = value2;
+
+        let scalar = match (s1, s2) {
+            (Scalar::Top, s) | (s, Scalar::Top) => s,
+            (s1, s2) if s1 == s2 => s1,
+            _ => return Err(()),
+        };
+
+        let dim_snapshot = context.snapshot();
+        let dims = d1
+            .iter()
+            .copied()
+            .zip_longest(d2.iter().copied())
+            .map(|either| match either {
+                itertools::EitherOrBoth::Both(l, r) => context.unify_var_var(l, r).map(|()| l),
+                itertools::EitherOrBoth::Left(l) if e2 => Ok(l),
+                itertools::EitherOrBoth::Right(r) if e1 => Ok(r),
+                _ => Err(()),
+            })
+            .collect::<Result<Vec<_>, ()>>();
+
+        let Ok(dims) = dims else {
+            context.rollback_to(dim_snapshot);
+            return Err(());
+        };
+
+        context.commit(dim_snapshot);
+
+        Ok(Type {
+            scalar,
+            dims,
+            can_expand_dims: e1 && e2,
+        })
     }
 }
 
@@ -143,7 +212,7 @@ impl<'a> UnifyKey for TypeKey {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct FuncType<'ast> {
     generics: Vec<TypeKey>,
     args: Vec<TypeKey>,
@@ -151,21 +220,35 @@ pub struct FuncType<'ast> {
     fds: FuncDefScope<'ast>,
 }
 
+impl<'ast> FuncType<'ast> {
+    pub fn new_simple(args: Vec<Type>, ret: Option<Type>) -> Self {
+        let mut fds = FuncDefScope::default();
+        let args = args.into_iter().map(|t| fds.new_type(t)).collect();
+        let ret = ret.map(|t| fds.new_type(t));
+
+        FuncType {
+            generics: vec![],
+            args,
+            ret,
+            fds,
+        }
+    }
+}
+
 pub fn parse_func_type<'ast>(
     func_def: &'ast FuncDef,
-    type_vis: &HashMap<&'ast Ident, Scalar>,
+    type_vis: &HashMap<&'ast str, Scalar>,
 ) -> FuncType<'ast> {
     let mut fds = FuncDefScope::default();
     // TODO: Better way to extend fs idents
     for (ident, scalar) in type_vis {
-        fds.new_named_type(ident, Type::Scalar(*scalar));
+        fds.new_named_type(ident, Type::scalar(*scalar));
     }
 
-    // TODO: How to tell between type generics and dim generics
     let generics = func_def
         .generics
         .iter()
-        .map(|g| fds.new_named_type(g, Type::Top))
+        .map(|g| fds.new_named_type(g.name.as_str(), Type::scalar_top()))
         .collect();
 
     let args = func_def

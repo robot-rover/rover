@@ -135,10 +135,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "dogged"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2638df109789fe360f0d9998c5438dd19a36678aaf845e46f285b688b1a1657a"
+
+[[package]]
 name = "either"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "48c757948c5ede0e46177b7add2e67155f70e33c07fea8284df6576da70b3719"
+
+[[package]]
+name = "ena"
+version = "0.14.3"
+dependencies = [
+ "dogged",
+ "log",
+]
 
 [[package]]
 name = "ena"
@@ -279,7 +293,7 @@ checksum = "7047a26de42016abf8f181b46b398aef0b77ad46711df41847f6ed869a2a1d5b"
 dependencies = [
  "ascii-canvas",
  "bit-set",
- "ena",
+ "ena 0.14.3 (registry+https://github.com/rust-lang/crates.io-index)",
  "itertools",
  "lalrpop-util",
  "petgraph",
@@ -531,10 +545,11 @@ name = "rover_lang"
 version = "0.1.0"
 dependencies = [
  "ariadne",
- "ena",
+ "ena 0.14.3",
  "hashbrown",
  "im",
  "insta",
+ "itertools",
  "lalrpop",
  "lalrpop-util",
  "logos",

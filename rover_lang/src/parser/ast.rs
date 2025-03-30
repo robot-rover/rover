@@ -39,6 +39,7 @@ pub enum Literal {
     Float(f64),
     String(String),
     Array(Vec<Expression>),
+    Boolean(bool),
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -156,4 +157,3 @@ pub struct FuncDef {
     pub ret_type: Option<TypeSig>,
     pub body: Vec<Statement>,
 }
-

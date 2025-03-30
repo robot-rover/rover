@@ -317,7 +317,7 @@ expression: lexer test for dims.rov
 - In
 - IntLiteral: 0
 - DoublePeriod
-- Ident: N
+- Ident: I
 - Colon
 - Newline
 - OpenBlock
@@ -326,7 +326,7 @@ expression: lexer test for dims.rov
 - In
 - IntLiteral: 0
 - DoublePeriod
-- Ident: N
+- Ident: J
 - Colon
 - Newline
 - OpenBlock
@@ -461,7 +461,7 @@ expression: lexer test for dims.rov
 - Var
 - Ident: swapped
 - Assign
-- Ident: "true"
+- BoolLiteral: true
 - Newline
 - While
 - Ident: swapped
@@ -470,7 +470,7 @@ expression: lexer test for dims.rov
 - OpenBlock
 - Ident: swapped
 - Assign
-- Ident: "false"
+- BoolLiteral: false
 - Newline
 - For
 - Ident: i
@@ -529,7 +529,7 @@ expression: lexer test for dims.rov
 - Newline
 - Ident: swapped
 - Assign
-- Ident: "true"
+- BoolLiteral: true
 - Newline
 - CloseBlock
 - Else
@@ -568,7 +568,7 @@ expression: lexer test for dims.rov
 - Newline
 - OpenBlock
 - Ret
-- Ident: "false"
+- BoolLiteral: false
 - Newline
 - CloseBlock
 - Else
@@ -576,7 +576,7 @@ expression: lexer test for dims.rov
 - Newline
 - OpenBlock
 - Ret
-- Ident: "true"
+- BoolLiteral: true
 - Newline
 - CloseBlock
 - CloseBlock

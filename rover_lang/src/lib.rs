@@ -2,6 +2,10 @@ mod lexer;
 mod parser;
 mod typing;
 
+pub use lexer::Lexer;
+pub use parser::grammar::ProgramParser;
+pub use typing::type_check_mod;
+
 #[cfg(test)]
 #[macro_use]
 mod test_macro;
