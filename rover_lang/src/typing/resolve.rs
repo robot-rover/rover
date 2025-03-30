@@ -55,6 +55,10 @@ pub fn type_check_func<'ast>(
     }
 
     type_check_block(&function.body, bs);
+
+    loop {
+
+    }
 }
 
 fn type_check_block<'a, 'm, 'f>(block: &'a Vec<Statement>, mut bs: BlockScope<'a, 'm, 'f>) {
@@ -102,16 +106,16 @@ fn type_check_stmt<'a, 'm, 'f>(stmt: &'a Statement, bs: &mut BlockScope<'a, 'm, 
 }
 
 fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey {
-    match expr {
-        Expression::Literal(Literal::Int(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
-        Expression::Literal(Literal::Float(_)) => {
+    let key = match &expr.body {
+        ExpressionBody::Literal(Literal::Int(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
+        ExpressionBody::Literal(Literal::Float(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Rational))
         }
-        Expression::Literal(Literal::String(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::String)),
-        Expression::Literal(Literal::Boolean(_)) => {
+        ExpressionBody::Literal(Literal::String(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::String)),
+        ExpressionBody::Literal(Literal::Boolean(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Boolean))
         }
-        Expression::Literal(Literal::Array(elems)) => {
+        ExpressionBody::Literal(Literal::Array(elems)) => {
             let elem_ty = bs.fs.fds.new_type(Type::top());
             for elem in elems {
                 let this_elem_ty = type_check_expr(elem, bs);
@@ -128,7 +132,7 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
 
             array_ty
         }
-        Expression::Indexed(Indexed { array, indicies }) => {
+        ExpressionBody::Indexed(Indexed { array, indicies }) => {
             let array_ty = type_check_expr(array, bs);
             let ret_ty = bs.fs.fds.new_type(Type::top());
             bs.fs.add_constraint(Constraint::IndexFrom {
@@ -139,11 +143,11 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
 
             ret_ty
         }
-        Expression::Ident(ident) => match bs.resolve_ident(ident) {
+        ExpressionBody::Ident(ident) => match bs.resolve_ident(ident) {
             DimOrTypeKey::DimKey(dim_key) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
             DimOrTypeKey::TypeKey(type_key) => type_key,
         },
-        Expression::Call(Call { func, args }) => {
+        ExpressionBody::Call(Call { func, args }) => {
             let args_ty = args
                 .iter()
                 .map(|arg| type_check_expr(arg, bs))
@@ -158,7 +162,7 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
 
             ret_ty
         }
-        Expression::Range(start, end) => {
+        ExpressionBody::Range(start, end) => {
             let start_ty = type_check_expr(start, bs);
             bs.fs
                 .fds
@@ -176,5 +180,9 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
                 .fds
                 .new_type(Type::arrayed(Scalar::Integral, vec![dkey]))
         }
-    }
+    };
+
+    expr.typ.set(Some(key));
+
+    key
 }

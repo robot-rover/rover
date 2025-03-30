@@ -199,8 +199,7 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
     }
 
     pub fn resolve_ident(&mut self, ident: &Ident) -> DimOrTypeKey {
-        dbg!(&self.ident_vis);
-        let ikey = self.ident_vis.get(dbg!(ident).name.as_str()).unwrap();
+        let ikey = self.ident_vis.get(ident.name.as_str()).unwrap();
         self.fs.ident_resolve.insert(ident, *ikey);
         self.fs.idents[ikey.0 as usize].key
     }

@@ -3,6 +3,7 @@ mod resolve;
 mod types;
 
 pub use resolve::type_check_mod;
+pub use types::TypeKey;
 
 #[cfg(test)]
 mod tests {

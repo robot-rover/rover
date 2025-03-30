@@ -42,12 +42,12 @@ pub Ident: Ident = {
 // Expressions
 
 Term: Expression = {
-  Literal => Expression::Literal(<>),
-  Ident => Expression::Ident(<>),
+  Literal => Expression::new(ExpressionBody::Literal(<>)),
+  Ident => Expression::new(ExpressionBody::Ident(<>)),
   "(" <Expression> ")",
 
   // TODO: Eventually this will have to support arb expressions
-  <func: Ident> "(" <args: Comma<Expression>> ")" => Expression::Call(Call { <> }),
+  <func: Ident> "(" <args: Comma<Expression>> ")" => Expression::new(ExpressionBody::Call(Call { <> })),
 }
 
 Trm: Expr = { Term => Box::new(<>) }
@@ -57,39 +57,39 @@ Expression: Expression = {
   Term,
 
   #[precedence(level="1")]
-  Indexed => Expression::Indexed(<>),
+  Indexed => Expression::new(ExpressionBody::Indexed(<>)),
 
   #[precedence(level="2")]
   "!" <val: Expression>
-    => Expression::Call(Call::unop("!", <>)),
+    => Expression::new(ExpressionBody::Call(Call::unop("!", <>))),
   "-" <val: Expression>
-    => Expression::Call(Call::unop("-", <>)),
+    => Expression::new(ExpressionBody::Call(Call::unop("-", <>))),
 
   #[precedence(level="3")] #[assoc(side="left")]
   <lhs: Box<Expression>> ".." <rhs: Box<Expression>>
-    => Expression::Range(<>),
+    => Expression::new(ExpressionBody::Range(<>)),
 
   #[precedence(level="4")] #[assoc(side="left")]
   <lhs: Expression> "*" <rhs: Expression>
-    => Expression::Call(Call::binop("*", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("*", <>))),
   <lhs: Expression> "/" <rhs: Expression>
-    => Expression::Call(Call::binop("/", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("/", <>))),
 
   #[precedence(level="5")] #[assoc(side="left")]
   <lhs: Expression> "+" <rhs: Expression>
-    => Expression::Call(Call::binop("+", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("+", <>))),
   <lhs: Expression> "-" <rhs: Expression>
-    => Expression::Call(Call::binop("-", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("-", <>))),
 
   #[precedence(level="6")] #[assoc(side="left")]
   <lhs: Expression> "<" <rhs: Expression>
-    => Expression::Call(Call::binop("<", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("<", <>))),
   <lhs: Expression> ">" <rhs: Expression>
-    => Expression::Call(Call::binop(">", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop(">", <>))),
 
   #[precedence(level="7")] #[assoc(side="left")]
   <lhs: Expression> "==" <rhs: Expression>
-    => Expression::Call(Call::binop("==", <>)),
+    => Expression::new(ExpressionBody::Call(Call::binop("==", <>))),
 }
 
 Expr: Expr = {
