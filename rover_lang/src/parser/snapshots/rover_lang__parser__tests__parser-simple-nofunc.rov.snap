@@ -16,12 +16,15 @@ functions:
             name: i
           typ: ~
           value:
-            Literal:
-              Int: 1
+            body:
+              Literal:
+                Int: 1
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Ident:
-                  name: i
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Ident:
+                      name: i

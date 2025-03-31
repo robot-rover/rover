@@ -3,8 +3,9 @@ mod parser;
 mod typing;
 
 pub use lexer::Lexer;
+pub use parser::ast::walk_program;
 pub use parser::grammar::ProgramParser;
-pub use typing::type_check_mod;
+pub use typing::*;
 
 #[cfg(test)]
 #[macro_use]

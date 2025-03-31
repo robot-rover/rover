@@ -177,20 +177,30 @@ pub struct FuncDef {
     pub body: Vec<Statement>,
 }
 
-pub trait Walk {
-    type ModuleContext;
-    type FunctionContext<'m>;
-    type BlockContext<'m, 'f>;
+pub trait Walk<'ast> {
+    type FuncContext<'m>
+    where
+        'ast: 'm;
+    type BlockContext<'m, 'f>
+    where
+        'ast: 'm,
+        'm: 'f;
 
-    fn visit_program<'m>(prog: &Program) -> Self::ModuleContext;
-    fn visit_function<'m>(mc: &'m mut Self::ModuleContext, func: &FuncDef) -> Self::FunctionContext<'m>;
-    fn init_block<'m, 'f>(fc: &'f mut Self::FunctionContext<'m>) -> Self::BlockContext<'m, 'f>;
-    fn sub_block<'m, 'f, 'nb>(bc: &Self::BlockContext<'m, 'f>) -> Self::BlockContext<'m, 'nb>;
-    fn visit_stmt<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, stmt: &Statement);
-    fn visit_expr<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, expr: &Expression);
+    fn visit_program<'m>(prog: &'ast Program) -> Self;
+    fn visit_function<'m>(mc: &'m mut Self, func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm;
+    fn init_block<'m, 'f>(
+        fc: &'f mut Self::FuncContext<'m>,
+        func: &'ast FuncDef,
+    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f;
+    fn sub_block<'m, 'nb, 'f: 'nb>(
+        bc: &'nb mut Self::BlockContext<'m, 'f>,
+        parent_stmt: &'ast Statement,
+    ) -> Self::BlockContext<'m, 'nb>;
+    fn visit_stmt<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f;
+    fn visit_expr<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, expr: &'ast Expression) where 'ast: 'm, 'm: 'f;
 }
 
-fn walk_program<W: Walk>(prog: &Program) {
+pub fn walk_program<'ast, W: Walk<'ast>>(prog: &'ast Program) {
     let mut mc = W::visit_program(prog);
 
     for func in &prog.functions {
@@ -198,32 +208,54 @@ fn walk_program<W: Walk>(prog: &Program) {
     }
 }
 
-fn walk_func<W: Walk>(func: &FuncDef, mc: &mut W::ModuleContext) {
+pub fn walk_func<'ast, 'f, W: Walk<'ast>>(func: &'ast FuncDef, mc: &'f mut W) {
     let mut fc = W::visit_function(mc, func);
-    let bc = W::init_block(&mut fc);
+    let bc = W::init_block(&mut fc, func);
     walk_block::<W>(&func.body, bc);
 }
 
-fn walk_block<'m, 'f, W: Walk>(block: &Vec<Statement>, mut bc: W::BlockContext<'m, 'f>) {
+pub fn walk_block<'m, 'f, 'ast, W: Walk<'ast>>(
+    block: &'ast Vec<Statement>,
+    mut bc: W::BlockContext<'m, 'f>,
+) {
     for stmt in block {
         walk_stmt::<W>(stmt, &mut bc);
     }
 }
 
-fn walk_stmt<'m, 'f, W: Walk>(stmt: &Statement, bc: &mut W::BlockContext<'m, 'f>) {
+pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast>>(
+    stmt: &'ast Statement,
+    bc: &mut W::BlockContext<'m, 'f>,
+) {
     W::visit_stmt(bc, stmt);
 
     match stmt {
-        Statement::Void(expr) => todo!(),
-        Statement::VarDef(var_def) => todo!(),
-        Statement::Assign(assign) => todo!(),
-        Statement::ForLoop(for_loop) => todo!(),
-        Statement::WhileLoop(while_loop) => todo!(),
-        Statement::IfStmt(if_stmt) => todo!(),
-        Statement::Ret(expr) => walk_expr::<W>(expr, bc),
-        Statement::Empty => todo!(),
+        Statement::Void(expr)
+        | Statement::VarDef(VarDef { value: expr, .. })
+        | Statement::Ret(expr) => walk_expr::<W>(expr, bc),
+        Statement::Assign(Assign { target, value, .. }) => {
+            walk_expr::<W>(target, bc);
+            walk_expr::<W>(value, bc);
+        }
+        Statement::ForLoop(ForLoop { body, .. }) | Statement::WhileLoop(WhileLoop { body, .. }) => {
+            let new_bc = W::sub_block(bc, stmt);
+            walk_block::<W>(body, new_bc);
+        }
+        Statement::IfStmt(IfStmt {
+            body, else_body, ..
+        }) => {
+            let new_bc = W::sub_block(bc, stmt);
+            walk_block::<W>(body, new_bc);
+            let new_bc = W::sub_block(bc, stmt);
+            walk_block::<W>(else_body, new_bc);
+        }
+        Statement::Empty => {}
     };
 }
 
-fn walk_expr<'m, 'f, W: Walk>(expr: &Expression, bc: &mut W::BlockContext<'m, 'f>) {
+pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast>>(
+    expr: &'ast Expression,
+    bc: &mut W::BlockContext<'m, 'f>,
+) {
+    W::visit_expr(bc, expr);
 }

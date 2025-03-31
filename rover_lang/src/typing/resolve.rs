@@ -7,111 +7,148 @@ use super::{
     types::{Builtins, Dim, FuncType, Scalar, Type, TypeKey, parse_func_type},
 };
 
-pub fn type_check_mod<'ast>(module: &'ast Program) {
-    let default_vis = Builtins::get_types();
+struct RootTypes;
 
-    let mut functions: HashMap<&'ast str, FuncType<'ast>> = HashMap::new();
-    functions.extend(Builtins::get_funcs());
-    functions.extend(
-        module
-            .functions
-            .iter()
-            .map(|f| (f.name.name.as_str(), parse_func_type(f, &default_vis))),
-    );
+impl<'ast> Walk<'ast> for RootTypes {
+    type FuncContext<'m> = FuncScope<'ast, 'm> where 'ast: 'm;
+    type BlockContext<'m, 'f> = () where 'ast: 'm, 'm: 'f;
 
-    let mut file = ModScope { functions };
+    fn visit_program<'m>(_prog: &'ast Program) -> Self { RootTypes }
 
-    for function in &module.functions {
-        type_check_func(function, &mut file, &default_vis);
-    }
+    fn visit_function<'m>(_mc: &'m mut Self, _func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm { }
+
+    fn init_block<'m, 'f>(
+        _fc: &'f mut Self::FuncContext<'m>,
+        _func: &'ast FuncDef,
+    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f { }
+
+    fn sub_block<'m, 'nb, 'f: 'nb>(
+        _bc: &'nb mut Self::BlockContext<'m, 'f>,
+        _parent_stmt: &'ast Statement,
+    ) -> Self::BlockContext<'m, 'nb> where 'ast: 'm, 'm: 'f { }
+
+    fn visit_stmt<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _stmt: &'ast Statement) where 'ast: 'm, 'm: 'f { }
+
+    fn visit_expr<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _expr: &'ast Expression) where 'ast: 'm, 'm: 'f { }
 }
 
-pub fn type_check_func<'ast>(
-    function: &'ast FuncDef,
-    file: &mut ModScope<'ast>,
-    default_vis: &HashMap<&'ast str, Scalar>,
-) {
-    println!("Typechecking {:?}", function.name);
-    let mut fs = FuncScope::new(file);
+impl<'ast> Walk<'ast> for ModScope<'ast> {
+    type FuncContext<'m>
+        = FuncScope<'ast, 'm>
+    where
+        'ast: 'm;
+    type BlockContext<'m, 'f>
+        = BlockScope<'ast, 'm, 'f>
+    where
+        'ast: 'm,
+        'm: 'f;
 
-    // TODO: Probably better to create a reborrowable type that combines
-    // unification table with a hashmap (utilizing im and unification table snapshots)
-    for (name, typ) in default_vis {
-        fs.fds.new_named_type(name, Type::scalar(*typ));
+    fn visit_program<'m>(prog: &'ast Program) -> Self {
+        let default_vis = Builtins::get_types();
+
+        let mut functions: HashMap<&'ast str, FuncType<'ast>> = HashMap::new();
+        functions.extend(Builtins::get_funcs());
+        functions.extend(
+            prog.functions
+                .iter()
+                .map(|f| (f.name.name.as_str(), parse_func_type(f, &default_vis))),
+        );
+
+        ModScope { functions }
     }
 
-    let mut bs = BlockScope::new(&mut fs);
+    fn visit_function<'m>(mc: &'m mut Self, func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm {
+        println!("Typechecking {:?}", func.name);
+        let mut fs = FuncScope::new(mc);
 
-    for (_, ident) in function.generics.iter().enumerate() {
-        bs.fs.fds.new_named_type(ident.name.as_str(), Type::top());
-    }
-
-    for (name, typ) in &function.args {
-        bs.new_ident(name, false, Some(typ));
-    }
-
-    for (name, dim) in bs.fs.fds.get_named_dims() {
-        bs.new_dim_ident(name, dim);
-    }
-
-    type_check_block(&function.body, bs);
-
-    loop {
-
-    }
-}
-
-fn type_check_block<'a, 'm, 'f>(block: &'a Vec<Statement>, mut bs: BlockScope<'a, 'm, 'f>) {
-    for stmt in block {
-        type_check_stmt(stmt, &mut bs);
-    }
-}
-
-fn type_check_stmt<'a, 'm, 'f>(stmt: &'a Statement, bs: &mut BlockScope<'a, 'm, 'f>) {
-    match stmt {
-        Statement::VarDef(var_def) => {
-            bs.new_ident(&var_def.name, false, var_def.typ.as_ref());
-
-            type_check_expr(&var_def.value, bs);
+        // TODO: Probably better to create a reborrowable type that combines
+        // unification table with a hashmap (utilizing im and unification table snapshots)
+        for (name, typ) in Builtins::get_types() {
+            fs.fds.new_named_type(name, Type::scalar(typ));
         }
-        Statement::Void(expression) => {
-            type_check_expr(expression, bs);
-        }
-        Statement::Assign(assign) => {
-            // TODO: ensure this is an lvalue
-            type_check_expr(&assign.target, bs);
-            type_check_expr(&assign.value, bs);
-        }
-        Statement::ForLoop(for_loop) => {
-            type_check_expr(&for_loop.range, bs);
 
-            let mut inner_bc = bs.reborrow();
+        fs
+    }
+
+    fn init_block<'m, 'f>(
+        fc: &'f mut Self::FuncContext<'m>,
+        func: &'ast FuncDef,
+    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f {
+        let mut bs = BlockScope::new(fc);
+
+        for (_, ident) in func.generics.iter().enumerate() {
+            bs.fs.fds.new_named_type(ident.name.as_str(), Type::top());
+        }
+
+        for (name, typ) in &func.args {
+            bs.new_ident(name, false, Some(typ));
+        }
+
+        for (name, dim) in bs.fs.fds.get_named_dims() {
+            bs.new_dim_ident(name, dim);
+        }
+
+        bs
+    }
+
+    fn sub_block<'m, 'nb, 'f: 'nb>(
+        bc: &'nb mut Self::BlockContext<'m, 'f>,
+        parent_statement: &'ast Statement,
+    ) -> Self::BlockContext<'m, 'nb> {
+        if let Statement::ForLoop(for_loop) = parent_statement {
+            let mut inner_bc = bc.reborrow();
             inner_bc.new_ident(&for_loop.var, false, None);
-
-            type_check_block(&for_loop.body, inner_bc);
+            inner_bc
+        } else {
+            bc.reborrow()
         }
-        Statement::WhileLoop(while_loop) => {
-            type_check_expr(&while_loop.cond, bs);
-            type_check_block(&while_loop.body, bs.reborrow());
-        }
-        Statement::IfStmt(if_stmt) => {
-            type_check_expr(&if_stmt.cond, bs);
-            type_check_block(&if_stmt.body, bs.reborrow());
-        }
-        Statement::Ret(expression) => {
-            type_check_expr(expression, bs);
-        }
-        Statement::Empty => {}
     }
+
+    fn visit_stmt<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f {
+        match stmt {
+            Statement::VarDef(var_def) => {
+                bc.new_ident(&var_def.name, false, var_def.typ.as_ref());
+
+                type_check_expr(&var_def.value, bc);
+            }
+            Statement::Void(expression) => {
+                type_check_expr(expression, bc);
+            }
+            Statement::Assign(assign) => {
+                // TODO: ensure this is an lvalue
+                type_check_expr(&assign.target, bc);
+                type_check_expr(&assign.value, bc);
+            }
+            Statement::ForLoop(for_loop) => {
+                type_check_expr(&for_loop.range, bc);
+            }
+            Statement::WhileLoop(while_loop) => {
+                type_check_expr(&while_loop.cond, bc);
+            }
+            Statement::IfStmt(if_stmt) => {
+                type_check_expr(&if_stmt.cond, bc);
+            }
+            Statement::Ret(expression) => {
+                type_check_expr(expression, bc);
+            }
+            Statement::Empty => {}
+        }
+    }
+
+    fn visit_expr<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _expr: &'ast Expression) where 'ast: 'm, 'm: 'f {}
 }
 
 fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey {
     let key = match &expr.body {
-        ExpressionBody::Literal(Literal::Int(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
+        ExpressionBody::Literal(Literal::Int(_)) => {
+            bs.fs.fds.new_type(Type::scalar(Scalar::Integral))
+        }
         ExpressionBody::Literal(Literal::Float(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Rational))
         }
-        ExpressionBody::Literal(Literal::String(_)) => bs.fs.fds.new_type(Type::scalar(Scalar::String)),
+        ExpressionBody::Literal(Literal::String(_)) => {
+            bs.fs.fds.new_type(Type::scalar(Scalar::String))
+        }
         ExpressionBody::Literal(Literal::Boolean(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Boolean))
         }
@@ -144,7 +181,7 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
             ret_ty
         }
         ExpressionBody::Ident(ident) => match bs.resolve_ident(ident) {
-            DimOrTypeKey::DimKey(dim_key) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
+            DimOrTypeKey::DimKey(_dim_key) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
             DimOrTypeKey::TypeKey(type_key) => type_key,
         },
         ExpressionBody::Call(Call { func, args }) => {

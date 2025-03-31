@@ -19,14 +19,17 @@ functions:
     ret_type: ~
     body:
       - Ret:
-          Call:
-            func:
-              name: +
-            args:
-              - Ident:
-                  name: a
-              - Ident:
-                  name: b
+          body:
+            Call:
+              func:
+                name: +
+              args:
+                - body:
+                    Ident:
+                      name: a
+                - body:
+                    Ident:
+                      name: b
   - is_pure: false
     name:
       name: main
@@ -35,158 +38,210 @@ functions:
     ret_type: ~
     body:
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Literal:
-                  String: "\"Hello, world!\""
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Literal:
+                      String: "\"Hello, world!\""
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: bubble_sort
-                  args:
-                    - Literal:
-                        Array:
-                          - Literal:
-                              Int: 0
-                          - Literal:
-                              Int: 1
-                          - Literal:
-                              Int: 3
-                          - Literal:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: bubble_sort
+                      args:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Int: 0
+                                - body:
+                                    Literal:
+                                      Int: 1
+                                - body:
+                                    Literal:
+                                      Int: 3
+                                - body:
+                                    Literal:
+                                      Int: 2
+                                - body:
+                                    Literal:
+                                      Int: 0
+      - Void:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: mult_generic
+                      args:
+                        - body:
+                            Literal:
                               Int: 2
-                          - Literal:
-                              Int: 0
-      - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: mult_generic
-                  args:
-                    - Literal:
-                        Int: 2
-                    - Literal:
-                        Int: 3
-      - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: mult_generic
-                  args:
-                    - Literal:
-                        Array:
-                          - Literal:
-                              Int: 1
-                          - Literal:
-                              Int: 2
-                    - Literal:
-                        Array:
-                          - Literal:
+                        - body:
+                            Literal:
                               Int: 3
-                          - Literal:
-                              Int: 4
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: sum
-                  args:
-                    - Literal:
-                        Array:
-                          - Literal:
-                              Int: 5
-                          - Literal:
-                              Int: 5
-      - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: mat_mult
-                  args:
-                    - Literal:
-                        Array:
-                          - Literal:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: mult_generic
+                      args:
+                        - body:
+                            Literal:
                               Array:
-                                - Literal:
-                                    Int: 1
-                                - Literal:
-                                    Int: 2
-                          - Literal:
+                                - body:
+                                    Literal:
+                                      Int: 1
+                                - body:
+                                    Literal:
+                                      Int: 2
+                        - body:
+                            Literal:
                               Array:
-                                - Literal:
-                                    Int: 3
-                                - Literal:
-                                    Int: 4
-                    - Literal:
-                        Array:
-                          - Literal:
+                                - body:
+                                    Literal:
+                                      Int: 3
+                                - body:
+                                    Literal:
+                                      Int: 4
+      - Void:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: sum
+                      args:
+                        - body:
+                            Literal:
                               Array:
-                                - Literal:
-                                    Int: 1
-                                - Literal:
-                                    Int: 2
-                          - Literal:
+                                - body:
+                                    Literal:
+                                      Int: 5
+                                - body:
+                                    Literal:
+                                      Int: 5
+      - Void:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: mat_mult
+                      args:
+                        - body:
+                            Literal:
                               Array:
-                                - Literal:
-                                    Int: 3
-                                - Literal:
-                                    Int: 4
+                                - body:
+                                    Literal:
+                                      Array:
+                                        - body:
+                                            Literal:
+                                              Int: 1
+                                        - body:
+                                            Literal:
+                                              Int: 2
+                                - body:
+                                    Literal:
+                                      Array:
+                                        - body:
+                                            Literal:
+                                              Int: 3
+                                        - body:
+                                            Literal:
+                                              Int: 4
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Array:
+                                        - body:
+                                            Literal:
+                                              Int: 1
+                                        - body:
+                                            Literal:
+                                              Int: 2
+                                - body:
+                                    Literal:
+                                      Array:
+                                        - body:
+                                            Literal:
+                                              Int: 3
+                                        - body:
+                                            Literal:
+                                              Int: 4
       - Void:
-          Call:
-            func:
-              name: test
-            args: []
+          body:
+            Call:
+              func:
+                name: test
+              args: []
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: is_tim
-                  args:
-                    - Literal:
-                        String: "\"Tim\""
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: is_tim
+                      args:
+                        - body:
+                            Literal:
+                              String: "\"Tim\""
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Call:
-                  func:
-                    name: is_tim
-                  args:
-                    - Literal:
-                        String: "\"Not Tim\""
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: is_tim
+                      args:
+                        - body:
+                            Literal:
+                              String: "\"Not Tim\""
       - VarDef:
           is_val: true
           name:
             name: neg_one
           typ: ~
           value:
-            Call:
-              func:
-                name: "-"
-              args:
-                - Literal:
-                    Int: 1
+            body:
+              Call:
+                func:
+                  name: "-"
+                args:
+                  - body:
+                      Literal:
+                        Int: 1
   - is_pure: true
     name:
       name: mult_generic
@@ -204,14 +259,17 @@ functions:
     ret_type: ~
     body:
       - Ret:
-          Call:
-            func:
-              name: "*"
-            args:
-              - Ident:
-                  name: a
-              - Ident:
-                  name: b
+          body:
+            Call:
+              func:
+                name: "*"
+              args:
+                - body:
+                    Ident:
+                      name: a
+                - body:
+                    Ident:
+                      name: b
   - is_pure: true
     name:
       name: sub_vec
@@ -247,17 +305,21 @@ functions:
               - Generic:
                   name: N
           value:
-            Call:
-              func:
-                name: "-"
-              args:
-                - Ident:
-                    name: a
-                - Ident:
-                    name: b
+            body:
+              Call:
+                func:
+                  name: "-"
+                args:
+                  - body:
+                      Ident:
+                        name: a
+                  - body:
+                      Ident:
+                        name: b
       - Ret:
-          Ident:
-            name: c
+          body:
+            Ident:
+              name: c
   - is_pure: true
     name:
       name: sum
@@ -284,35 +346,44 @@ functions:
               name: T
             dims: []
           value:
-            Literal:
-              Int: 0
+            body:
+              Literal:
+                Int: 0
       - ForLoop:
           var:
             name: i
           range:
-            Range:
-              - Literal:
-                  Int: 0
-              - Ident:
-                  name: N
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                - body:
+                    Ident:
+                      name: N
           body:
             - Assign:
                 target:
-                  Ident:
-                    name: s
+                  body:
+                    Ident:
+                      name: s
                 typ: AddAssign
                 value:
-                  Indexed:
-                    array:
-                      Ident:
-                        name: a
-                    indicies:
-                      - Single:
+                  body:
+                    Indexed:
+                      array:
+                        body:
                           Ident:
-                            name: i
+                            name: a
+                      indicies:
+                        - Single:
+                            body:
+                              Ident:
+                                name: i
       - Ret:
-          Ident:
-            name: s
+          body:
+            Ident:
+              name: s
   - is_pure: true
     name:
       name: mat_mult
@@ -354,32 +425,40 @@ functions:
               - Elided
               - Elided
           value:
-            Indexed:
-              array:
-                Literal:
-                  Float: 0
-              indicies:
-                - Broadcast
-                - Broadcast
+            body:
+              Indexed:
+                array:
+                  body:
+                    Literal:
+                      Float: 0
+                indicies:
+                  - Broadcast
+                  - Broadcast
       - ForLoop:
           var:
             name: i
           range:
-            Range:
-              - Literal:
-                  Int: 0
-              - Ident:
-                  name: I
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                - body:
+                    Ident:
+                      name: I
           body:
             - ForLoop:
                 var:
                   name: j
                 range:
-                  Range:
-                    - Literal:
-                        Int: 0
-                    - Ident:
-                        name: J
+                  body:
+                    Range:
+                      - body:
+                          Literal:
+                            Int: 0
+                      - body:
+                          Ident:
+                            name: J
                 body:
                   - VarDef:
                       is_val: true
@@ -387,71 +466,90 @@ functions:
                         name: dot
                       typ: ~
                       value:
-                        Call:
-                          func:
-                            name: sum
-                          args:
-                            - Call:
-                                func:
-                                  name: "*"
-                                args:
-                                  - Indexed:
-                                      array:
-                                        Ident:
-                                          name: a
-                                      indicies:
-                                        - Single:
-                                            Ident:
-                                              name: i
-                                        - Sliced:
-                                            - ~
-                                            - ~
-                                  - Indexed:
-                                      array:
-                                        Ident:
-                                          name: b
-                                      indicies:
-                                        - Sliced:
-                                            - ~
-                                            - ~
-                                        - Single:
-                                            Ident:
-                                              name: j
+                        body:
+                          Call:
+                            func:
+                              name: sum
+                            args:
+                              - body:
+                                  Call:
+                                    func:
+                                      name: "*"
+                                    args:
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  name: a
+                                            indicies:
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      name: i
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  name: b
+                                            indicies:
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      name: j
                   - Assign:
                       target:
-                        Indexed:
-                          array:
-                            Ident:
-                              name: c
-                          indicies:
-                            - Single:
+                        body:
+                          Indexed:
+                            array:
+                              body:
                                 Ident:
-                                  name: i
-                            - Single:
-                                Ident:
-                                  name: j
+                                  name: c
+                            indicies:
+                              - Single:
+                                  body:
+                                    Ident:
+                                      name: i
+                              - Single:
+                                  body:
+                                    Ident:
+                                      name: j
                       typ: Assign
                       value:
-                        Call:
-                          func:
-                            name: +
-                          args:
-                            - Indexed:
-                                array:
+                        body:
+                          Call:
+                            func:
+                              name: +
+                            args:
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          name: c
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              name: i
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              name: j
+                              - body:
                                   Ident:
-                                    name: c
-                                indicies:
-                                  - Single:
-                                      Ident:
-                                        name: i
-                                  - Single:
-                                      Ident:
-                                        name: j
-                            - Ident:
-                                name: dot
+                                    name: dot
       - Ret:
-          Ident:
-            name: c
+          body:
+            Ident:
+              name: c
   - is_pure: false
     name:
       name: test
@@ -469,19 +567,23 @@ functions:
             dims:
               - Sized: 10
           value:
-            Indexed:
-              array:
-                Literal:
-                  Int: 0
-              indicies:
-                - Broadcast
+            body:
+              Indexed:
+                array:
+                  body:
+                    Literal:
+                      Int: 0
+                indicies:
+                  - Broadcast
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Ident:
-                  name: vec
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Ident:
+                      name: vec
       - VarDef:
           is_val: true
           name:
@@ -492,55 +594,68 @@ functions:
             dims:
               - Elided
           value:
-            Range:
-              - Literal:
-                  Int: 0
-              - Literal:
-                  Int: 20
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                - body:
+                    Literal:
+                      Int: 20
       - Void:
-          Call:
-            func:
-              name: print
-            args:
-              - Ident:
-                  name: arange
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Ident:
+                      name: arange
       - VarDef:
           is_val: true
           name:
             name: a
           typ: ~
           value:
-            Range:
-              - Literal:
-                  Int: 0
-              - Literal:
-                  Int: 20
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                - body:
+                    Literal:
+                      Int: 20
       - VarDef:
           is_val: true
           name:
             name: b
           typ: ~
           value:
-            Literal:
-              Int: 1
+            body:
+              Literal:
+                Int: 1
       - VarDef:
           is_val: true
           name:
             name: c
           typ: ~
           value:
-            Call:
-              func:
-                name: add
-              args:
-                - Ident:
-                    name: a
-                - Indexed:
-                    array:
+            body:
+              Call:
+                func:
+                  name: add
+                args:
+                  - body:
                       Ident:
-                        name: b
-                    indicies:
-                      - Broadcast
+                        name: a
+                  - body:
+                      Indexed:
+                        array:
+                          body:
+                            Ident:
+                              name: b
+                        indicies:
+                          - Broadcast
   - is_pure: true
     name:
       name: bubble_sort
@@ -565,65 +680,83 @@ functions:
             name: swapped
           typ: ~
           value:
-            Literal:
-              Boolean: true
+            body:
+              Literal:
+                Boolean: true
       - WhileLoop:
           cond:
-            Ident:
-              name: swapped
+            body:
+              Ident:
+                name: swapped
           body:
             - Assign:
                 target:
-                  Ident:
-                    name: swapped
+                  body:
+                    Ident:
+                      name: swapped
                 typ: Assign
                 value:
-                  Literal:
-                    Boolean: false
+                  body:
+                    Literal:
+                      Boolean: false
             - ForLoop:
                 var:
                   name: i
                 range:
-                  Call:
-                    func:
-                      name: "-"
-                    args:
-                      - Range:
-                          - Literal:
-                              Int: 0
-                          - Ident:
-                              name: N
-                      - Literal:
-                          Int: 1
+                  body:
+                    Call:
+                      func:
+                        name: "-"
+                      args:
+                        - body:
+                            Range:
+                              - body:
+                                  Literal:
+                                    Int: 0
+                              - body:
+                                  Ident:
+                                    name: N
+                        - body:
+                            Literal:
+                              Int: 1
                 body:
                   - IfStmt:
                       cond:
-                        Call:
-                          func:
-                            name: ">"
-                          args:
-                            - Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
-                                      Ident:
-                                        name: i
-                            - Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
-                                      Call:
-                                        func:
-                                          name: +
-                                        args:
-                                          - Ident:
+                        body:
+                          Call:
+                            func:
+                              name: ">"
+                            args:
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          name: a
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Ident:
                                               name: i
-                                          - Literal:
-                                              Int: 1
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          name: a
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Call:
+                                              func:
+                                                name: +
+                                              args:
+                                                - body:
+                                                    Ident:
+                                                      name: i
+                                                - body:
+                                                    Literal:
+                                                      Int: 1
                       body:
                         - VarDef:
                             is_val: true
@@ -631,73 +764,93 @@ functions:
                               name: tmp
                             typ: ~
                             value:
-                              Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
                                       Ident:
-                                        name: i
+                                        name: a
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Ident:
+                                            name: i
                         - Assign:
                             target:
-                              Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
                                       Ident:
-                                        name: i
+                                        name: a
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Ident:
+                                            name: i
                             typ: Assign
                             value:
-                              Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
-                                      Call:
-                                        func:
-                                          name: +
-                                        args:
-                                          - Ident:
-                                              name: i
-                                          - Literal:
-                                              Int: 1
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        name: a
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Call:
+                                            func:
+                                              name: +
+                                            args:
+                                              - body:
+                                                  Ident:
+                                                    name: i
+                                              - body:
+                                                  Literal:
+                                                    Int: 1
                         - Assign:
                             target:
-                              Indexed:
-                                array:
-                                  Ident:
-                                    name: a
-                                indicies:
-                                  - Single:
-                                      Call:
-                                        func:
-                                          name: +
-                                        args:
-                                          - Ident:
-                                              name: i
-                                          - Literal:
-                                              Int: 1
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        name: a
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Call:
+                                            func:
+                                              name: +
+                                            args:
+                                              - body:
+                                                  Ident:
+                                                    name: i
+                                              - body:
+                                                  Literal:
+                                                    Int: 1
                             typ: Assign
                             value:
-                              Ident:
-                                name: tmp
+                              body:
+                                Ident:
+                                  name: tmp
                         - Assign:
                             target:
-                              Ident:
-                                name: swapped
+                              body:
+                                Ident:
+                                  name: swapped
                             typ: Assign
                             value:
-                              Literal:
-                                Boolean: true
+                              body:
+                                Literal:
+                                  Boolean: true
                       else_body:
                         - Empty
       - Ret:
-          Ident:
-            name: a
+          body:
+            Ident:
+              name: a
   - is_pure: true
     name:
       name: is_tim
@@ -714,23 +867,29 @@ functions:
     body:
       - IfStmt:
           cond:
-            Call:
-              func:
-                name: "!"
-              args:
-                - Call:
-                    func:
-                      name: "=="
-                    args:
-                      - Ident:
-                          name: maybe_tim
-                      - Literal:
-                          String: "\"Tim\""
+            body:
+              Call:
+                func:
+                  name: "!"
+                args:
+                  - body:
+                      Call:
+                        func:
+                          name: "=="
+                        args:
+                          - body:
+                              Ident:
+                                name: maybe_tim
+                          - body:
+                              Literal:
+                                String: "\"Tim\""
           body:
             - Ret:
-                Literal:
-                  Boolean: false
+                body:
+                  Literal:
+                    Boolean: false
           else_body:
             - Ret:
-                Literal:
-                  Boolean: true
+                body:
+                  Literal:
+                    Boolean: true
