@@ -96,9 +96,9 @@ impl UnifyKey for DimKey {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Type {
-    scalar: Scalar,
-    dims: Vec<DimKey>,
-    can_expand_dims: bool,
+    pub scalar: Scalar,
+    pub dims: Vec<DimKey>,
+    pub can_expand_dims: bool,
 }
 
 impl Type {
@@ -126,7 +126,7 @@ impl Type {
         Type {
             scalar,
             dims,
-            can_expand_dims: false,
+            can_expand_dims: true,
         }
     }
 

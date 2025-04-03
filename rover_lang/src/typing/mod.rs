@@ -8,9 +8,7 @@ pub use types::TypeKey;
 #[cfg(test)]
 mod tests {
     use crate::{
-        ModScope, lexer,
-        parser::{ast::walk_program, grammar},
-        test_foreach,
+        lexer, parser::{ast::walk_func, grammar}, test_foreach, typing::resolve::check_program, ModScope
     };
 
     fn sample_test(file_name: &str, file_contents: &str) {
@@ -21,9 +19,9 @@ mod tests {
 
         let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
 
-        let actual_data = walk_program::<ModScope>(&tree);
+        check_program(&tree);
 
-        insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
+        insta::assert_yaml_snapshot!(test_name, (), &test_desc);
     }
 
     test_foreach!(sample_test, typing);

@@ -177,55 +177,43 @@ pub struct FuncDef {
     pub body: Vec<Statement>,
 }
 
-pub trait Walk<'ast> {
-    type FuncContext<'m>
-    where
-        'ast: 'm;
-    type BlockContext<'m, 'f>
-    where
-        'ast: 'm,
-        'm: 'f;
+pub trait Walk<'ast, 'm> where 'ast: 'm {
+    type Context;
+    type BlockContext<'f> where 'm: 'f;
 
-    fn visit_program<'m>(prog: &'ast Program) -> Self;
-    fn visit_function<'m>(mc: &'m mut Self, func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm;
-    fn init_block<'m, 'f>(
-        fc: &'f mut Self::FuncContext<'m>,
+    fn visit_function(ctx: Self::Context, func: &'ast FuncDef) -> Self;
+    fn init_block<'f>(
+        fc: &'f mut Self,
         func: &'ast FuncDef,
-    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f;
-    fn sub_block<'m, 'nb, 'f: 'nb>(
-        bc: &'nb mut Self::BlockContext<'m, 'f>,
+    ) -> Self::BlockContext<'f> where 'm: 'f;
+    fn sub_block<'nb, 'f: 'nb>(
+        bc: &'nb mut Self::BlockContext<'f>,
         parent_stmt: &'ast Statement,
-    ) -> Self::BlockContext<'m, 'nb>;
-    fn visit_stmt<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f;
-    fn visit_expr<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, expr: &'ast Expression) where 'ast: 'm, 'm: 'f;
+    ) -> Self::BlockContext<'nb> where 'm: 'f;
+    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement) where 'm: 'f;
+    fn visit_expr<'f>(bc: &mut Self::BlockContext<'f>, expr: &'ast Expression) where 'm: 'f;
 }
 
-pub fn walk_program<'ast, W: Walk<'ast>>(prog: &'ast Program) {
-    let mut mc = W::visit_program(prog);
-
-    for func in &prog.functions {
-        walk_func::<W>(func, &mut mc);
-    }
-}
-
-pub fn walk_func<'ast, 'f, W: Walk<'ast>>(func: &'ast FuncDef, mc: &'f mut W) {
+pub fn walk_func<'ast, 'm, 'f, W: Walk<'ast, 'm>>(func: &'ast FuncDef, mc: W::Context) -> W{
     let mut fc = W::visit_function(mc, func);
     let bc = W::init_block(&mut fc, func);
     walk_block::<W>(&func.body, bc);
+
+    fc
 }
 
-pub fn walk_block<'m, 'f, 'ast, W: Walk<'ast>>(
+pub fn walk_block<'m, 'f, 'ast, W: Walk<'ast, 'm>>(
     block: &'ast Vec<Statement>,
-    mut bc: W::BlockContext<'m, 'f>,
+    mut bc: W::BlockContext<'f>,
 ) {
     for stmt in block {
         walk_stmt::<W>(stmt, &mut bc);
     }
 }
 
-pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast>>(
+pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast, 'm>>(
     stmt: &'ast Statement,
-    bc: &mut W::BlockContext<'m, 'f>,
+    bc: &mut W::BlockContext<'f>,
 ) {
     W::visit_stmt(bc, stmt);
 
@@ -253,9 +241,9 @@ pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast>>(
     };
 }
 
-pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast>>(
+pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast, 'm>>(
     expr: &'ast Expression,
-    bc: &mut W::BlockContext<'m, 'f>,
+    bc: &mut W::BlockContext<'f>,
 ) {
     W::visit_expr(bc, expr);
 }

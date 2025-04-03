@@ -1,3 +1,5 @@
+use std::{collections::VecDeque, iter, mem};
+
 use hashbrown::HashMap;
 
 use crate::parser::ast::*;
@@ -7,57 +9,85 @@ use super::{
     types::{Builtins, Dim, FuncType, Scalar, Type, TypeKey, parse_func_type},
 };
 
-struct RootTypes;
+pub fn check_program<'ast>(prog: &'ast Program) {
+    let default_vis = Builtins::get_types();
 
-impl<'ast> Walk<'ast> for RootTypes {
-    type FuncContext<'m> = FuncScope<'ast, 'm> where 'ast: 'm;
-    type BlockContext<'m, 'f> = () where 'ast: 'm, 'm: 'f;
+    let mut functions: HashMap<&'ast str, FuncType<'ast>> = HashMap::new();
+    functions.extend(Builtins::get_funcs());
+    functions.extend(
+        prog.functions
+            .iter()
+            .map(|f| (f.name.name.as_str(), parse_func_type(f, &default_vis))),
+    );
 
-    fn visit_program<'m>(_prog: &'ast Program) -> Self { RootTypes }
+    let mut ms = ModScope { functions };
 
-    fn visit_function<'m>(_mc: &'m mut Self, _func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm { }
-
-    fn init_block<'m, 'f>(
-        _fc: &'f mut Self::FuncContext<'m>,
-        _func: &'ast FuncDef,
-    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f { }
-
-    fn sub_block<'m, 'nb, 'f: 'nb>(
-        _bc: &'nb mut Self::BlockContext<'m, 'f>,
-        _parent_stmt: &'ast Statement,
-    ) -> Self::BlockContext<'m, 'nb> where 'ast: 'm, 'm: 'f { }
-
-    fn visit_stmt<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _stmt: &'ast Statement) where 'ast: 'm, 'm: 'f { }
-
-    fn visit_expr<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _expr: &'ast Expression) where 'ast: 'm, 'm: 'f { }
+    for func in &prog.functions {
+        let mut fs = walk_func::<FuncScope>(func, &mut ms);
+    }
 }
 
-impl<'ast> Walk<'ast> for ModScope<'ast> {
-    type FuncContext<'m>
-        = FuncScope<'ast, 'm>
-    where
-        'ast: 'm;
-    type BlockContext<'m, 'f>
-        = BlockScope<'ast, 'm, 'f>
-    where
-        'ast: 'm,
-        'm: 'f;
+pub fn solve_constraints(fs: &mut FuncScope) {
+    let mut constraints: Vec<Constraint> = mem::take(&mut fs.fds.constraints);
+    let mut dirty = vec![true; constraints.len()];
+    let mut queue: VecDeque<usize> = (0..constraints.len()).collect();
 
-    fn visit_program<'m>(prog: &'ast Program) -> Self {
-        let default_vis = Builtins::get_types();
+    // Root all the type keys so we have one canonical key for each set
+    for c in &mut constraints {
+        for key in c.get_type_keys_mut() {
+            *key = fs.fds.types.find(*key);
 
-        let mut functions: HashMap<&'ast str, FuncType<'ast>> = HashMap::new();
-        functions.extend(Builtins::get_funcs());
-        functions.extend(
-            prog.functions
-                .iter()
-                .map(|f| (f.name.name.as_str(), parse_func_type(f, &default_vis))),
-        );
-
-        ModScope { functions }
+            // TODO: root dims as well
+        }
     }
 
-    fn visit_function<'m>(mc: &'m mut Self, func: &'ast FuncDef) -> Self::FuncContext<'m> where 'ast: 'm {
+    while let Some(c_idx) = queue.pop_front() {
+        assert!(dirty[c_idx], "Constraint queued but not dirty!");
+        dirty[c_idx] = false;
+
+        match &constraints[c_idx] {
+            Constraint::ArrayOf { elem_ty, array_ty, extra_dims } => {
+                let elem = fs.fds.types.probe_value(*elem_ty);
+                let mut array = fs.fds.types.probe_value(*array_ty);
+
+                let mut changed_array = false;
+                if !elem.can_expand_dims {
+                    let min_array_dims = elem.dims.len() + extra_dims;
+                    if array.dims.len() < min_array_dims {
+                        assert!(array.can_expand_dims, "Can't expand array dims");
+                        array.dims.splice(0..0, std::iter::repeat_with(|| fs.fds.types.context.new_key(Dim::Top)).take(min_array_dims - array.dims.len()));
+                        changed_array = true;
+                    }
+
+                    if array.can_expand_dims {
+                        array.can_expand_dims = false;
+                        changed_array = true;
+                    }
+
+                    for i in 0..elem.dims.len() {
+                        let elem_dim = elem.dims[i];
+                        let array_dim = array.dims[i + extra_dims];
+                        // TODO: Unify dims or manually make equal
+                    }
+                }
+            },
+            Constraint::IndexFrom { array_ty, ret_ty, index } => {
+            },
+            Constraint::Call { func, args_ty, ret_ty } => {
+            },
+        }
+    }
+
+
+}
+
+
+impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
+    type Context = &'m mut ModScope<'ast>;
+    type BlockContext<'f>
+        = BlockScope<'ast, 'm, 'f> where 'm: 'f;
+
+    fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
         println!("Typechecking {:?}", func.name);
         let mut fs = FuncScope::new(mc);
 
@@ -70,10 +100,10 @@ impl<'ast> Walk<'ast> for ModScope<'ast> {
         fs
     }
 
-    fn init_block<'m, 'f>(
-        fc: &'f mut Self::FuncContext<'m>,
+    fn init_block<'f>(
+        fc: &'f mut Self,
         func: &'ast FuncDef,
-    ) -> Self::BlockContext<'m, 'f> where 'ast: 'm, 'm: 'f {
+    ) -> Self::BlockContext<'f> where 'ast: 'f {
         let mut bs = BlockScope::new(fc);
 
         for (_, ident) in func.generics.iter().enumerate() {
@@ -91,11 +121,11 @@ impl<'ast> Walk<'ast> for ModScope<'ast> {
         bs
     }
 
-    fn sub_block<'m, 'nb, 'f: 'nb>(
-        bc: &'nb mut Self::BlockContext<'m, 'f>,
-        parent_statement: &'ast Statement,
-    ) -> Self::BlockContext<'m, 'nb> {
-        if let Statement::ForLoop(for_loop) = parent_statement {
+    fn sub_block<'nb, 'f: 'nb>(
+        bc: &'nb mut Self::BlockContext<'f>,
+        parent_stmt: &'ast Statement,
+    ) -> Self::BlockContext<'nb> {
+        if let Statement::ForLoop(for_loop) = parent_stmt {
             let mut inner_bc = bc.reborrow();
             inner_bc.new_ident(&for_loop.var, false, None);
             inner_bc
@@ -104,7 +134,7 @@ impl<'ast> Walk<'ast> for ModScope<'ast> {
         }
     }
 
-    fn visit_stmt<'m, 'f>(bc: &mut Self::BlockContext<'m, 'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f {
+    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f {
         match stmt {
             Statement::VarDef(var_def) => {
                 bc.new_ident(&var_def.name, false, var_def.typ.as_ref());
@@ -135,10 +165,11 @@ impl<'ast> Walk<'ast> for ModScope<'ast> {
         }
     }
 
-    fn visit_expr<'m, 'f>(_bc: &mut Self::BlockContext<'m, 'f>, _expr: &'ast Expression) where 'ast: 'm, 'm: 'f {}
+    fn visit_expr<'f>(_bc: &mut Self::BlockContext<'f>, _expr: &'ast Expression) where 'ast: 'f {}
 }
 
-fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey {
+fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey
+    where 'a: 'm, 'm: 'f {
     let key = match &expr.body {
         ExpressionBody::Literal(Literal::Int(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Integral))
@@ -165,7 +196,7 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
             let outer_dim = bs.fs.fds.new_dim(Dim::Constant(elems.len()));
             let array_ty = bs.fs.fds.new_type(Type::array_lit(outer_dim));
             bs.fs
-                .add_constraint(Constraint::ArrayOf { elem_ty, array_ty });
+                .add_constraint(Constraint::ArrayOf { elem_ty, array_ty, extra_dims: 1 });
 
             array_ty
         }
