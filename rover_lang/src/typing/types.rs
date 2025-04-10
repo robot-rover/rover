@@ -1,3 +1,5 @@
+use std::iter::Sum;
+
 use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
 use itertools::Itertools;
@@ -13,6 +15,16 @@ pub enum Scalar {
     Rational,
     String,
     Boolean,
+}
+
+impl Scalar {
+    pub fn unify_values(s1: Scalar, s2: Scalar) -> Result<Scalar, ()> {
+        match (s1, s2) {
+            (Scalar::Top, s) | (s, Scalar::Top) => Ok(s),
+            (s1, s2) if s1 == s2 => Ok(s1),
+            _ => return Err(()),
+        }
+    }
 }
 
 pub enum Builtins {}
@@ -72,7 +84,7 @@ impl UnifyValue for Dim {
     }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DimKey(u32);
 
 impl UnifyKey for DimKey {
@@ -122,6 +134,14 @@ impl Type {
         }
     }
 
+    pub fn range(dim: DimKey) -> Self {
+        Type {
+            scalar: Scalar::Integral,
+            dims: vec![dim],
+            can_expand_dims: false,
+        }
+    }
+
     pub fn arrayed(scalar: Scalar, dims: Vec<DimKey>) -> Self {
         Type {
             scalar,
@@ -159,11 +179,7 @@ impl UnifyValue for Type {
             can_expand_dims: e2,
         } = value2;
 
-        let scalar = match (s1, s2) {
-            (Scalar::Top, s) | (s, Scalar::Top) => s,
-            (s1, s2) if s1 == s2 => s1,
-            _ => return Err(()),
-        };
+        let scalar = Scalar::unify_values(s1, s2)?;
 
         let dim_snapshot = context.snapshot();
         let dims = d1
@@ -193,8 +209,20 @@ impl UnifyValue for Type {
     }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TypeKey(u32);
+
+impl From<usize> for TypeKey {
+    fn from(value: usize) -> Self {
+        TypeKey(value.try_into().unwrap())
+    }
+}
+
+impl From<TypeKey> for usize {
+    fn from(value: TypeKey) -> Self {
+        value.0 as usize
+    }
+}
 
 impl<'a> UnifyKey for TypeKey {
     type Value = Type;

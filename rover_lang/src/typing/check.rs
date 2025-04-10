@@ -59,14 +59,27 @@ pub enum Constraint<'ast> {
         args_ty: Vec<TypeKey>,
         ret_ty: TypeKey,
     },
+    UnifyDims {
+        dims: [DimKey; 2],
+    }
 }
 
 impl<'ast> Constraint<'ast> {
+    pub fn get_type_keys(&self) -> Vec<&TypeKey> {
+        match self {
+            Constraint::ArrayOf { elem_ty, array_ty, .. } => vec![elem_ty, array_ty],
+            Constraint::IndexFrom { array_ty, ret_ty, .. } => vec![array_ty, ret_ty],
+            Constraint::Call { args_ty, ret_ty, .. } => args_ty.iter().chain(std::iter::once(ret_ty)).collect(),
+            Constraint::UnifyDims { .. } => vec![],
+        }
+    }
+
     pub fn get_type_keys_mut(&mut self) -> Vec<&mut TypeKey> {
         match self {
             Constraint::ArrayOf { elem_ty, array_ty, .. } => vec![elem_ty, array_ty],
             Constraint::IndexFrom { array_ty, ret_ty, .. } => vec![array_ty, ret_ty],
             Constraint::Call { args_ty, ret_ty, .. } => args_ty.iter_mut().chain(std::iter::once(ret_ty)).collect(),
+            Constraint::UnifyDims { .. } => vec![],
         }
     }
 
