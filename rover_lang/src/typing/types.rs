@@ -98,6 +98,18 @@ impl UnifyKey for DimKey {
     }
 }
 
+impl From<usize> for DimKey {
+    fn from(value: usize) -> Self {
+        DimKey(value.try_into().unwrap())
+    }
+}
+
+impl From<DimKey> for usize {
+    fn from(value: DimKey) -> Self {
+        value.0 as usize
+    }
+}
+
 //#[derive(Clone, Debug, PartialEq)]
 //pub enum Type {
 //    Arrayed(Arrayed),

@@ -76,6 +76,60 @@ fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
         .sum()
 }
 
+fn check_dims(
+    ty_dims: &mut Vec<DimKey>,
+    expected_len: usize,
+    all_dims: &mut Vec<Dim>,
+) {
+    assert!(
+        ty_dims.len() <= expected_len,
+        "Type has too many dims"
+    );
+    ty_dims.resize_with(expected_len, || {
+        let key = all_dims.len();
+        all_dims.push(Dim::Top);
+        key.into()
+    });
+}
+
+
+struct DimLockResult {
+    did_lock: bool,
+    changed_array: bool,
+    changed_elem: bool,
+}
+
+fn maybe_lock_dims(elem: &mut Type, array: &mut Type, delta: i32, all_dims: &mut Vec<Dim>) -> DimLockResult {
+    let mut changed_array = false;
+    let mut changed_elem = false;
+
+    let did_lock = match (elem.can_expand_dims, array.can_expand_dims) {
+        (false, true) => {
+            let expected_array_dims = elem.dims.len() as i32 + delta;
+            check_dims(&mut array.dims, expected_array_dims.try_into().unwrap(), all_dims);
+            changed_array = true;
+            array.can_expand_dims = false;
+            true
+        },
+        (true, false) => {
+            let expected_elem_dims = array.dims.len() as i32 - delta;
+            check_dims(&mut elem.dims, expected_elem_dims.try_into().unwrap(), all_dims);
+            changed_elem = true;
+            elem.can_expand_dims = false;
+            true
+        },
+        (false, false) => {
+            assert_eq!(elem.dims.len(), (array.dims.len() as i32 + delta) as usize);
+            false
+        }
+        (true, true) => false,
+    };
+
+    DimLockResult { did_lock, changed_array, changed_elem }
+}
+
+
+
 struct ConstraintSystem<'ast> {
     constraints: Vec<Constraint<'ast>>,
     types: Vec<Type>,
@@ -193,8 +247,9 @@ impl<'ast> ConstraintSystem<'ast> {
             assert!(cache.dirty[c_idx], "Constraint queued but not dirty!");
             cache.dirty[c_idx] = false;
 
-            match &self.constraints[c_idx] {
-                &Constraint::ArrayOf {
+            // TODO: Maybe remove this clone later
+            match self.constraints[c_idx].clone() {
+                Constraint::ArrayOf {
                     elem_ty,
                     array_ty,
                     extra_dims,
@@ -205,57 +260,9 @@ impl<'ast> ConstraintSystem<'ast> {
                         .get_disjoint_mut::<usize, 2>([elem_ty.into(), array_ty.into()])
                         .unwrap();
 
-                    let mut changed_array = false;
-                    let mut changed_elem = false;
-                    let locked_dims = match (elem.can_expand_dims, array.can_expand_dims) {
-                        (false, true) => {
-                            // If the elemnent's dims are fixed, we can now add the correct number of dims
-                            let expect_array_dims = elem.dims.len() + extra_dims;
-                            assert!(
-                                array.dims.len() <= expect_array_dims,
-                                "Array has too many dims"
-                            );
-                            if array.dims.len() < expect_array_dims {
-                                assert!(array.can_expand_dims, "Can't expand array dims");
-                                array.dims.resize_with(expect_array_dims, || {
-                                    fs.fds.types.context.new_key(Dim::Top)
-                                });
-                            }
+                    let DimLockResult { did_lock, mut changed_array, mut changed_elem } = maybe_lock_dims(elem, array, extra_dims.try_into().unwrap(), &mut self.dims);
 
-                            changed_array = true;
-                            array.can_expand_dims = false;
-                            true
-                        }
-                        (true, false) => {
-                            // If the array's dims are fixed, we can now add the correct number of dims
-                            let expect_elem_dims = array.dims.len() - extra_dims;
-                            assert!(
-                                elem.dims.len() <= expect_elem_dims,
-                                "Element has too many dims"
-                            );
-                            if elem.dims.len() < expect_elem_dims {
-                                assert!(elem.can_expand_dims, "Can't expand element dims");
-                                elem.dims.resize_with(expect_elem_dims, || {
-                                    fs.fds.types.context.new_key(Dim::Top)
-                                });
-                            }
-                            changed_elem = true;
-                            elem.can_expand_dims = false;
-                            true
-                        }
-                        (false, false) => {
-                            assert_eq!(
-                                elem.dims.len(),
-                                array.dims.len() - extra_dims,
-                                "Array and element have different number of dims"
-                            );
-                            // TODO: Maybe a debug assert that checks that correct dims are unioned
-                            false
-                        }
-                        (true, true) => false,
-                    };
-
-                    if locked_dims {
+                    if did_lock {
                         // Now that they are fixed, unify with the element's dims
                         for i in 0..elem.dims.len() {
                             let elem_dim_key = elem.dims[i];
@@ -296,26 +303,58 @@ impl<'ast> ConstraintSystem<'ast> {
                     // Get references to the types (type key pointees)
                     let [ret, array] = self
                         .types
-                        .get_disjoint_mut::<usize, 2>([(*ret_ty).into(), (*array_ty).into()])
+                        .get_disjoint_mut::<usize, 2>([ret_ty.into(), array_ty.into()])
                         .unwrap();
 
-                    let delta = dims_delta(index);
+                    let delta = dims_delta(&index);
+                    let DimLockResult { did_lock, mut changed_array, changed_elem: mut changed_ret } = maybe_lock_dims(ret, array, delta, &mut self.dims);
 
-                    let locked_dims = match (ret.can_expand_dims, array.can_expand_dims) {
-                        (true, false) => todo!(),
-                        (false, true) => todo!(),
-                        (false, false) => {
-                            assert_eq!(ret.dims.len(), (array.dims.len() as i32 + delta) as usize);
-                            false
+                    if did_lock {
+                        // Now that they are fixed, unify the dims
+                        let mut arr_it = array.dims.iter().cloned();
+                        let mut ret_it = ret.dims.iter().cloned();
+
+                        for index_type in index.iter() {
+                            match index_type {
+                                IndexKind::Reduce => { arr_it.next().unwrap(); },
+                                IndexKind::New => { ret_it.next().unwrap(); },
+                                IndexKind::Keep => {
+                                    let a = arr_it.next().unwrap();
+                                    let r = ret_it.next().unwrap();
+                                    Self::unify_dims(&mut self.constraints, &mut cache, [a, r]);
+                                },
+                            }
                         }
-                        (true, true) => false,
-                    };
+                    }
+
+                    // Unify the scalar types of the types
+                    let union = Scalar::unify_values(ret.scalar, array.scalar).unwrap();
+                    if union != ret.scalar {
+                        ret.scalar = union.clone();
+                        changed_ret = true;
+                    }
+                    if union != array.scalar {
+                        array.scalar = union;
+                        changed_array = true;
+                    }
+                    //
+                    // If either type changed, update dependents.
+                    if changed_ret {
+                        Self::touch_ty(&mut cache, ret_ty);
+                    }
+                    if changed_array {
+                        Self::touch_ty(&mut cache, array_ty);
+                    }
                 }
                 Constraint::Call {
                     func,
                     args_ty,
                     ret_ty,
-                } => {}
+                } => {
+                    // TODO: Eventually support auto-vectorize here
+                    for f in fs.ms.functions.get(func) {
+                    }
+                }
                 Constraint::UnifyDims { dims: [dim0, dim1] } => {}
             }
         }
