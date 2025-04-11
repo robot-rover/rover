@@ -1,13 +1,11 @@
-use std::{collections::VecDeque, iter, mem};
-
-use ena::unify::{UnifyKey, UnifyValue};
-use hashbrown::{hash_map::Entry, HashMap};
+use hashbrown::HashMap;
 
 use crate::parser::ast::*;
 
 use super::{
-    check::{BlockScope, Constraint, DimOrTypeKey, FuncScope, ModScope},
-    types::{parse_func_type, Builtins, Dim, DimKey, FuncType, Scalar, Type, TypeKey},
+    check::{BlockScope, DimOrTypeKey, FuncScope, ModScope},
+    constraints::Constraint,
+    types::{Builtins, Dim, FuncType, Scalar, Type, TypeKey, parse_func_type},
 };
 
 pub fn check_program<'ast>(prog: &'ast Program) {
@@ -24,147 +22,16 @@ pub fn check_program<'ast>(prog: &'ast Program) {
     let mut ms = ModScope { functions };
 
     for func in &prog.functions {
-        let mut fs = walk_func::<FuncScope>(func, &mut ms);
+        let fs = walk_func::<FuncScope>(func, &mut ms);
     }
 }
-
-fn deembed_ena(fs: &mut FuncScope, constraints: &mut Vec<Constraint>) -> (Vec<Type>, Vec<Dim>) {
-    let mut types: Vec<Type> = Vec::new();
-    let mut types_map: HashMap<TypeKey, TypeKey> = HashMap::new();
-    let mut dims: Vec<Dim> = Vec::new();
-    let mut dims_map: HashMap<DimKey, DimKey> = HashMap::new();
-
-    for constraint in constraints {
-        for key in constraint.get_type_keys_mut() {
-            let root_key = fs.fds.types.find(*key);
-            *key = *types_map.entry(root_key).or_insert_with(|| {
-                let new_key = TypeKey::from_index(types.len().try_into().unwrap());
-                let val = fs.fds.types.probe_value(root_key);
-                types.push(val);
-                new_key
-            });
-        }
-    }
-
-    for ty in &mut types {
-        for key in &mut ty.dims {
-            let root_key = fs.fds.types.context.find(*key);
-            *key = *dims_map.entry(root_key).or_insert_with(|| {
-                let new_key = DimKey::from_index(dims.len().try_into().unwrap());
-                let val = fs.fds.types.context.probe_value(root_key);
-                dims.push(val);
-                new_key
-            });
-        }
-    }
-
-    (types, dims)
-}
-
-pub fn solve_constraints(fs: &mut FuncScope) {
-    let mut constraints: Vec<Constraint> = mem::take(&mut fs.fds.constraints);
-    let mut dirty = vec![true; constraints.len()];
-    let mut queue: VecDeque<usize> = (0..constraints.len()).collect();
-
-    let (mut types, mut dims) = deembed_ena(fs, &mut constraints);
-
-    let mut dim_sens: HashMap<DimKey, Vec<usize>> = HashMap::new();
-
-    let mut ty_sens: HashMap<TypeKey, Vec<usize>> = HashMap::new();
-    for (c_idx, constraint) in constraints.iter().enumerate() {
-        for ty in constraint.get_type_keys() {
-            ty_sens.entry(*ty).or_default().push(c_idx);
-        }
-    }
-
-    // Root all the type keys so we have one canonical key for each set
-
-    while let Some(c_idx) = queue.pop_front() {
-        assert!(dirty[c_idx], "Constraint queued but not dirty!");
-        dirty[c_idx] = false;
-
-        match &constraints[c_idx] {
-            Constraint::ArrayOf { elem_ty, array_ty, extra_dims } => {
-                let [elem, array] = types.get_disjoint_mut::<usize, 2>([
-                    usize::from(*elem_ty),
-                    usize::from(*elem_ty),
-                ]).unwrap();
-
-                let mut changed_array = false;
-                let mut changed_elem = false;
-                if !elem.can_expand_dims {
-                    let expect_array_dims = elem.dims.len() + extra_dims;
-                    assert!(array.dims.len() <= expect_array_dims, "Array has too many dims");
-                    if array.dims.len() < expect_array_dims {
-                        assert!(array.can_expand_dims, "Can't expand array dims");
-                        array.dims.resize_with(expect_array_dims, || fs.fds.types.context.new_key(Dim::Top));
-                        changed_array = true;
-                    }
-
-                    if array.can_expand_dims {
-                        array.can_expand_dims = false;
-                        changed_array = true;
-                    }
-                }
-
-                if !(elem.can_expand_dims || array.can_expand_dims) {
-                    for i in 0..elem.dims.len() {
-                        let elem_dim_key = elem.dims[i];
-                        let elem_dim = DimKey::index(&elem_dim_key) as usize;
-                        let array_dim_key = array.dims[i + extra_dims];
-                        let array_dim = DimKey::index(&array_dim_key) as usize;
-                        let union = Dim::unify_values(&dims[elem_dim], &dims[array_dim], &mut ()).unwrap();
-
-                        if union != dims[elem_dim] {
-                            dims[elem_dim] = union.clone();
-                            changed_array = true;
-                            for &c_idx in dim_sens.get(&elem_dim_key).unwrap() {
-                                if dirty[c_idx] {
-                                    queue.push_back(c_idx);
-                                    dirty[c_idx] = true;
-                                }
-                            }
-                        }
-                        if union != dims[array_dim] {
-                            dims[array_dim] = union;
-                            changed_array = true;
-                            for &c_idx in dim_sens.get(&elem_dim_key).unwrap() {
-                                if dirty[c_idx] {
-                                    queue.push_back(c_idx);
-                                    dirty[c_idx] = true;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                let union = Scalar::unify_values(elem.scalar, array.scalar).unwrap();
-                if union != elem.scalar {
-                    elem.scalar = union.clone();
-                    changed_elem = true;
-                }
-                if union != array.scalar {
-                    array.scalar = union;
-                    changed_array = true;
-                }
-            },
-            Constraint::IndexFrom { array_ty, ret_ty, index } => {
-            },
-            Constraint::Call { func, args_ty, ret_ty } => {
-            },
-            Constraint::UnifyDims { dims: [dim0, dim1] } => {
-            },
-        }
-    }
-
-
-}
-
 
 impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     type Context = &'m mut ModScope<'ast>;
     type BlockContext<'f>
-        = BlockScope<'ast, 'm, 'f> where 'm: 'f;
+        = BlockScope<'ast, 'm, 'f>
+    where
+        'm: 'f;
 
     fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
         println!("Typechecking {:?}", func.name);
@@ -179,10 +46,10 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         fs
     }
 
-    fn init_block<'f>(
-        fc: &'f mut Self,
-        func: &'ast FuncDef,
-    ) -> Self::BlockContext<'f> where 'ast: 'f {
+    fn init_block<'f>(fc: &'f mut Self, func: &'ast FuncDef) -> Self::BlockContext<'f>
+    where
+        'ast: 'f,
+    {
         let mut bs = BlockScope::new(fc);
 
         for (_, ident) in func.generics.iter().enumerate() {
@@ -213,7 +80,11 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         }
     }
 
-    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement) where 'ast: 'm, 'm: 'f {
+    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement)
+    where
+        'ast: 'm,
+        'm: 'f,
+    {
         match stmt {
             Statement::VarDef(var_def) => {
                 bc.new_ident(&var_def.name, false, var_def.typ.as_ref());
@@ -244,11 +115,18 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         }
     }
 
-    fn visit_expr<'f>(_bc: &mut Self::BlockContext<'f>, _expr: &'ast Expression) where 'ast: 'f {}
+    fn visit_expr<'f>(_bc: &mut Self::BlockContext<'f>, _expr: &'ast Expression)
+    where
+        'ast: 'f,
+    {
+    }
 }
 
 fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey
-    where 'a: 'm, 'm: 'f {
+where
+    'a: 'm,
+    'm: 'f,
+{
     let key = match &expr.body {
         ExpressionBody::Literal(Literal::Int(_)) => {
             bs.fs.fds.new_type(Type::scalar(Scalar::Integral))
@@ -274,8 +152,11 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
             }
             let outer_dim = bs.fs.fds.new_dim(Dim::Constant(elems.len()));
             let array_ty = bs.fs.fds.new_type(Type::array_lit(outer_dim));
-            bs.fs
-                .add_constraint(Constraint::ArrayOf { elem_ty, array_ty, extra_dims: 1 });
+            bs.fs.add_constraint(Constraint::ArrayOf {
+                elem_ty,
+                array_ty,
+                extra_dims: 1,
+            });
 
             array_ty
         }
@@ -323,9 +204,7 @@ fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm,
                 .unify_var_value(end_ty, Type::scalar(Scalar::Integral))
                 .unwrap();
             let dkey = bs.fs.fds.new_dim(Dim::Top);
-            bs.fs
-                .fds
-                .new_type(Type::range(dkey))
+            bs.fs.fds.new_type(Type::range(dkey))
         }
     };
 

@@ -3,7 +3,10 @@ use hashbrown::HashMap;
 
 use crate::parser::ast::*;
 
-use super::types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey};
+use super::{
+    constraints::Constraint,
+    types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey},
+};
 
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {
@@ -41,50 +44,6 @@ impl From<&Index> for IndexKind {
         }
     }
 }
-
-#[derive(Clone, Debug)]
-pub enum Constraint<'ast> {
-    ArrayOf {
-        elem_ty: TypeKey,
-        array_ty: TypeKey,
-        extra_dims: usize,
-    },
-    IndexFrom {
-        array_ty: TypeKey,
-        ret_ty: TypeKey,
-        index: Vec<IndexKind>,
-    },
-    Call {
-        func: &'ast str,
-        args_ty: Vec<TypeKey>,
-        ret_ty: TypeKey,
-    },
-    UnifyDims {
-        dims: [DimKey; 2],
-    }
-}
-
-impl<'ast> Constraint<'ast> {
-    pub fn get_type_keys(&self) -> Vec<&TypeKey> {
-        match self {
-            Constraint::ArrayOf { elem_ty, array_ty, .. } => vec![elem_ty, array_ty],
-            Constraint::IndexFrom { array_ty, ret_ty, .. } => vec![array_ty, ret_ty],
-            Constraint::Call { args_ty, ret_ty, .. } => args_ty.iter().chain(std::iter::once(ret_ty)).collect(),
-            Constraint::UnifyDims { .. } => vec![],
-        }
-    }
-
-    pub fn get_type_keys_mut(&mut self) -> Vec<&mut TypeKey> {
-        match self {
-            Constraint::ArrayOf { elem_ty, array_ty, .. } => vec![elem_ty, array_ty],
-            Constraint::IndexFrom { array_ty, ret_ty, .. } => vec![array_ty, ret_ty],
-            Constraint::Call { args_ty, ret_ty, .. } => args_ty.iter_mut().chain(std::iter::once(ret_ty)).collect(),
-            Constraint::UnifyDims { .. } => vec![],
-        }
-    }
-
-}
-
 #[derive(Clone, Debug, Default)]
 pub struct FuncDefScope<'ast> {
     types_vis: im::HashMap<&'ast str, TypeKey>,
@@ -123,8 +82,11 @@ impl<'ast> FuncDefScope<'ast> {
             let extra_dims = dims.len().try_into().unwrap();
 
             let array_ty = self.new_type(Type::arrayed(Scalar::Top, dims));
-            self.constraints
-                .push(Constraint::ArrayOf { elem_ty, array_ty, extra_dims });
+            self.constraints.push(Constraint::ArrayOf {
+                elem_ty,
+                array_ty,
+                extra_dims,
+            });
             array_ty
         } else {
             elem_ty

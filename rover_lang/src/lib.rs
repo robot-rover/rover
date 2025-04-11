@@ -3,7 +3,7 @@ mod parser;
 mod typing;
 
 pub use lexer::Lexer;
-pub use parser::ast::{walk_func, Walk};
+pub use parser::ast::{Walk, walk_func};
 pub use parser::grammar::ProgramParser;
 pub use typing::*;
 

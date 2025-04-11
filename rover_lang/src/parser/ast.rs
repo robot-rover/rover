@@ -177,24 +177,34 @@ pub struct FuncDef {
     pub body: Vec<Statement>,
 }
 
-pub trait Walk<'ast, 'm> where 'ast: 'm {
+pub trait Walk<'ast, 'm>
+where
+    'ast: 'm,
+{
     type Context;
-    type BlockContext<'f> where 'm: 'f;
+    type BlockContext<'f>
+    where
+        'm: 'f;
 
     fn visit_function(ctx: Self::Context, func: &'ast FuncDef) -> Self;
-    fn init_block<'f>(
-        fc: &'f mut Self,
-        func: &'ast FuncDef,
-    ) -> Self::BlockContext<'f> where 'm: 'f;
+    fn init_block<'f>(fc: &'f mut Self, func: &'ast FuncDef) -> Self::BlockContext<'f>
+    where
+        'm: 'f;
     fn sub_block<'nb, 'f: 'nb>(
         bc: &'nb mut Self::BlockContext<'f>,
         parent_stmt: &'ast Statement,
-    ) -> Self::BlockContext<'nb> where 'm: 'f;
-    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement) where 'm: 'f;
-    fn visit_expr<'f>(bc: &mut Self::BlockContext<'f>, expr: &'ast Expression) where 'm: 'f;
+    ) -> Self::BlockContext<'nb>
+    where
+        'm: 'f;
+    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement)
+    where
+        'm: 'f;
+    fn visit_expr<'f>(bc: &mut Self::BlockContext<'f>, expr: &'ast Expression)
+    where
+        'm: 'f;
 }
 
-pub fn walk_func<'ast, 'm, 'f, W: Walk<'ast, 'm>>(func: &'ast FuncDef, mc: W::Context) -> W{
+pub fn walk_func<'ast, 'm, 'f, W: Walk<'ast, 'm>>(func: &'ast FuncDef, mc: W::Context) -> W {
     let mut fc = W::visit_function(mc, func);
     let bc = W::init_block(&mut fc, func);
     walk_block::<W>(&func.body, bc);

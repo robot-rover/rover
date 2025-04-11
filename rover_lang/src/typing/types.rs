@@ -1,5 +1,3 @@
-use std::iter::Sum;
-
 use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
 use itertools::Itertools;
