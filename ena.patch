@@ -1,0 +1,13 @@
+diff --git a/src/unify/mod.rs b/src/unify/mod.rs
+index 2b2de06..da34a86 100644
+--- a/src/unify/mod.rs
++++ b/src/unify/mod.rs
+@@ -337,7 +337,7 @@ where
+ 
+     /// Obtains the current value for a particular key.
+     /// Not for end-users; they can use `probe_value`.
+-    fn value(&self, key: S::Key) -> &VarValue<S::Key> {
++    pub fn value(&self, key: S::Key) -> &VarValue<S::Key> {
+         &self.values[key.index() as usize]
+     }
+ }

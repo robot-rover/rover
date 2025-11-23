@@ -1,10 +1,11 @@
 use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
 use itertools::Itertools;
+use multimap::MultiMap;
 
 use crate::parser::ast::*;
 
-use super::check::FuncDefScope;
+use super::{check::{FuncDefScope, FuncDefScopeFrozen}, constraints::Constraint};
 
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Scalar {
@@ -39,7 +40,7 @@ impl Builtins {
         .collect()
     }
 
-    pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {
+    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType<'a>> {
         [("print", FuncType::new_simple(vec![Type::top()], None))]
             .into_iter()
             .chain(
@@ -53,6 +54,10 @@ impl Builtins {
     fn get_bin<'a>() -> FuncType<'a> {
         let mut fds = FuncDefScope::default();
         let ty = fds.new_type(Type::top());
+        let (fds, ty_map, _d_map) = fds.freeze();
+
+        let ty = *ty_map.get(&ty).unwrap();
+
         FuncType {
             generics: vec![],
             args: vec![ty, ty],
@@ -252,17 +257,32 @@ impl<'a> UnifyKey for TypeKey {
 
 #[derive(Clone, Debug)]
 pub struct FuncType<'ast> {
-    generics: Vec<TypeKey>,
-    args: Vec<TypeKey>,
-    ret: Option<TypeKey>,
-    fds: FuncDefScope<'ast>,
+    pub generics: Vec<TypeKey>,
+    pub args: Vec<TypeKey>,
+    pub ret: Option<TypeKey>,
+
+    pub fds: FuncDefScopeFrozen<'ast>,
 }
 
 impl<'ast> FuncType<'ast> {
     pub fn new_simple(args: Vec<Type>, ret: Option<Type>) -> Self {
+        let nargs = args.len();
+        let has_ret = ret.is_some();
+
         let mut fds = FuncDefScope::default();
-        let args = args.into_iter().map(|t| fds.new_type(t)).collect();
-        let ret = ret.map(|t| fds.new_type(t));
+
+        let mut args: Vec<TypeKey> = args.into_iter().map(|ty| fds.new_type(ty)).collect();
+        let mut ret = ret.map(|ty| fds.new_type(ty));
+
+        let (fds, ty_map, _d_map) = fds.freeze();
+
+        for k in &mut args {
+            *k = *ty_map.get(k).unwrap();
+        }
+
+        if let Some(k) = &mut ret {
+            *k = *ty_map.get(k).unwrap();
+        }
 
         FuncType {
             generics: vec![],
@@ -283,19 +303,33 @@ pub fn parse_func_type<'ast>(
         fds.new_named_type(ident, Type::scalar(*scalar));
     }
 
-    let generics = func_def
+    let mut generics: Vec<TypeKey> = func_def
         .generics
         .iter()
         .map(|g| fds.new_named_type(g.name.as_str(), Type::scalar_top()))
         .collect();
 
-    let args = func_def
+    let mut args: Vec<TypeKey> = func_def
         .args
         .iter()
         .map(|(_, ty)| fds.parse_type_sig(ty))
         .collect();
 
-    let ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
+    let mut ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
+
+    let (fds, ty_map, _d_map) = fds.freeze();
+
+    for k in &mut generics {
+        *k = *ty_map.get(k).unwrap();
+    }
+
+    for k in &mut args {
+        *k = *ty_map.get(k).unwrap();
+    }
+
+    if let Some(k) = &mut ret {
+        *k = *ty_map.get(k).unwrap();
+    }
 
     FuncType {
         generics,

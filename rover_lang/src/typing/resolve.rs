@@ -1,4 +1,4 @@
-use hashbrown::HashMap;
+use multimap::MultiMap;
 
 use crate::parser::ast::*;
 
@@ -11,7 +11,7 @@ use super::{
 pub fn check_program<'ast>(prog: &'ast Program) {
     let default_vis = Builtins::get_types();
 
-    let mut functions: HashMap<&'ast str, FuncType<'ast>> = HashMap::new();
+    let mut functions: MultiMap<&'ast str, FuncType<'ast>> = MultiMap::new();
     functions.extend(Builtins::get_funcs());
     functions.extend(
         prog.functions
