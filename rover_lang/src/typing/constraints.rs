@@ -2,13 +2,12 @@ use std::{collections::VecDeque, mem};
 
 use ena::unify::{UnifyKey, UnifyValue};
 use hashbrown::HashMap;
+use multimap::MultiMap;
 
-use crate::typing::types::Scalar;
+use crate::{typing::types::Scalar, MultiMapExt};
 
 use super::{
-    TypeKey,
-    check::{FuncScope, IndexKind},
-    types::{Dim, DimKey, Type},
+    check::{FuncDefScopeFrozen, FuncScope, IndexKind}, types::{Dim, DimKey, Type}, TypeKey
 };
 
 #[derive(Clone, Debug)]
@@ -132,79 +131,34 @@ fn maybe_lock_dims(elem: &mut Type, array: &mut Type, delta: i32, all_dims: &mut
 
 struct ConstraintSystem<'ast> {
     constraints: Vec<Constraint<'ast>>,
-    types: Vec<Type>,
-    dims: Vec<Dim>,
 }
 
 struct ConstraintCache {
-    ty_sens: HashMap<TypeKey, Vec<usize>>,
-    dim_sens: HashMap<DimKey, Vec<usize>>,
+    ty_sens: MultiMap<TypeKey, usize>,
+    dim_sens: MultiMap<DimKey, usize>,
 
     dirty: Vec<bool>,
     queue: VecDeque<usize>,
 }
 
-impl<'ast> ConstraintSystem<'ast> {
-    fn new(fs: &mut FuncScope<'ast, '_>) -> Self {
-        let mut constraints = mem::take(&mut fs.fds.constraints);
-        let (types, dims) = Self::deembed_ena(fs, &mut constraints);
-        Self {
-            constraints,
-            types,
-            dims,
-        }
-    }
+impl ConstraintCache {
+    fn new(fds: &FuncDefScopeFrozen) -> Self {
+        let mut dim_sens: MultiMap<DimKey, usize> = MultiMap::new();
+        let mut ty_sens: MultiMap<TypeKey, usize> = MultiMap::new();
 
-    fn deembed_ena(fs: &mut FuncScope, constraints: &mut Vec<Constraint>) -> (Vec<Type>, Vec<Dim>) {
-        let mut types: Vec<Type> = Vec::new();
-        let mut types_map: HashMap<TypeKey, TypeKey> = HashMap::new();
-        let mut dims: Vec<Dim> = Vec::new();
-        let mut dims_map: HashMap<DimKey, DimKey> = HashMap::new();
-
-        for constraint in constraints {
-            for key in constraint.get_type_keys_mut() {
-                let root_key = fs.fds.types.find(*key);
-                *key = *types_map.entry(root_key).or_insert_with(|| {
-                    let new_key = TypeKey::from_index(types.len().try_into().unwrap());
-                    let val = fs.fds.types.probe_value(root_key);
-                    types.push(val);
-                    new_key
-                });
-            }
-        }
-
-        for ty in &mut types {
-            for key in &mut ty.dims {
-                let root_key = fs.fds.types.context.find(*key);
-                *key = *dims_map.entry(root_key).or_insert_with(|| {
-                    let new_key = DimKey::from_index(dims.len().try_into().unwrap());
-                    let val = fs.fds.types.context.probe_value(root_key);
-                    dims.push(val);
-                    new_key
-                });
-            }
-        }
-
-        (types, dims)
-    }
-
-    fn gen_cache(&self) -> ConstraintCache {
-        let mut dim_sens: HashMap<DimKey, Vec<usize>> = HashMap::new();
-        let mut ty_sens: HashMap<TypeKey, Vec<usize>> = HashMap::new();
-
-        for (c_idx, constraint) in self.constraints.iter().enumerate() {
+        for (c_idx, constraint) in fds.constraints.iter().enumerate() {
             for ty in constraint.get_type_keys() {
-                ty_sens.entry(*ty).or_default().push(c_idx);
+                ty_sens.insert(*ty, c_idx);
             }
             if let Constraint::UnifyDims { dims } = constraint {
                 for dim in dims {
-                    dim_sens.entry(*dim).or_default().push(c_idx);
+                    dim_sens.insert(*dim, c_idx);
                 }
             }
         }
 
-        let dirty = vec![true; self.constraints.len()];
-        let queue: VecDeque<usize> = (0..self.constraints.len()).collect();
+        let dirty = vec![true; fds.constraints.len()];
+        let queue: VecDeque<usize> = (0..fds.constraints.len()).collect();
 
         ConstraintCache {
             ty_sens,
@@ -214,53 +168,62 @@ impl<'ast> ConstraintSystem<'ast> {
         }
     }
 
-    fn touch_ty(cache: &mut ConstraintCache, key: TypeKey) {
-        if let Some(v) = cache.ty_sens.get(&key) {
-            for c_idx in v.iter().cloned() {
-                if !cache.dirty[c_idx] {
-                    cache.dirty[c_idx] = true;
-                    cache.queue.push_back(c_idx);
-                }
+    fn touch_ty(&mut self, key: TypeKey) {
+        for c_idx in self.ty_sens.get_iter(&key).cloned() {
+            if !self.dirty[c_idx] {
+                self.dirty[c_idx] = true;
+                self.queue.push_back(c_idx);
             }
         }
     }
 
+    fn touch_dim(&mut self, key: DimKey) {
+        for c_idx in self.dim_sens.get_iter(&key).cloned() {
+            if !self.dirty[c_idx] {
+                self.dirty[c_idx] = true;
+                self.queue.push_back(c_idx);
+            }
+        }
+    }
+
+
     fn unify_dims(
+        &mut self,
         constraints: &mut Vec<Constraint>,
-        cache: &mut ConstraintCache,
         dims: [DimKey; 2],
     ) {
         let constraint_idx = constraints.len();
         constraints.push(Constraint::UnifyDims { dims });
-        cache.dirty.push(true);
-        cache.queue.push_back(constraint_idx);
+        self.dirty.push(true);
+        self.queue.push_back(constraint_idx);
 
         for dim in dims {
-            cache.dim_sens.entry(dim).or_default().push(constraint_idx);
+            self.dim_sens.insert(dim, constraint_idx);
         }
     }
 
-    pub fn solve_constraints(&mut self, fs: &mut FuncScope) {
-        let mut cache = self.gen_cache();
+    pub fn solve_constraints(fs: &mut FuncScope) {
+        let (mut fds, ty_map, d_map) = fs.fds.freeze();
+        let mut cache = Self::new(&fds);
 
         while let Some(c_idx) = cache.queue.pop_front() {
             assert!(cache.dirty[c_idx], "Constraint queued but not dirty!");
             cache.dirty[c_idx] = false;
 
             // TODO: Maybe remove this clone later
-            match self.constraints[c_idx].clone() {
+            match fds.constraints[c_idx].clone() {
                 Constraint::ArrayOf {
                     elem_ty,
                     array_ty,
                     extra_dims,
                 } => {
                     // Get references to the types (type key pointees)
-                    let [elem, array] = self
+                    let [elem, array] = fds
                         .types
                         .get_disjoint_mut::<usize, 2>([elem_ty.into(), array_ty.into()])
                         .unwrap();
 
-                    let DimLockResult { did_lock, mut changed_array, mut changed_elem } = maybe_lock_dims(elem, array, extra_dims.try_into().unwrap(), &mut self.dims);
+                    let DimLockResult { did_lock, mut changed_array, mut changed_elem } = maybe_lock_dims(elem, array, extra_dims.try_into().unwrap(), &mut fds.dims);
 
                     if did_lock {
                         // Now that they are fixed, unify with the element's dims
@@ -268,9 +231,8 @@ impl<'ast> ConstraintSystem<'ast> {
                             let elem_dim_key = elem.dims[i];
                             let array_dim_key = array.dims[i + extra_dims];
 
-                            Self::unify_dims(
-                                &mut self.constraints,
-                                &mut cache,
+                            cache.unify_dims(
+                                &mut fds.constraints,
                                 [elem_dim_key, array_dim_key],
                             );
                         }
@@ -301,13 +263,13 @@ impl<'ast> ConstraintSystem<'ast> {
                     index,
                 } => {
                     // Get references to the types (type key pointees)
-                    let [ret, array] = self
+                    let [ret, array] = fds
                         .types
                         .get_disjoint_mut::<usize, 2>([ret_ty.into(), array_ty.into()])
                         .unwrap();
 
                     let delta = dims_delta(&index);
-                    let DimLockResult { did_lock, mut changed_array, changed_elem: mut changed_ret } = maybe_lock_dims(ret, array, delta, &mut self.dims);
+                    let DimLockResult { did_lock, mut changed_array, changed_elem: mut changed_ret } = maybe_lock_dims(ret, array, delta, &mut fds.dims);
 
                     if did_lock {
                         // Now that they are fixed, unify the dims
@@ -321,7 +283,7 @@ impl<'ast> ConstraintSystem<'ast> {
                                 IndexKind::Keep => {
                                     let a = arr_it.next().unwrap();
                                     let r = ret_it.next().unwrap();
-                                    Self::unify_dims(&mut self.constraints, &mut cache, [a, r]);
+                                    cache.unify_dims(&mut fds.constraints, [a, r]);
                                 },
                             }
                         }
@@ -352,10 +314,32 @@ impl<'ast> ConstraintSystem<'ast> {
                     ret_ty,
                 } => {
                     // TODO: Eventually support auto-vectorize here
-                    for f in fs.ms.functions.get(func) {
+                    for f in fs.ms.functions.get_iter(func) {
+                        if f.args.len() != args_ty.len() {
+                            continue;
+                        }
+
+                        for (&ck, &fk) in args_ty.iter().zip(&f.args) {
+                            let ct = &fds.types[usize::from(ck)];
+                        }
                     }
                 }
-                Constraint::UnifyDims { dims: [dim0, dim1] } => {}
+                Constraint::UnifyDims { dims: [key0, key1] } => {
+                    let [dim0, dim1] = fds
+                        .dims
+                        .get_disjoint_mut::<usize, 2>([key0.into(), key1.into()])
+                        .unwrap();
+
+                    let union = Dim::unify_values(dim0, dim1, &mut ()).unwrap();
+                    if &union != dim0 {
+                        *dim0 = union.clone();
+                        Self::touch_dim(&mut cache, key0);
+                    }
+                    if &union != dim1 {
+                        *dim1 = union;
+                        Self::touch_dim(&mut cache, key1);
+                    }
+                }
             }
         }
     }

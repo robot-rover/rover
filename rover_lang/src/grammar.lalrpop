@@ -189,7 +189,7 @@ IfStmt: IfStmt = {
 
 ElseBody: Vec<Statement> = {
   "else" ":" "\n" "{" <Block> "}",
-  /* nothing */ => vec![]
+  () => vec![]
 }
 
 
@@ -216,7 +216,7 @@ IsFuncPure: bool = {
 
 FuncGenerics: Vec<Ident> = {
   "<" <Comma<Ident>> ">",
-  /* nothing */ => vec![]
+  () => vec![]
 }
 
 FuncArg = { <Ident> ":" <Type> }

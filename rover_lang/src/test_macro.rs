@@ -1,7 +1,10 @@
+
 #[macro_export]
 macro_rules! test_foreach {
-    ($func:tt, $mod:ident) => {
-#[rustfmt::skip]
+  ($func:tt, $mod:ident) => {
+
+
+    #[rustfmt::skip]
     mod $mod {
       use super::$func;
 
@@ -26,7 +29,8 @@ macro_rules! test_foreach {
 
       }
     }
-    };
+
+  };
 }
 #[rustfmt::skip]
 
