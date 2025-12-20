@@ -3,6 +3,7 @@ mod constraints;
 mod resolve;
 mod types;
 
+pub use resolve::check_program;
 pub use check::ModScope;
 pub use types::TypeKey;
 

@@ -124,16 +124,14 @@ impl From<DimKey> for usize {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Type {
     pub scalar: Scalar,
-    pub dims: Vec<DimKey>,
-    pub can_expand_dims: bool,
+    pub dims: Option<Vec<DimKey>>,
 }
 
 impl Type {
     pub fn top() -> Self {
         Self {
             scalar: Scalar::Top,
-            dims: vec![],
-            can_expand_dims: true,
+            dims: None,
         }
     }
 
@@ -144,32 +142,27 @@ impl Type {
     pub fn scalar(scalar: Scalar) -> Self {
         Type {
             scalar,
-            dims: vec![],
-            can_expand_dims: false,
+            dims: Some(Vec::new()),
+        }
+    }
+
+    pub fn array(n_dims: u8, dim_table: &mut InPlaceUnificationTable<DimKey>) -> Self {
+        let mut dims = Vec::new();
+        for i in 0..n_dims {
+            let dim = dim_table.new_key(Dim::Top);
+            dims.push(dim);
+        }
+
+        Type {
+            scalar: Scalar::Top,
+            dims,
         }
     }
 
     pub fn range(dim: DimKey) -> Self {
         Type {
             scalar: Scalar::Integral,
-            dims: vec![dim],
-            can_expand_dims: false,
-        }
-    }
-
-    pub fn arrayed(scalar: Scalar, dims: Vec<DimKey>) -> Self {
-        Type {
-            scalar,
-            dims,
-            can_expand_dims: true,
-        }
-    }
-
-    pub fn array_lit(top_dim: DimKey) -> Self {
-        Type {
-            scalar: Scalar::Top,
-            dims: vec![top_dim],
-            can_expand_dims: true,
+            dims: Some(vec![dim]),
         }
     }
 }
@@ -186,40 +179,37 @@ impl UnifyValue for Type {
         let &Type {
             scalar: s1,
             dims: ref d1,
-            can_expand_dims: e1,
         } = value1;
         let &Type {
             scalar: s2,
             dims: ref d2,
-            can_expand_dims: e2,
         } = value2;
 
         let scalar = Scalar::unify_values(s1, s2)?;
 
-        let dim_snapshot = context.snapshot();
-        let dims = d1
-            .iter()
-            .copied()
-            .zip_longest(d2.iter().copied())
-            .map(|either| match either {
-                itertools::EitherOrBoth::Both(l, r) => context.unify_var_var(l, r).map(|()| l),
-                itertools::EitherOrBoth::Left(l) if e2 => Ok(l),
-                itertools::EitherOrBoth::Right(r) if e1 => Ok(r),
-                _ => Err(()),
-            })
-            .collect::<Result<Vec<_>, ()>>();
+        let dims = if let (Some(d1), Some(d2)) = (d1, d2) {
+            if d1.len() != d2.len() {
+                return Err(());
+            }
 
-        let Ok(dims) = dims else {
-            context.rollback_to(dim_snapshot);
-            return Err(());
+            let dim_snapshot = context.snapshot();
+            let unified = d1.iter().copied().zip(d2.iter().copied()).map(|(l,r)| context.unify_var_var(l, r).map(|()| l)).collect::<Result<Vec<_>, ()>>();
+
+            let Ok(dims) = unified else {
+                context.rollback_to(dim_snapshot);
+                return Err(());
+            };
+
+            context.commit(dim_snapshot);
+            Some(dims)
+        } else {
+            d1.as_ref().or(d2.as_ref()).cloned()
         };
 
-        context.commit(dim_snapshot);
 
         Ok(Type {
             scalar,
             dims,
-            can_expand_dims: e1 && e2,
         })
     }
 }

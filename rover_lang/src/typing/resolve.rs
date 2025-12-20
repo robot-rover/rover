@@ -151,7 +151,7 @@ where
                     .unwrap();
             }
             let outer_dim = bs.fs.fds.new_dim(Dim::Constant(elems.len()));
-            let array_ty = bs.fs.fds.new_type(Type::array_lit(outer_dim));
+            let array_ty = bs.fs.fds.new_type(Type::top());
             bs.fs.add_constraint(Constraint::ArrayOf {
                 elem_ty,
                 array_ty,
