@@ -26,9 +26,6 @@ pub enum Constraint<'ast> {
         args_ty: Vec<TypeKey>,
         ret_ty: TypeKey,
     },
-    // UnifyDims {
-    //     dims: [DimKey; 2],
-    // },
 }
 
 impl<'ast> Constraint<'ast> {
@@ -99,14 +96,20 @@ fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
 fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, array: TypeKey, delta: i32) -> bool {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
 
-    match (elem_ty.dims, array_ty.dims) {
+    match (&elem_ty.dims, &array_ty.dims) {
         (Some(_), Some(_)) => true,
         (Some(elem_dims), None) => {
             let expected_array_dims = (elem_dims.len() as i32 + delta).try_into().unwrap();
-            types.union_value(array, Type::array(expected_array_dims, &mut types.context));
+            let ty = types.context.array(expected_array_dims);
+            types.unify_var_value(array, ty);
             true
         },
-        (None, Some(array_dims)) => todo!(),
+        (None, Some(array_dims)) => {
+            let expected_elem_dims = (array_dims.len() as i32 - delta).try_into().unwrap();
+            let ty = types.context.array(expected_elem_dims);
+            types.unify_var_value(elem, ty);
+            true
+        },
         (None, None) => false,
     }
 }
@@ -196,149 +199,119 @@ fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, ar
     //     }
     // }
 
-    // TODO: this is pretty inefficient. Ideally the constraint sensitivity
-    // would be propagated with the type in the unification table.
-    // For now I'm just looping over all the constrains until it converges.
-    pub fn solve_constraints(fs: &mut FuncScope) {
-        // let (mut fds, ty_map, d_map) = fs.fds.freeze();
-        // let mut cache = Self::new(&fs.fds);
-        let fds = &mut fs.fds;
+pub fn solve_constraints(fs: &mut FuncScope) {
+    let fds = &mut fs.fds;
 
-        loop {
-            let mut dirty = false;
-            for c_idx in 0..fds.constraints.len() {
+    // TODO: exit when no progress is made
+    while let Some(constraint) = fds.constraints.pop_front() {
+        match &constraint {
+            &Constraint::ArrayOf {
+                elem_ty,
+                array_ty,
+            } => {
+                // Get references to the types (type key pointees)
+                let is_locked = try_lock_dims(&mut fds.types, elem_ty, array_ty, 1);
 
-                // TODO: Maybe remove this clone later
-                match fds.constraints[c_idx].clone() {
-                    Constraint::ArrayOf {
-                        elem_ty,
-                        array_ty,
-                    } => {
-                        // Get references to the types (type key pointees)
-                        let is_locked = try_lock_dims(&mut fds.types, elem_ty, array_ty, 1);
+                if is_locked {
+                    let [elem, array] = fds.types.probe_many_ref([elem_ty, array_ty]);
 
-                        if is_locked {
-                            let [elem, array] = fds.types.probe_many_ref([elem_ty, array_ty]);
-                            // Now that they are fixed, unify with the element's dims
-                            let elem_dims = elem.dims.unwrap();
-                            let arr_dims = array.dims.unwrap();
-                            for i in 0..elem_dims.len() {
-                                let elem_dim_key = elem_dims[i];
-                                let array_dim_key = arr_dims[i + 1];
+                    let elem_sk = elem.scalar;
+                    let array_sk = array.scalar;
 
-                                fds.types.context.unify_var_var(
-                                    elem_dim_key,
-                                    array_dim_key,
-                                ).unwrap();
-                            }
-                        }
+                    // Now that they are fixed, unify with the element's dims
+                    let elem_dims = elem.dims.clone().unwrap();
+                    let arr_dims = array.dims.clone().unwrap();
+                    for i in 0..elem_dims.len() {
+                        let elem_dim_key = elem_dims[i];
+                        let array_dim_key = arr_dims[i + 1];
 
-                        let [elem, array] = fds.types.probe_many_ref([elem_ty, array_ty]);
-                        // Unify the scalar types of the types
-                        let union = Scalar::unify_values(elem.scalar, array.scalar).unwrap();
-                        if union != elem.scalar {
-                            elem.scalar = union.clone();
-                        }
-                        if union != array.scalar {
-                            array.scalar = union;
-                            changed_array = true;
-                        }
+                        fds.types.context.dim.unify_var_var(
+                            elem_dim_key,
+                            array_dim_key,
+                        ).unwrap();
 
-                        // If either type changed, update dependents.
-                        if changed_elem {
-                            Self::touch_ty(&mut cache, elem_ty);
-                        }
-                        if changed_array {
-                            Self::touch_ty(&mut cache, array_ty);
+                    // Assumption: the scalars are already unified when the constraint was added
+                    assert_eq!(
+                        fds.types.context.scalar.find(elem_sk),
+                        fds.types.context.scalar.find(array_sk)
+                    );
+
+                    }
+                } else {
+                    fds.constraints.push_back(constraint);
+                }
+            },
+            &Constraint::IndexFrom {
+                array_ty,
+                ret_ty,
+                ref index,
+            } => {
+                let delta = dims_delta(&index);
+                let is_locked = try_lock_dims(&mut fds.types, ret_ty, array_ty, delta);
+
+                if is_locked {
+                    let [ret, array] = fds.types.probe_many_ref([ret_ty, array_ty]);
+
+                    let ret_sk = ret.scalar;
+                    let array_sk = array.scalar;
+
+                    // Now that they are fixed, unify the dims
+                    let mut arr_it = array.dims.clone().unwrap().into_iter();
+                    let mut ret_it = ret.dims.clone().unwrap().into_iter();
+
+                    for index_type in index.iter() {
+                        match index_type {
+                            IndexKind::Reduce => { arr_it.next().unwrap(); },
+                            IndexKind::New => { ret_it.next().unwrap(); },
+                            IndexKind::Keep => {
+                                let a = arr_it.next().unwrap();
+                                let r = ret_it.next().unwrap();
+                                fds.types.context.dim.unify_var_var(a, r).unwrap();
+                            },
                         }
                     }
-                    Constraint::IndexFrom {
-                        array_ty,
-                        ret_ty,
-                        index,
-                    } => {
-                        // Get references to the types (type key pointees)
-                        let [ret, array] = fds
-                            .types
-                            .get_disjoint_mut::<usize, 2>([ret_ty.into(), array_ty.into()])
-                            .unwrap();
 
-                        let delta = dims_delta(&index);
-                        let DimLockResult { did_lock, mut changed_array, changed_elem: mut changed_ret } = maybe_lock_dims(ret, array, delta, &mut fds.dims);
+                    // Assumption: the scalars are already unified when the constraint was added
+                    assert_eq!(
+                        fds.types.context.scalar.find(ret_sk),
+                        fds.types.context.scalar.find(array_sk)
+                    );
 
-                        if did_lock {
-                            // Now that they are fixed, unify the dims
-                            let mut arr_it = array.dims.iter().cloned();
-                            let mut ret_it = ret.dims.iter().cloned();
-
-                            for index_type in index.iter() {
-                                match index_type {
-                                    IndexKind::Reduce => { arr_it.next().unwrap(); },
-                                    IndexKind::New => { ret_it.next().unwrap(); },
-                                    IndexKind::Keep => {
-                                        let a = arr_it.next().unwrap();
-                                        let r = ret_it.next().unwrap();
-                                        cache.unify_dims(&mut fds.constraints, [a, r]);
-                                    },
-                                }
-                            }
-                        }
-
-                        // Unify the scalar types of the types
-                        let union = Scalar::unify_values(ret.scalar, array.scalar).unwrap();
-                        if union != ret.scalar {
-                            ret.scalar = union.clone();
-                            changed_ret = true;
-                        }
-                        if union != array.scalar {
-                            array.scalar = union;
-                            changed_array = true;
-                        }
-                        //
-                        // If either type changed, update dependents.
-                        if changed_ret {
-                            Self::touch_ty(&mut cache, ret_ty);
-                        }
-                        if changed_array {
-                            Self::touch_ty(&mut cache, array_ty);
-                        }
-                    }
-                    Constraint::Call {
-                        func,
-                        args_ty,
-                        ret_ty,
-                    } => {
-                        // TODO: Eventually support auto-vectorize here
-                        for f in fs.ms.functions.get_iter(func) {
-                            if f.args.len() != args_ty.len() {
-                                continue;
-                            }
-
-                            for (&ck, &fk) in args_ty.iter().zip(&f.args) {
-                                let ct = &fds.types[usize::from(ck)];
-                            }
-                        }
-                    }
-                    // Constraint::UnifyDims { dims: [key0, key1] } => {
-                    //     let [dim0, dim1] = fds
-                    //         .dims
-                    //         .get_disjoint_mut::<usize, 2>([key0.into(), key1.into()])
-                    //         .unwrap();
-                    //
-                    //     let union = Dim::unify_values(dim0, dim1, &mut ()).unwrap();
-                    //     if &union != dim0 {
-                    //         *dim0 = union.clone();
-                    //         Self::touch_dim(&mut cache, key0);
-                    //     }
-                    //     if &union != dim1 {
-                    //         *dim1 = union;
-                    //         Self::touch_dim(&mut cache, key1);
-                    //     }
-                    // }
                 }
             }
-            if !dirty {
-                break;
+            Constraint::Call {
+                func,
+                args_ty,
+                ret_ty,
+            } => {
+                // TODO: Eventually support auto-vectorize here
+                for f in fs.ms.functions.get_iter(func) {
+                    if f.args.len() != args_ty.len() {
+                        continue;
+                    }
+
+                    for (&ck, &fk) in args_ty.iter().zip(&f.args) {
+                        // let ct = &fds.types[usize::from(ck)];
+                    }
+                    todo!()
+                }
             }
+            // Constraint::UnifyDims { dims: [key0, key1] } => {
+            //     let [dim0, dim1] = fds
+            //         .dims
+            //         .get_disjoint_mut::<usize, 2>([key0.into(), key1.into()])
+            //         .unwrap();
+            //
+            //     let union = Dim::unify_values(dim0, dim1, &mut ()).unwrap();
+            //     if &union != dim0 {
+            //         *dim0 = union.clone();
+            //         Self::touch_dim(&mut cache, key0);
+            //     }
+            //     if &union != dim1 {
+            //         *dim1 = union;
+            //         Self::touch_dim(&mut cache, key1);
+            //     }
+            // }
+        }
     }
 }

@@ -1,8 +1,10 @@
+use std::collections::VecDeque;
+
 use ena::unify::InPlaceUnificationTable;
 use hashbrown::HashMap;
 use multimap::MultiMap;
 
-use crate::parser::ast::*;
+use crate::{parser::ast::*, typing::types::ScalarKey};
 
 use super::{
     constraints::Constraint,
@@ -47,11 +49,11 @@ impl From<&Index> for IndexKind {
 }
 #[derive(Clone, Debug, Default)]
 pub struct FuncDefScope<'ast> {
-    types_vis: im::HashMap<&'ast str, TypeKey>,
+    types_vis: im::HashMap<&'ast str, ScalarKey>,
     pub types: InPlaceUnificationTable<TypeKey>,
 
     dims_vis: HashMap<&'ast str, DimKey>,
-    pub constraints: Vec<Constraint<'ast>>,
+    pub constraints: VecDeque<Constraint<'ast>>,
 }
 
 impl<'ast> FuncDefScope<'ast> {
@@ -60,13 +62,14 @@ impl<'ast> FuncDefScope<'ast> {
             &SrcDim::Sized(size) => self
                 .types
                 .context
+                .dim
                 .new_key(Dim::Constant(size.try_into().unwrap())),
             SrcDim::Generic(ident) => {
                 let dims_vis_length = self.dims_vis.len();
 
                 *self.dims_vis.entry(ident.name.as_str()).or_insert_with(|| {
                     let var_idx = dims_vis_length.try_into().unwrap();
-                    self.types.context.new_key(Dim::Variable(var_idx))
+                    self.types.context.dim.new_key(Dim::Variable(var_idx))
                 })
             }
             SrcDim::Elided => self.new_dim(Dim::Top),
@@ -75,39 +78,29 @@ impl<'ast> FuncDefScope<'ast> {
 
     pub fn parse_type_sig(&mut self, sig: &'ast TypeSig) -> TypeKey {
         let TypeSig { scalar, dims } = sig;
-        let elem_ty = *self.types_vis.get(scalar.name.as_str()).unwrap();
+        let scalar = *self.types_vis.get(scalar.name.as_str()).unwrap();
+        let dims: Vec<DimKey> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
 
-        if !dims.is_empty() {
-            let dims: Vec<DimKey> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
-
-            let extra_dims = dims.len().try_into().unwrap();
-
-            let array_ty = self.new_type(Type::arrayed(Scalar::Top, dims));
-            self.constraints.push(Constraint::ArrayOf {
-                elem_ty,
-                array_ty,
-                extra_dims,
-            });
-            array_ty
-        } else {
-            elem_ty
-        }
+        let ty = Type { scalar, dims: Some(dims) };
+        self.new_type(ty)
     }
 
     pub fn new_type(&mut self, ty: Type) -> TypeKey {
         self.types.new_key(ty)
     }
 
-    pub fn new_named_type(&mut self, name: &'ast str, ty: Type) -> TypeKey {
-        let tkey = self.types.new_key(ty);
-        self.types_vis.insert(name, tkey);
-        tkey
+    pub fn new_named_type(&mut self, name: &'ast str, sc: Scalar) -> TypeKey {
+        let sk = self.types.context.scalar.new_key(sc);
+        self.types_vis.insert(name, sk);
+        let ty = Type { scalar: sk, dims: None };
+        self.new_type(ty)
     }
 
     pub fn new_named_dim(&mut self, name: &'ast str, arg_idx: usize) {
         let dkey = self
             .types
             .context
+            .dim
             .new_key(Dim::Variable(arg_idx.try_into().unwrap()));
         self.dims_vis.insert(name, dkey);
     }
@@ -117,63 +110,63 @@ impl<'ast> FuncDefScope<'ast> {
     }
 
     pub fn new_dim(&mut self, dim: Dim) -> DimKey {
-        self.types.context.new_key(dim)
+        self.types.context.dim.new_key(dim)
     }
 
     pub fn get_named_dims(&self) -> Vec<(&'ast str, DimKey)> {
         self.dims_vis.iter().map(|(&s, &k)| (s, k)).collect()
     }
 
-    pub fn freeze(&mut self) -> (FuncDefScopeFrozen<'ast>, HashMap<TypeKey, TypeKey>, HashMap<DimKey, DimKey>) {
-        let mut types: Vec<Type> = Vec::new();
-        let mut types_map: HashMap<TypeKey, TypeKey> = HashMap::new();
-        let mut dims: Vec<Dim> = Vec::new();
-        let mut dims_map: HashMap<DimKey, DimKey> = HashMap::new();
-
-        for orig_dim_idx in 0..self.types.context.len() {
-            let orig_dim_key = orig_dim_idx.into();
-            let orig_root_dim_key = self.types.context.find(orig_dim_key);
-            let new_dim_key = *dims_map.entry(orig_root_dim_key).or_insert_with(|| {
-                let new_key = dims.len().into();
-                dims.push(self.types.context.probe_value(orig_root_dim_key));
-                new_key
-            });
-
-            if orig_dim_key != orig_root_dim_key {
-                assert!(dims_map.insert(orig_dim_key, new_dim_key).is_none());
-            }
-        }
-
-        for orig_ty_idx in 0..self.types.len() {
-            let orig_ty_key = orig_ty_idx.into();
-            let orig_ty_root_key = self.types.find(orig_ty_key);
-            let new_ty_key = *types_map.entry(orig_ty_root_key).or_insert_with(|| {
-                let new_key = types.len().into();
-                let mut new_value = self.types.probe_value(orig_ty_root_key);
-                for dim in &mut new_value.dims {
-                    *dim = *dims_map.get(dim).unwrap();
-                }
-                types.push(new_value);
-                new_key
-            });
-
-            if orig_ty_key != orig_ty_root_key {
-                assert!(types_map.insert(orig_ty_key, new_ty_key).is_none());
-            }
-        }
-
-        let mut constraints = self.constraints.clone();
-        for c in &mut constraints {
-            for key in c.get_type_keys_mut() {
-                *key = *types_map.get(key).unwrap();
-            }
-        }
-
-        let types_vis = self.types_vis.iter().map(|(&k, v)| (k, *types_map.get(v).unwrap())).collect();
-        let dims_vis = self.dims_vis.iter().map(|(&k, v)| (k, *dims_map.get(v).unwrap())).collect();
-
-        (FuncDefScopeFrozen { types_vis, types, dims, dims_vis, constraints}, types_map, dims_map)
-    }
+    // pub fn freeze(&mut self) -> (FuncDefScopeFrozen<'ast>, HashMap<TypeKey, TypeKey>, HashMap<DimKey, DimKey>) {
+    //     let mut types: Vec<Type> = Vec::new();
+    //     let mut types_map: HashMap<TypeKey, TypeKey> = HashMap::new();
+    //     let mut dims: Vec<Dim> = Vec::new();
+    //     let mut dims_map: HashMap<DimKey, DimKey> = HashMap::new();
+    //
+    //     for orig_dim_idx in 0..self.types.context.len() {
+    //         let orig_dim_key = orig_dim_idx.into();
+    //         let orig_root_dim_key = self.types.context.find(orig_dim_key);
+    //         let new_dim_key = *dims_map.entry(orig_root_dim_key).or_insert_with(|| {
+    //             let new_key = dims.len().into();
+    //             dims.push(self.types.context.probe_value(orig_root_dim_key));
+    //             new_key
+    //         });
+    //
+    //         if orig_dim_key != orig_root_dim_key {
+    //             assert!(dims_map.insert(orig_dim_key, new_dim_key).is_none());
+    //         }
+    //     }
+    //
+    //     for orig_ty_idx in 0..self.types.len() {
+    //         let orig_ty_key = orig_ty_idx.into();
+    //         let orig_ty_root_key = self.types.find(orig_ty_key);
+    //         let new_ty_key = *types_map.entry(orig_ty_root_key).or_insert_with(|| {
+    //             let new_key = types.len().into();
+    //             let mut new_value = self.types.probe_value(orig_ty_root_key);
+    //             for dim in &mut new_value.dims {
+    //                 *dim = *dims_map.get(dim).unwrap();
+    //             }
+    //             types.push(new_value);
+    //             new_key
+    //         });
+    //
+    //         if orig_ty_key != orig_ty_root_key {
+    //             assert!(types_map.insert(orig_ty_key, new_ty_key).is_none());
+    //         }
+    //     }
+    //
+    //     let mut constraints = self.constraints.clone();
+    //     for c in &mut constraints {
+    //         for key in c.get_type_keys_mut() {
+    //             *key = *types_map.get(key).unwrap();
+    //         }
+    //     }
+    //
+    //     let types_vis = self.types_vis.iter().map(|(&k, v)| (k, *types_map.get(v).unwrap())).collect();
+    //     let dims_vis = self.dims_vis.iter().map(|(&k, v)| (k, *dims_map.get(v).unwrap())).collect();
+    //
+    //     (FuncDefScopeFrozen { types_vis, types, dims, dims_vis, constraints}, types_map, dims_map)
+    // }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -207,7 +200,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
     }
 
     pub fn add_constraint(&mut self, constraint: Constraint<'ast>) {
-        self.fds.constraints.push(constraint);
+        self.fds.constraints.push_back(constraint);
     }
 }
 
@@ -230,7 +223,10 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
 
         let type_key = typ
             .map(|sig| self.fs.fds.parse_type_sig(sig))
-            .unwrap_or_else(|| self.fs.fds.new_type(Type::top()));
+            .unwrap_or_else(|| {
+                let tk = self.fs.fds.types.context.top();
+                self.fs.fds.new_type(tk)
+            });
 
         self.fs.ident_resolve.insert(ident, ikey);
         self.ident_vis.insert(ident.name.as_str(), ikey);

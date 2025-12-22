@@ -40,7 +40,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         // TODO: Probably better to create a reborrowable type that combines
         // unification table with a hashmap (utilizing im and unification table snapshots)
         for (name, typ) in Builtins::get_types() {
-            fs.fds.new_named_type(name, Type::scalar(typ));
+            fs.fds.new_named_type(name, typ);
         }
 
         fs
@@ -53,7 +53,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         let mut bs = BlockScope::new(fc);
 
         for (_, ident) in func.generics.iter().enumerate() {
-            bs.fs.fds.new_named_type(ident.name.as_str(), Type::top());
+            bs.fs.fds.new_named_type(ident.name.as_str(), Scalar::Top);
         }
 
         for (name, typ) in &func.args {
@@ -129,50 +129,60 @@ where
 {
     let key = match &expr.body {
         ExpressionBody::Literal(Literal::Int(_)) => {
-            bs.fs.fds.new_type(Type::scalar(Scalar::Integral))
+            let ty = bs.fs.fds.types.context.scalar(Scalar::Integral);
+            bs.fs.fds.new_type(ty)
         }
         ExpressionBody::Literal(Literal::Float(_)) => {
-            bs.fs.fds.new_type(Type::scalar(Scalar::Rational))
+            let ty = bs.fs.fds.types.context.scalar(Scalar::Rational);
+            bs.fs.fds.new_type(ty)
         }
         ExpressionBody::Literal(Literal::String(_)) => {
-            bs.fs.fds.new_type(Type::scalar(Scalar::String))
+            let ty = bs.fs.fds.types.context.scalar(Scalar::String);
+            bs.fs.fds.new_type(ty)
         }
         ExpressionBody::Literal(Literal::Boolean(_)) => {
-            bs.fs.fds.new_type(Type::scalar(Scalar::Boolean))
+            let ty = bs.fs.fds.types.context.scalar(Scalar::Boolean);
+            bs.fs.fds.new_type(ty)
         }
         ExpressionBody::Literal(Literal::Array(elems)) => {
-            let elem_ty = bs.fs.fds.new_type(Type::top());
+            let elem_ty = bs.fs.fds.types.context.top();
+            let elem_tk = bs.fs.fds.new_type(elem_ty);
             for elem in elems {
-                let this_elem_ty = type_check_expr(elem, bs);
+                let this_elem_tk = type_check_expr(elem, bs);
                 bs.fs
                     .fds
                     .types
-                    .unify_var_var(elem_ty, this_elem_ty)
+                    .unify_var_var(elem_tk, this_elem_tk)
                     .unwrap();
             }
-            let outer_dim = bs.fs.fds.new_dim(Dim::Constant(elems.len()));
-            let array_ty = bs.fs.fds.new_type(Type::top());
+            let elem_ty = bs.fs.fds.types.probe_value_ref(elem_tk);
+            let elem_sk = elem_ty.scalar;
+            let array_ty = Type { scalar: elem_sk, dims: None };
+            let array_tk = bs.fs.fds.new_type(array_ty);
             bs.fs.add_constraint(Constraint::ArrayOf {
-                elem_ty,
-                array_ty,
-                extra_dims: 1,
+                elem_ty: elem_tk,
+                array_ty: array_tk,
             });
 
-            array_ty
+            array_tk
         }
         ExpressionBody::Indexed(Indexed { array, indicies }) => {
-            let array_ty = type_check_expr(array, bs);
-            let ret_ty = bs.fs.fds.new_type(Type::top());
+            let array_tk = type_check_expr(array, bs);
+            let ret_ty = bs.fs.fds.types.context.top();
+            let ret_tk = bs.fs.fds.new_type(ret_ty);
             bs.fs.add_constraint(Constraint::IndexFrom {
-                array_ty,
-                ret_ty,
+                array_ty: array_tk,
+                ret_ty: ret_tk,
                 index: indicies.iter().map(From::from).collect(),
             });
 
-            ret_ty
+            ret_tk
         }
         ExpressionBody::Ident(ident) => match bs.resolve_ident(ident) {
-            DimOrTypeKey::DimKey(_dim_key) => bs.fs.fds.new_type(Type::scalar(Scalar::Integral)),
+            DimOrTypeKey::DimKey(_dim_key) => {
+                let ty = bs.fs.fds.types.context.scalar(Scalar::Integral);
+                bs.fs.fds.new_type(ty)
+            },
             DimOrTypeKey::TypeKey(type_key) => type_key,
         },
         ExpressionBody::Call(Call { func, args }) => {
@@ -180,31 +190,35 @@ where
                 .iter()
                 .map(|arg| type_check_expr(arg, bs))
                 .collect::<Vec<_>>();
-            let ret_ty = bs.fs.fds.new_type(Type::top());
+            let ret_ty = bs.fs.fds.types.context.top();
+            let ret_tk = bs.fs.fds.new_type(ret_ty);
 
             bs.fs.add_constraint(Constraint::Call {
                 func: func.name.as_str(),
                 args_ty,
-                ret_ty,
+                ret_ty: ret_tk,
             });
 
-            ret_ty
+            ret_tk
         }
         ExpressionBody::Range(start, end) => {
             let start_ty = type_check_expr(start, bs);
+            // TODO: this gets build repeatedly? Leak?
+            let range_comp_ty = bs.fs.fds.types.context.scalar(Scalar::Integral);
+            let range_comp_tk = bs.fs.fds.new_type(range_comp_ty);
             bs.fs
                 .fds
                 .types
-                .unify_var_value(start_ty, Type::scalar(Scalar::Integral))
+                .unify_var_var(start_ty, range_comp_tk)
                 .unwrap();
             let end_ty = type_check_expr(end, bs);
             bs.fs
                 .fds
                 .types
-                .unify_var_value(end_ty, Type::scalar(Scalar::Integral))
+                .unify_var_var(end_ty, range_comp_tk)
                 .unwrap();
-            let dkey = bs.fs.fds.new_dim(Dim::Top);
-            bs.fs.fds.new_type(Type::range(dkey))
+            let range_ty = bs.fs.fds.types.context.range(Dim::Top);
+            bs.fs.fds.new_type(range_ty)
         }
     };
 
