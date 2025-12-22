@@ -1,13 +1,10 @@
-use std::{collections::VecDeque, mem};
 
-use ena::unify::{InPlaceUnificationTable, UnifyKey, UnifyValue};
-use hashbrown::HashMap;
-use multimap::MultiMap;
+use ena::unify::InPlaceUnificationTable;
 
-use crate::{MultiMapExt, typing::{check::FuncDefScope, types::Scalar}};
+use crate::{MultiMapExt, typing::types::Type};
 
 use super::{
-    check::{FuncDefScopeFrozen, FuncScope, IndexKind}, types::{Dim, DimKey, Type}, TypeKey
+    check::{FuncScope, IndexKind}, TypeKey
 };
 
 #[derive(Clone, Debug)]
@@ -101,103 +98,18 @@ fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, ar
         (Some(elem_dims), None) => {
             let expected_array_dims = (elem_dims.len() as i32 + delta).try_into().unwrap();
             let ty = types.context.array(expected_array_dims);
-            types.unify_var_value(array, ty);
+            types.unify_var_value(array, ty).unwrap();
             true
         },
         (None, Some(array_dims)) => {
             let expected_elem_dims = (array_dims.len() as i32 - delta).try_into().unwrap();
             let ty = types.context.array(expected_elem_dims);
-            types.unify_var_value(elem, ty);
+            types.unify_var_value(elem, ty).unwrap();
             true
         },
         (None, None) => false,
     }
 }
-
-//     match (elem.can_expand_dims, array.can_expand_dims) {
-//         (false, true) => {
-//             let expected_array_dims = (elem.dims.len() as i32 + delta).try_into().unwrap();
-//             assert!(array.dims.len() <= expected_array_dims);
-//             ret_val.array_add_and_lock = Some((expected_array_dims - array.dims.len()).try_into().unwrap());
-//         },
-//         (true, false) => {
-//             let expected_elem_dims = (array.dims.len() as i32 - delta).try_into().unwrap();
-//             assert!(elem.dims.len() <= expected_elem_dims);
-//             ret_val.elem_add_and_lock = Some((expected_elem_dims - elem.dims.len()).try_into().unwrap());
-//         },
-//         (false, false) => {
-//             assert_eq!(elem.dims.len(), (array.dims.len() as i32 + delta) as usize);
-//         }
-//         (true, true) => {},
-//     }
-//
-//     ret_val
-// }
-
-// struct ConstraintCache {
-//     ty_sens: MultiMap<TypeKey, usize>,
-//     dim_sens: MultiMap<DimKey, usize>,
-//
-//     dirty: Vec<bool>,
-//     queue: VecDeque<usize>,
-// }
-//
-// impl ConstraintCache {
-//     fn new(fds: &FuncDefScope) -> Self {
-//         let mut ty_sens: MultiMap<TypeKey, usize> = MultiMap::new();
-//         // TODO: seems that we would need a map of dims to the types that they are in
-//         // to implement dim sensitivity
-//
-//         for (c_idx, constraint) in fds.constraints.iter().enumerate() {
-//             for ty in constraint.get_type_keys() {
-//                 ty_sens.insert(*ty, c_idx);
-//             }
-//         }
-//
-//         let dirty = vec![true; fds.constraints.len()];
-//         let queue: VecDeque<usize> = (0..fds.constraints.len()).collect();
-//
-//         ConstraintCache {
-//             ty_sens,
-//             // dim_sens,
-//             dirty,
-//             queue,
-//         }
-//     }
-//
-//     fn touch_ty(&mut self, key: TypeKey) {
-//         for c_idx in self.ty_sens.get_iter(&key).cloned() {
-//             if !self.dirty[c_idx] {
-//                 self.dirty[c_idx] = true;
-//                 self.queue.push_back(c_idx);
-//             }
-//         }
-//     }
-
-    // fn touch_dim(&mut self, key: DimKey) {
-    //     for c_idx in self.dim_sens.get_iter(&key).cloned() {
-    //         if !self.dirty[c_idx] {
-    //             self.dirty[c_idx] = true;
-    //             self.queue.push_back(c_idx);
-    //         }
-    //     }
-    // }
-
-
-    // fn unify_dims(
-    //     &mut self,
-    //     constraints: &mut Vec<Constraint>,
-    //     dims: [DimKey; 2],
-    // ) {
-    //     let constraint_idx = constraints.len();
-    //     constraints.push(Constraint::UnifyDims { dims });
-    //     self.dirty.push(true);
-    //     self.queue.push_back(constraint_idx);
-    //
-    //     for dim in dims {
-    //         self.dim_sens.insert(dim, constraint_idx);
-    //     }
-    // }
 
 pub fn solve_constraints(fs: &mut FuncScope) {
     let fds = &mut fs.fds;
@@ -282,36 +194,32 @@ pub fn solve_constraints(fs: &mut FuncScope) {
             Constraint::Call {
                 func,
                 args_ty,
-                ret_ty,
+                ret_ty: _,
             } => {
                 // TODO: Eventually support auto-vectorize here
-                for f in fs.ms.functions.get_iter(func) {
-                    if f.args.len() != args_ty.len() {
-                        continue;
-                    }
+                let func_ty = fs.ms.functions.get(func).unwrap();
+                if func_ty.args.len() != args_ty.len() {
+                    panic!("Wrong number of arguments for function call");
+                }
 
-                    for (&ck, &fk) in args_ty.iter().zip(&f.args) {
-                        // let ct = &fds.types[usize::from(ck)];
-                    }
-                    todo!()
+                let sks = func_ty.scalars.iter().map(|&sc| {
+                    fds.types.context.scalar.new_key(sc)
+                }).collect::<Vec<_>>();
+                let dks = func_ty.dims.iter().map(|&dm| {
+                    fds.types.context.dim.new_key(dm)
+                }).collect::<Vec<_>>();
+                let tks = func_ty.types.iter().map(|ty| {
+                    let new_ty = Type {
+                        scalar: sks[usize::from(ty.scalar)],
+                        dims: ty.dims.as_ref().map(|dims| dims.iter().map(|&dk| dks[usize::from(dk)]).collect()),
+                    };
+                    fds.types.new_key(new_ty)
+                }).collect::<Vec<_>>();
+
+                for (&ck, &fk) in args_ty.iter().zip(&func_ty.args) {
+                    fds.types.unify_var_var(ck, tks[usize::from(fk)]).unwrap();
                 }
             }
-            // Constraint::UnifyDims { dims: [key0, key1] } => {
-            //     let [dim0, dim1] = fds
-            //         .dims
-            //         .get_disjoint_mut::<usize, 2>([key0.into(), key1.into()])
-            //         .unwrap();
-            //
-            //     let union = Dim::unify_values(dim0, dim1, &mut ()).unwrap();
-            //     if &union != dim0 {
-            //         *dim0 = union.clone();
-            //         Self::touch_dim(&mut cache, key0);
-            //     }
-            //     if &union != dim1 {
-            //         *dim1 = union;
-            //         Self::touch_dim(&mut cache, key1);
-            //     }
-            // }
         }
     }
 }

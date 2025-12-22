@@ -1,6 +1,7 @@
+use hashbrown::HashMap;
 use multimap::MultiMap;
 
-use crate::parser::ast::*;
+use crate::{parser::ast::*, typing::constraints::solve_constraints};
 
 use super::{
     check::{BlockScope, DimOrTypeKey, FuncScope, ModScope},
@@ -11,7 +12,7 @@ use super::{
 pub fn check_program<'ast>(prog: &'ast Program) {
     let default_vis = Builtins::get_types();
 
-    let mut functions: MultiMap<&'ast str, FuncType<'ast>> = MultiMap::new();
+    let mut functions: HashMap<&'ast str, FuncType> = HashMap::new();
     functions.extend(Builtins::get_funcs());
     functions.extend(
         prog.functions
@@ -22,7 +23,9 @@ pub fn check_program<'ast>(prog: &'ast Program) {
     let mut ms = ModScope { functions };
 
     for func in &prog.functions {
-        let fs = walk_func::<FuncScope>(func, &mut ms);
+        let mut fs = walk_func::<FuncScope>(func, &mut ms);
+
+        solve_constraints(&mut fs);
     }
 }
 

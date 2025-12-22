@@ -1,11 +1,10 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
-use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::parser::ast::*;
 
-use super::{check::{FuncDefScope, FuncDefScopeFrozen}, constraints::Constraint};
+use super::check::FuncDefScope;
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -19,6 +18,18 @@ macro_rules! impl_unify_key {
             }
             fn tag() -> &'static str {
                 $tag
+            }
+        }
+
+        impl From<usize> for $type {
+            fn from(value: usize) -> Self {
+                Self(value.try_into().unwrap())
+            }
+        }
+
+        impl From<$type> for usize {
+            fn from(value: $type) -> Self {
+                value.0 as usize
             }
         }
     };
@@ -192,30 +203,39 @@ impl UnifyValue for Type {
 pub struct TypeKey(u32);
 impl_unify_key!(TypeKey, Type, "TypeKey");
 
-#[derive(Clone, Debug)]
-pub struct FuncType<'ast> {
+#[derive(Clone, Debug, Default)]
+pub struct FuncType {
     pub generics: Vec<TypeKey>,
     pub args: Vec<TypeKey>,
     pub ret: Option<TypeKey>,
-
-    pub fds: FuncDefScope<'ast>,
+    pub types: Vec<Type>,
+    pub scalars: Vec<Scalar>,
+    pub dims: Vec<Dim>,
 }
 
-impl<'ast> FuncType<'ast> {
-    pub fn new_simple(args: Vec<Type>, ret: Option<Type>) -> Self {
-        let nargs = args.len();
-        let has_ret = ret.is_some();
+impl FuncType {
+    pub fn new_simple(args: Vec<Scalar>, ret: Option<Scalar>) -> Self {
+        let _nargs = args.len();
+        let _has_ret = ret.is_some();
 
-        let mut fds = FuncDefScope::default();
+        let mut scalars = args;
+        let mut types = (0..scalars.len()).map(|sk| Type { scalar: sk.into(), dims: Some(vec![]) }).collect::<Vec<_>>();
+        let args = (0..types.len()).map(TypeKey::from).collect::<Vec<_>>();
+        let ret = ret.map(|sc| {
+            let idx = types.len();
+            scalars.push(sc);
+            types.push(Type { scalar: ScalarKey::from(idx), dims: Some(vec![]) });
 
-        let args: Vec<TypeKey> = args.into_iter().map(|ty| fds.new_type(ty)).collect();
-        let ret = ret.map(|ty| fds.new_type(ty));
+            TypeKey::from(idx)
+        });
 
         FuncType {
             generics: vec![],
             args,
             ret,
-            fds,
+            types,
+            scalars,
+            dims: vec![],
         }
     }
 }
@@ -223,33 +243,35 @@ impl<'ast> FuncType<'ast> {
 pub fn parse_func_type<'ast>(
     func_def: &'ast FuncDef,
     type_vis: &HashMap<&'ast str, Scalar>,
-) -> FuncType<'ast> {
+) -> FuncType {
     let mut fds = FuncDefScope::default();
     // TODO: Better way to extend fs idents
     for (ident, scalar) in type_vis {
         fds.new_named_type(ident, *scalar);
     }
 
-    let mut generics: Vec<TypeKey> = func_def
+    let generics: Vec<TypeKey> = func_def
         .generics
         .iter()
         .map(|g|
             fds.new_named_type(g.name.as_str(), Scalar::Top)
         ).collect();
 
-    let mut args: Vec<TypeKey> = func_def
+    let args: Vec<TypeKey> = func_def
         .args
         .iter()
         .map(|(_, ty)| fds.parse_type_sig(ty))
         .collect();
 
-    let mut ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
+    let ret = func_def.ret_type.as_ref().map(|r| fds.parse_type_sig(r));
 
     FuncType {
         generics,
         args,
         ret,
-        fds,
+        types: todo!(),
+        scalars: todo!(),
+        dims: todo!(),
     }
 }
 
@@ -267,9 +289,8 @@ impl Builtins {
         .collect()
     }
 
-    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType<'a>> {
-        // [("print", FuncType::new_simple(vec![Type::top()], None))]
-        [("print", FuncType::new_simple(vec![todo!()], None))]
+    pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType> {
+        [("print", FuncType::new_simple(vec![Scalar::Top], None))]
             .into_iter()
             .chain(
                 ["+", "-", "*", "/"]
@@ -279,16 +300,15 @@ impl Builtins {
             .collect()
     }
 
-    fn get_bin<'a>() -> FuncType<'a> {
-        let mut fds = FuncDefScope::default();
-        // let ty = fds.new_type(Type::top());
-        let ty = fds.new_type(todo!());
-
+    fn get_bin<'a>() -> FuncType {
         FuncType {
             generics: vec![],
-            args: vec![ty, ty],
-            ret: Some(ty),
-            fds,
+            args: vec![0.into(), 0.into()],
+            ret: Some(0.into()),
+            types: vec![Type { scalar: 0.into(), dims: Some(vec![]) }],
+            scalars: vec![Scalar::Top],
+            dims: vec![],
+
         }
     }
 }
