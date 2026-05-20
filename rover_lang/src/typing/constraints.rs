@@ -216,7 +216,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     fds.types.new_key(new_ty)
                 }).collect::<Vec<_>>();
 
-                for (&ck, &fk) in args_ty.iter().zip(&func_ty.args) {
+                for (&ck, &(_name, fk)) in args_ty.iter().zip(&func_ty.args) {
                     fds.types.unify_var_var(ck, tks[usize::from(fk)]).unwrap();
                 }
             }

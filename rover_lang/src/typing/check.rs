@@ -13,7 +13,7 @@ use super::{
 
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {
-    pub functions: HashMap<&'ast str, FuncType>,
+    pub functions: HashMap<&'ast str, FuncType<'ast>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -56,35 +56,98 @@ pub struct FuncDefScope<'ast> {
     pub constraints: VecDeque<Constraint<'ast>>,
 }
 
-impl<'ast> FuncDefScope<'ast> {
-    fn parse_src_dim(&mut self, dim: &'ast SrcDim) -> DimKey {
-        match dim {
-            &SrcDim::Sized(size) => self
-                .types
-                .context
-                .dim
-                .new_key(Dim::Constant(size.try_into().unwrap())),
-            SrcDim::Generic(ident) => {
-                let dims_vis_length = self.dims_vis.len();
+pub trait TypeEnvironment<'ast> {
+    fn new_dim(&mut self, dim: Dim) -> DimKey;
+    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey;
+    fn new_type(&mut self, ty: Type) -> TypeKey;
 
-                *self.dims_vis.entry(ident.name.as_str()).or_insert_with(|| {
-                    let var_idx = dims_vis_length.try_into().unwrap();
-                    self.types.context.dim.new_key(Dim::Variable(var_idx))
-                })
-            }
-            SrcDim::Elided => self.new_dim(Dim::Top),
+    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey;
+    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey>;
+}
+
+pub struct Parented<'p, 'ast: 'p, P, S>
+where P: TypeEnvironment<'ast>,
+    S: TypeEnvironment<'ast>,
+{
+    pub parent: &'p mut P,
+    pub self_env: S,
+    _phantom: std::marker::PhantomData<&'ast ()>,
+}
+
+impl <'p, 'ast, P, S> TypeEnvironment<'ast> for Parented<'p, 'ast, P, S>
+where P: TypeEnvironment<'ast>,
+    S: TypeEnvironment<'ast>,
+{
+    fn new_dim(&mut self, dim: Dim) -> DimKey {
+        self.self_env.new_dim(dim)
+    }
+    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
+        self.self_env.new_scalar(sc)
+    }
+    fn new_type(&mut self, ty: Type) -> TypeKey {
+        self.self_env.new_type(ty)
+    }
+    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
+        if let Some(dk) = self.self_env.get_or_create_var_dim(name) {
+            dk
+        } else {
+            self.parent.get_or_create_var_dim(name)
         }
     }
+    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey> {
+        self.self_env.get_scalar(name).or_else(|| {
+            self.parent.get_scalar(name)
+        })
+    }
+}
 
-    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig) -> TypeKey {
-        let TypeSig { scalar, dims } = sig;
-        let scalar = *self.types_vis.get(scalar.name.as_str()).unwrap();
-        let dims: Vec<DimKey> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
+fn parse_src_dim<'ast, T: TypeEnvironment<'ast>>(ty_env: &mut T, dim: &'ast SrcDim) -> DimKey {
+    match dim {
+        &SrcDim::Sized(size) => ty_env.new_dim(Dim::Constant(size.try_into().unwrap())),
+        SrcDim::Generic(ident) => ty_env.get_or_create_var_dim(ident.name.as_str()),
+        SrcDim::Elided => ty_env.new_dim(Dim::Top),
+    }
+}
 
-        let ty = Type { scalar, dims: Some(dims) };
-        self.new_type(ty)
+pub fn parse_type_sig<'ast, T: TypeEnvironment<'ast>>(ty_env: &mut T, sig: &'ast TypeSig) -> TypeKey {
+    let TypeSig { scalar, dims } = sig;
+    let scalar = ty_env.get_scalar(scalar.name.as_str()).unwrap();
+    let dims: Vec<DimKey> = dims.iter().map(|dim| parse_src_dim(ty_env, dim)).collect();
+
+    let ty = Type { scalar, dims: Some(dims) };
+    ty_env.new_type(ty)
+}
+
+impl <'ast> TypeEnvironment<'ast> for FuncDefScope<'ast> {
+    fn new_dim(&mut self, dim: Dim) -> DimKey {
+        self.types.context.dim.new_key(dim)
     }
 
+    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
+        self.types.context.scalar.new_key(sc)
+    }
+
+    fn new_type(&mut self, ty: Type) -> TypeKey {
+        self.types.new_key(ty)
+    }
+
+    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
+        let dim_vis_length = self.dims_vis.len();
+
+        *self.dims_vis.entry(name).or_insert_with(|| {
+            self.types
+            .context
+            .dim
+            .new_key(Dim::Variable(dim_vis_length.try_into().unwrap()))
+        })
+    }
+
+    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey> {
+        self.types_vis.get(name).cloned()
+    }
+}
+
+impl<'ast> FuncDefScope<'ast> {
     pub fn new_type(&mut self, ty: Type) -> TypeKey {
         self.types.new_key(ty)
     }
@@ -160,7 +223,7 @@ impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
         let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
 
         let type_key = typ
-            .map(|sig| self.fs.fds.parse_type_sig(sig))
+            .map(|sig| parse_type_sig(&mut self.fs.fds, sig))
             .unwrap_or_else(|| {
                 let tk = self.fs.fds.types.context.top();
                 self.fs.fds.new_type(tk)
