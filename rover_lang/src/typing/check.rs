@@ -2,34 +2,34 @@ use std::collections::VecDeque;
 
 use ena::unify::InPlaceUnificationTable;
 use hashbrown::HashMap;
-use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::types::ScalarKey};
+use crate::{parser::ast::*, typing::types::{ResolvedType}};
 
 use super::{
     constraints::Constraint,
-    types::{Dim, DimKey, FuncType, Scalar, Type, TypeKey},
+    types::{Dim, FuncType, Scalar, Type, TypeKey},
 };
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default)]DimKey,
 pub struct ModScope<'ast> {
+    pub ty_env: TypeEnvironment<'ast>,
     pub functions: HashMap<&'ast str, FuncType<'ast>>,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct IdentKey(u32);
-
-#[derive(Debug, Clone, Copy)]
-pub enum DimOrTypeKey {
-    DimKey(DimKey),
-    TypeKey(TypeKey),
-}
-
-#[derive(Debug)]
-pub struct IdentData {
-    key: DimOrTypeKey,
-    is_var: bool,
-}
+// #[derive(Debug, Clone, Copy)]
+// pub struct IdentKey(u32);
+//
+// #[derive(Debug, Clone, Copy)]
+// pub enum DimOrTypeKey {
+//     DimKey(DimKey),
+//     TypeKey(TypeKey),
+// }
+//
+// #[derive(Debug)]
+// pub struct IdentData {
+//     key: DimOrTypeKey,
+//     is_var: bool,
+// }
 
 #[derive(Clone, Debug)]
 pub enum IndexKind {
@@ -47,216 +47,183 @@ impl From<&Index> for IndexKind {
         }
     }
 }
-#[derive(Clone, Debug, Default)]
-pub struct FuncDefScope<'ast> {
-    types_vis: im::HashMap<&'ast str, ScalarKey>,
-    pub types: InPlaceUnificationTable<TypeKey>,
 
-    dims_vis: HashMap<&'ast str, DimKey>,
-    pub constraints: VecDeque<Constraint<'ast>>,
+#[derive(Debug, Clone)]
+pub enum DimOrTypeKey {
+    Dim(Dim),
+    Type(TypeKey),
 }
-
-pub trait TypeEnvironment<'ast> {
-    fn new_dim(&mut self, dim: Dim) -> DimKey;
-    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey;
-    fn new_type(&mut self, ty: Type) -> TypeKey;
-
-    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey;
-    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey>;
-}
-
-pub struct Parented<'p, 'ast: 'p, P, S>
-where P: TypeEnvironment<'ast>,
-    S: TypeEnvironment<'ast>,
-{
-    pub parent: &'p mut P,
-    pub self_env: S,
-    _phantom: std::marker::PhantomData<&'ast ()>,
-}
-
-impl <'p, 'ast, P, S> TypeEnvironment<'ast> for Parented<'p, 'ast, P, S>
-where P: TypeEnvironment<'ast>,
-    S: TypeEnvironment<'ast>,
-{
-    fn new_dim(&mut self, dim: Dim) -> DimKey {
-        self.self_env.new_dim(dim)
-    }
-    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
-        self.self_env.new_scalar(sc)
-    }
-    fn new_type(&mut self, ty: Type) -> TypeKey {
-        self.self_env.new_type(ty)
-    }
-    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
-        if let Some(dk) = self.self_env.get_or_create_var_dim(name) {
-            dk
+impl DimOrTypeKey {
+    pub fn as_dim(&self) -> Option<Dim> {
+        if let DimOrTypeKey::Dim(d) = self {
+            Some(*d)
         } else {
-            self.parent.get_or_create_var_dim(name)
+            None
         }
     }
-    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey> {
-        self.self_env.get_scalar(name).or_else(|| {
-            self.parent.get_scalar(name)
-        })
+    pub fn as_type(&self) -> Option<TypeKey> {
+        if let DimOrTypeKey::Type(tk) = self {
+            Some(*tk)
+        } else {
+            None
+        }
     }
 }
 
-fn parse_src_dim<'ast, T: TypeEnvironment<'ast>>(ty_env: &mut T, dim: &'ast SrcDim) -> DimKey {
-    match dim {
-        &SrcDim::Sized(size) => ty_env.new_dim(Dim::Constant(size.try_into().unwrap())),
-        SrcDim::Generic(ident) => ty_env.get_or_create_var_dim(ident.name.as_str()),
-        SrcDim::Elided => ty_env.new_dim(Dim::Top),
+pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
+pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrTypeKey>;
+pub type DimVis<'ast> = HashMap<&'ast str, Dim>;
+
+pub struct TypeScopeParts<'a, 'ast> {
+    pub types_vis: &'a mut TypeVis<'ast>,
+    pub vals_vis: &'a mut ValVis<'ast>,
+    pub vals: &'a mut InPlaceUnificationTable<TypeKey>,
+}
+pub trait TypeScope<'ast> {
+    fn type_scope<'a>(&'a mut self) -> TypeScopeParts<'a, 'ast>;
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct TypeEnvironment<'ast> {
+    types_vis: TypeVis<'ast>,
+
+    vals_vis: ValVis<'ast>,
+    vals: InPlaceUnificationTable<TypeKey>,
+}
+
+impl <'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
+    fn type_scope<'b>(&'b mut self) -> TypeScopeParts<'b, 'ast> {
+        TypeScopeParts {
+            types_vis: &mut self.types_vis,
+            vals_vis: &mut self.vals_vis,
+            vals: &mut self.vals,
+        }
     }
 }
 
-pub fn parse_type_sig<'ast, T: TypeEnvironment<'ast>>(ty_env: &mut T, sig: &'ast TypeSig) -> TypeKey {
-    let TypeSig { scalar, dims } = sig;
-    let scalar = ty_env.get_scalar(scalar.name.as_str()).unwrap();
-    let dims: Vec<DimKey> = dims.iter().map(|dim| parse_src_dim(ty_env, dim)).collect();
-
-    let ty = Type { scalar, dims: Some(dims) };
-    ty_env.new_type(ty)
-}
-
-impl <'ast> TypeEnvironment<'ast> for FuncDefScope<'ast> {
-    fn new_dim(&mut self, dim: Dim) -> DimKey {
-        self.types.context.dim.new_key(dim)
+impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
+    fn parse_src_dim(&self, dim: &'ast SrcDim) -> Dim {
+        match dim {
+            &SrcDim::Sized(size) => Dim::Constant(size.try_into().unwrap()),
+            SrcDim::Generic(ident) => {
+                unimplemented!("Get index of generic");
+                // self.vals_vis.entry(ident.name.as_str()).or_insert_with(|| {
+                // }).as_dim().unwrap()
+            },
+            SrcDim::Elided => Dim::Top,
+        }
     }
 
-    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
-        self.types.context.scalar.new_key(sc)
+    pub fn parse_type_sig(&self, sig: &'ast TypeSig) -> ResolvedType {
+        let TypeSig { scalar, dims } = sig;
+        let scalar = *self.types_vis.get(scalar.name.as_str()).unwrap();
+        let dims: Vec<Dim> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
+
+        ResolvedType { scalar, dims }
     }
 
-    fn new_type(&mut self, ty: Type) -> TypeKey {
-        self.types.new_key(ty)
+    pub fn new_value(&mut self, ident: &'ast Ident, typ: Option<&'ast TypeSig>) {
+        let type_key = if let Some(type_sig) = typ {
+            let res_type = self.parse_type_sig(type_sig);
+            self.resolved_key(&res_type)
+        } else {
+            let ty = self.vals.context.top();
+            self.typed_key(ty)
+        };
+
+        self.vals_vis.insert(ident.name.as_str(), DimOrTypeKey::Type(type_key));
     }
 
-    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
-        let dim_vis_length = self.dims_vis.len();
-
-        *self.dims_vis.entry(name).or_insert_with(|| {
-            self.types
-            .context
-            .dim
-            .new_key(Dim::Variable(dim_vis_length.try_into().unwrap()))
-        })
+    pub fn typed_key(&mut self, ty: Type) -> TypeKey {
+        self.vals.new_key(ty)
     }
 
-    fn get_scalar(&mut self, name: &'ast str) -> Option<ScalarKey> {
-        self.types_vis.get(name).cloned()
-    }
-}
-
-impl<'ast> FuncDefScope<'ast> {
-    pub fn new_type(&mut self, ty: Type) -> TypeKey {
-        self.types.new_key(ty)
-    }
-
-    pub fn new_named_type(&mut self, name: &'ast str, sc: Scalar) -> TypeKey {
-        let sk = self.types.context.scalar.new_key(sc);
-        self.types_vis.insert(name, sk);
-        let ty = Type { scalar: sk, dims: None };
-        self.new_type(ty)
-    }
-
-    pub fn new_named_dim(&mut self, name: &'ast str, arg_idx: usize) {
-        let dkey = self
-            .types
-            .context
-            .dim
-            .new_key(Dim::Variable(arg_idx.try_into().unwrap()));
-        self.dims_vis.insert(name, dkey);
-    }
-
-    pub fn resolve_named_dim(&mut self, ident: &str) -> DimKey {
-        *self.dims_vis.get(ident).unwrap()
-    }
-
-    pub fn new_dim(&mut self, dim: Dim) -> DimKey {
-        self.types.context.dim.new_key(dim)
-    }
-
-    pub fn get_named_dims(&self) -> Vec<(&'ast str, DimKey)> {
-        self.dims_vis.iter().map(|(&s, &k)| (s, k)).collect()
+    pub fn resolved_key(&mut self, ty: &ResolvedType) -> TypeKey {
+        let sk = self.vals.context.scalar.new_key(ty.scalar);
+        let dv = ty.dims.iter().map(|&dim| self.vals.context.dim.new_key(dim)).collect();
+        self.typed_key(Type { scalar: sk, dims: Some(dv) })
     }
 }
 
 #[derive(Debug)]
 pub struct FuncScope<'ast, 'm> {
     pub ms: &'m ModScope<'ast>,
-    ident_resolve: HashMap<*const Ident, IdentKey>,
-    idents: Vec<IdentData>,
 
-    pub fds: FuncDefScope<'ast>,
+    pub types_vis: TypeVis<'ast>,
+
+    pub vals_vis: ValVis<'ast>,
+    pub vals: InPlaceUnificationTable<TypeKey>,
+
+    pub constraints: VecDeque<Constraint<'ast>>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
     pub fn new(ms: &'m mut ModScope<'ast>) -> Self {
+        let types_vis = ms.ty_env.types_vis.clone();
+        let vals_vis = ms.ty_env.vals_vis.clone();
+        // TODO: this should be a snapshot / rollback instead
+        let vals = ms.ty_env.vals.clone();
+
         FuncScope {
             ms,
-            ident_resolve: HashMap::new(),
-            idents: Vec::new(),
-            fds: FuncDefScope::default(),
+            types_vis,
+            vals_vis,
+            vals,
+            constraints: VecDeque::new(),
         }
     }
 
     pub fn add_constraint(&mut self, constraint: Constraint<'ast>) {
-        self.fds.constraints.push_back(constraint);
+        self.constraints.push_back(constraint);
+    }
+
+}
+
+impl <'ast, 'm> TypeScope<'ast> for FuncScope<'ast, 'm> {
+    fn type_scope<'a>(&'a mut self) -> TypeScopeParts<'a, 'ast> {
+        TypeScopeParts {
+            types_vis: &mut self.types_vis,
+            vals_vis: &mut self.vals_vis,
+            vals: &mut self.vals,
+        }
     }
 }
 
 #[derive(Debug)]
 pub struct BlockScope<'ast, 'm, 'f> {
     pub fs: &'f mut FuncScope<'ast, 'm>,
-    ident_vis: im::HashMap<&'ast str, IdentKey>,
+    vals_vis: ValVis<'ast>,
 }
 
 impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
     pub fn new(fs: &'f mut FuncScope<'ast, 'm>) -> Self {
+        let vals_vis = fs.vals_vis.clone();
         BlockScope {
             fs,
-            ident_vis: im::HashMap::new(),
+            vals_vis,
         }
     }
 
-    pub fn new_ident(&mut self, ident: &'ast Ident, is_var: bool, typ: Option<&'ast TypeSig>) {
-        let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
-
-        let type_key = typ
-            .map(|sig| parse_type_sig(&mut self.fs.fds, sig))
-            .unwrap_or_else(|| {
-                let tk = self.fs.fds.types.context.top();
-                self.fs.fds.new_type(tk)
-            });
-
-        self.fs.ident_resolve.insert(ident, ikey);
-        self.ident_vis.insert(ident.name.as_str(), ikey);
-        self.fs.idents.push(IdentData {
-            key: DimOrTypeKey::TypeKey(type_key),
-            is_var,
-        });
-    }
-
-    pub fn new_dim_ident(&mut self, ident: &'ast str, key: DimKey) {
-        let ikey = IdentKey(self.fs.idents.len().try_into().expect("Too many idents"));
-
-        self.ident_vis.insert(ident, ikey);
-        self.fs.idents.push(IdentData {
-            key: DimOrTypeKey::DimKey(key),
-            is_var: false,
-        });
-    }
-
-    pub fn resolve_ident(&mut self, ident: &Ident) -> DimOrTypeKey {
-        let ikey = self.ident_vis.get(ident.name.as_str()).unwrap();
-        self.fs.ident_resolve.insert(ident, *ikey);
-        self.fs.idents[ikey.0 as usize].key
-    }
+    // pub fn resolve_val(&mut self, ident: &Ident) -> DimOrTypeKey {
+    //     let ikey = self.vals_vis.get(ident.name.as_str()).unwrap();
+    //     self.fs.ident_resolve.insert(ident, *ikey);
+    //     self.fs.idents[ikey.0 as usize].key
+    // }
 
     pub fn reborrow<'nb>(&'nb mut self) -> BlockScope<'ast, 'm, 'nb> {
         BlockScope {
             fs: &mut self.fs,
-            ident_vis: self.ident_vis.clone(),
+            vals_vis: self.vals_vis.clone(),
+        }
+    }
+}
+
+impl <'ast, 'm, 'f> TypeScope<'ast> for BlockScope<'ast, 'm, 'f> {
+    fn type_scope<'a>(&'a mut self) -> TypeScopeParts<'a, 'ast> {
+        TypeScopeParts {
+            types_vis: &mut self.fs.types_vis,
+            vals_vis: &mut self.vals_vis,
+            vals: &mut self.fs.vals,
         }
     }
 }

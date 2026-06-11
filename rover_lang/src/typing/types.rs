@@ -1,10 +1,7 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
-use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::check::{TypeEnvironment, parse_type_sig}};
-
-use super::check::FuncDefScope;
+use crate::{parser::ast::*, typing::check::{TypeEnvironment, TypeScopeParts}};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -94,6 +91,18 @@ impl_unify_key!(DimKey, Dim, "DimKey");
 pub struct Type {
     pub scalar: ScalarKey,
     pub dims: Option<Vec<DimKey>>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ResolvedType {
+    pub scalar: Scalar,
+    pub dims: Vec<Dim>,
+}
+
+impl ResolvedType {
+    pub fn scalar(sc: Scalar) -> Self {
+        ResolvedType { scalar: sc, dims: Vec::new() }
+    }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -205,15 +214,13 @@ impl_unify_key!(TypeKey, Type, "TypeKey");
 
 #[derive(Clone, Debug, Default)]
 pub struct FuncType<'a> {
-    pub generics: Vec<(&'a str, TypeKey)>,
-    pub args: Vec<(&'a str, TypeKey)>,
-    pub named_dims: Vec<(&'a str, DimKey)>,
-    pub ret: Option<TypeKey>,
-    pub types: Vec<Type>,
-    pub scalars: Vec<Scalar>,
-    pub dims: Vec<Dim>,
+    pub args: Vec<(&'a str, ResolvedType)>,
+    pub generics: Vec<&'a str>,
+    pub named_dims: Vec<&'a str>,
+    pub ret: Option<ResolvedType>,
 }
 
+// TODO: better way to name builtin args
 static NO_NAME: &str = "<no_name>";
 
 impl<'a> FuncType<'a> {
@@ -221,102 +228,93 @@ impl<'a> FuncType<'a> {
         let _nargs = args.len();
         let _has_ret = ret.is_some();
 
-        let mut scalars = args;
-        let mut types = (0..scalars.len()).map(|sk| Type { scalar: sk.into(), dims: Some(vec![]) }).collect::<Vec<_>>();
-        let args = (0..types.len()).map(|idx| (NO_NAME, TypeKey::from(idx))).collect::<Vec<_>>();
-        let ret = ret.map(|sc| {
-            let idx = types.len();
-            scalars.push(sc);
-            types.push(Type { scalar: ScalarKey::from(idx), dims: Some(vec![]) });
-
-            TypeKey::from(idx)
-        });
+        let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME, ty)).collect();
+        let ret = ret.map(ResolvedType::scalar);
 
         FuncType {
             args,
             ret,
-            types,
-            scalars,
             ..Default::default()
         }
     }
 }
 
-impl <'ast> TypeEnvironment<'ast> for FuncType<'ast> {
-    fn new_dim(&mut self, dim: Dim) -> DimKey {
-        let key = self.dims.len().try_into().unwrap();
-        self.dims.push(dim);
-        key
-    }
-
-    fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
-        let key = self.scalars.len().try_into().unwrap();
-        self.scalars.push(sc);
-        key
-    }
-
-    fn new_type(&mut self, ty: Type) -> TypeKey {
-        let key = self.types.len().try_into().unwrap();
-        self.types.push(ty);
-        key
-    }
-
-    fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
-        self.named_dims.iter().find(|(n, _dk)| *n == name).map(|(_n, dk)| *dk).unwrap_or_else(|| {
-            let var_idx = self.named_dims.len().try_into().unwrap();
-            self.new_dim(Dim::Variable(var_idx))
-        })
-    }
-
-    fn get_scalar(&mut self, _name: &'ast str) -> Option<ScalarKey> {
-        None
-    }
-}
+// impl <'ast> TypeEnvironment<'ast> for FuncType<'ast> {
+//     fn new_dim(&mut self, dim: Dim) -> DimKey {
+//         let key = self.dims.len().try_into().unwrap();
+//         self.dims.push(dim);
+//         key
+//     }
+//
+//     fn new_scalar(&mut self, sc: Scalar) -> ScalarKey {
+//         let key = self.scalars.len().try_into().unwrap();
+//         self.scalars.push(sc);
+//         key
+//     }
+//
+//     fn new_type(&mut self, ty: Type) -> TypeKey {
+//         let key = self.types.len().try_into().unwrap();
+//         self.types.push(ty);
+//         key
+//     }
+//
+//     fn get_or_create_var_dim(&mut self, name: &'ast str) -> DimKey {
+//         self.named_dims.iter().find(|(n, _dk)| *n == name).map(|(_n, dk)| *dk).unwrap_or_else(|| {
+//             let var_idx = self.named_dims.len().try_into().unwrap();
+//             self.new_dim(Dim::Variable(var_idx))
+//         })
+//     }
+//
+//     fn get_scalar(&mut self, _name: &'ast str) -> Option<ScalarKey> {
+//         None
+//     }
+// }
 
 pub fn parse_func_type<'ast>(
     func_def: &'ast FuncDef,
-    _type_vis: &HashMap<&'ast str, Scalar>,
+    type_scope: &TypeScopeParts<'ast>,
 ) -> FuncType<'ast> {
-    let mut ft = FuncType::default();
-
-    // TODO: Better way to extend fs idents
-    // for (ident, scalar) in type_vis {
-    //     let sk = ft.new_scalar(*scalar);
-    //     ft.new_type(Type { scalar: sk, dims: None });
-    // }
-
-    ft.generics = func_def
+    let generics = func_def
         .generics
         .iter()
-        .map(|g| {
-            let sk = ft.new_scalar(Scalar::Top);
-            let tk = ft.new_type(Type { scalar: sk, dims: None });
-            (g.name.as_str(), tk)
-        }).collect();
+        .map(|g| g.name.as_str()).collect();
 
-    ft.args = func_def
+    let named_dims = func_def.args.iter().flat_map(|(_, ty)| ty.dims.iter()).filter_map(|dim| {
+        if let SrcDim::Generic(ident) = dim {
+            Some(ident.name.as_str())
+        } else {
+            None
+        }
+    }).unique().collect();
+
+    let args = func_def
         .args
         .iter()
-        .map(|(ident, ty)| (ident.name.as_str(), parse_type_sig(&mut ft, ty)))
+        .map(|(ident, ty)| (ident.name.as_str(), type_scope.parse_type_sig(ty)))
         .collect();
 
-    ft.ret = func_def.ret_type.as_ref().map(|r| parse_type_sig(&mut ft, r));
+    let ret = func_def.ret_type.as_ref().map(|r| type_scope.parse_type_sig(r));
 
-    ft
+    FuncType { args, generics, named_dims, ret }
 }
 
 pub enum Builtins {}
 
 impl Builtins {
-    pub fn get_types() -> HashMap<&'static str, Scalar> {
-        [
-            ("int", Scalar::Integral),
-            ("float", Scalar::Rational),
-            ("str", Scalar::String),
-            ("bool", Scalar::Boolean),
-        ]
-        .into_iter()
-        .collect()
+    pub fn get_types() -> TypeEnvironment<'static> {
+        let ty_env = TypeEnvironment::default();
+        unimplemented!();
+
+        // for (name, scalar) in [
+        //     ("int", Scalar::Integral),
+        //     ("float", Scalar::Rational),
+        //     ("str", Scalar::String),
+        //     ("bool", Scalar::Boolean),
+        // ] {
+        //     ty_env
+        // }
+
+        ty_env
     }
 
     pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {

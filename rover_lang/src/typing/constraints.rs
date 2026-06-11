@@ -1,7 +1,7 @@
 
 use ena::unify::InPlaceUnificationTable;
 
-use crate::{MultiMapExt, typing::types::Type};
+use crate::typing::{check::TypeScope};
 
 use super::{
     check::{FuncScope, IndexKind}, TypeKey
@@ -112,20 +112,18 @@ fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, ar
 }
 
 pub fn solve_constraints(fs: &mut FuncScope) {
-    let fds = &mut fs.fds;
-
     // TODO: exit when no progress is made
-    while let Some(constraint) = fds.constraints.pop_front() {
+    while let Some(constraint) = fs.constraints.pop_front() {
         match &constraint {
             &Constraint::ArrayOf {
                 elem_ty,
                 array_ty,
             } => {
                 // Get references to the types (type key pointees)
-                let is_locked = try_lock_dims(&mut fds.types, elem_ty, array_ty, 1);
+                let is_locked = try_lock_dims(&mut fs.vals, elem_ty, array_ty, 1);
 
                 if is_locked {
-                    let [elem, array] = fds.types.probe_many_ref([elem_ty, array_ty]);
+                    let [elem, array] = fs.vals.probe_many_ref([elem_ty, array_ty]);
 
                     let elem_sk = elem.scalar;
                     let array_sk = array.scalar;
@@ -137,20 +135,20 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         let elem_dim_key = elem_dims[i];
                         let array_dim_key = arr_dims[i + 1];
 
-                        fds.types.context.dim.unify_var_var(
+                        fs.vals.context.dim.unify_var_var(
                             elem_dim_key,
                             array_dim_key,
                         ).unwrap();
 
                     // Assumption: the scalars are already unified when the constraint was added
                     assert_eq!(
-                        fds.types.context.scalar.find(elem_sk),
-                        fds.types.context.scalar.find(array_sk)
+                        fs.vals.context.scalar.find(elem_sk),
+                        fs.vals.context.scalar.find(array_sk)
                     );
 
                     }
                 } else {
-                    fds.constraints.push_back(constraint);
+                    fs.constraints.push_back(constraint);
                 }
             },
             &Constraint::IndexFrom {
@@ -159,10 +157,10 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 ref index,
             } => {
                 let delta = dims_delta(&index);
-                let is_locked = try_lock_dims(&mut fds.types, ret_ty, array_ty, delta);
+                let is_locked = try_lock_dims(&mut fs.vals, ret_ty, array_ty, delta);
 
                 if is_locked {
-                    let [ret, array] = fds.types.probe_many_ref([ret_ty, array_ty]);
+                    let [ret, array] = fs.vals.probe_many_ref([ret_ty, array_ty]);
 
                     let ret_sk = ret.scalar;
                     let array_sk = array.scalar;
@@ -178,15 +176,15 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                             IndexKind::Keep => {
                                 let a = arr_it.next().unwrap();
                                 let r = ret_it.next().unwrap();
-                                fds.types.context.dim.unify_var_var(a, r).unwrap();
+                                fs.vals.context.dim.unify_var_var(a, r).unwrap();
                             },
                         }
                     }
 
                     // Assumption: the scalars are already unified when the constraint was added
                     assert_eq!(
-                        fds.types.context.scalar.find(ret_sk),
-                        fds.types.context.scalar.find(array_sk)
+                        fs.vals.context.scalar.find(ret_sk),
+                        fs.vals.context.scalar.find(array_sk)
                     );
 
                 }
@@ -202,22 +200,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     panic!("Wrong number of arguments for function call");
                 }
 
-                let sks = func_ty.scalars.iter().map(|&sc| {
-                    fds.types.context.scalar.new_key(sc)
-                }).collect::<Vec<_>>();
-                let dks = func_ty.dims.iter().map(|&dm| {
-                    fds.types.context.dim.new_key(dm)
-                }).collect::<Vec<_>>();
-                let tks = func_ty.types.iter().map(|ty| {
-                    let new_ty = Type {
-                        scalar: sks[usize::from(ty.scalar)],
-                        dims: ty.dims.as_ref().map(|dims| dims.iter().map(|&dk| dks[usize::from(dk)]).collect()),
-                    };
-                    fds.types.new_key(new_ty)
-                }).collect::<Vec<_>>();
-
-                for (&ck, &(_name, fk)) in args_ty.iter().zip(&func_ty.args) {
-                    fds.types.unify_var_var(ck, tks[usize::from(fk)]).unwrap();
+                for (&param_key, (_name, arg_type)) in args_ty.iter().zip(&func_ty.args) {
+                    let arg_key = fs.type_scope().resolved_key(arg_type);
+                    fs.vals.unify_var_var(param_key, arg_key).unwrap();
                 }
             }
         }

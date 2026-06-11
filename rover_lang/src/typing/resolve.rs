@@ -1,5 +1,4 @@
 use hashbrown::HashMap;
-use multimap::MultiMap;
 
 use crate::{parser::ast::*, typing::constraints::solve_constraints};
 
