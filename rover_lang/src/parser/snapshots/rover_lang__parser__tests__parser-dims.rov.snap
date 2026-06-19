@@ -16,7 +16,10 @@ functions:
         - scalar:
             name: int
           dims: []
-    ret_type: ~
+    ret_type:
+      scalar:
+        name: int
+      dims: []
     body:
       - Ret:
           body:
@@ -55,81 +58,6 @@ functions:
                 - body:
                     Call:
                       func:
-                        name: bubble_sort
-                      args:
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Int: 0
-                                - body:
-                                    Literal:
-                                      Int: 1
-                                - body:
-                                    Literal:
-                                      Int: 3
-                                - body:
-                                    Literal:
-                                      Int: 2
-                                - body:
-                                    Literal:
-                                      Int: 0
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: mult_generic
-                      args:
-                        - body:
-                            Literal:
-                              Int: 2
-                        - body:
-                            Literal:
-                              Int: 3
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: mult_generic
-                      args:
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Int: 1
-                                - body:
-                                    Literal:
-                                      Int: 2
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Int: 3
-                                - body:
-                                    Literal:
-                                      Int: 4
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
                         name: sum
                       args:
                         - body:
@@ -141,59 +69,6 @@ functions:
                                 - body:
                                     Literal:
                                       Int: 5
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: mat_mult
-                      args:
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Array:
-                                        - body:
-                                            Literal:
-                                              Int: 1
-                                        - body:
-                                            Literal:
-                                              Int: 2
-                                - body:
-                                    Literal:
-                                      Array:
-                                        - body:
-                                            Literal:
-                                              Int: 3
-                                        - body:
-                                            Literal:
-                                              Int: 4
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Array:
-                                        - body:
-                                            Literal:
-                                              Int: 1
-                                        - body:
-                                            Literal:
-                                              Int: 2
-                                - body:
-                                    Literal:
-                                      Array:
-                                        - body:
-                                            Literal:
-                                              Int: 3
-                                        - body:
-                                            Literal:
-                                              Int: 4
       - Void:
           body:
             Call:
@@ -347,8 +222,10 @@ functions:
             dims: []
           value:
             body:
-              Literal:
-                Int: 0
+              Call:
+                func:
+                  name: zero
+                args: []
       - ForLoop:
           var:
             name: i
@@ -704,21 +581,21 @@ functions:
                   name: i
                 range:
                   body:
-                    Call:
-                      func:
-                        name: "-"
-                      args:
-                        - body:
-                            Range:
-                              - body:
-                                  Literal:
-                                    Int: 0
+                    Range:
+                      - body:
+                          Literal:
+                            Int: 0
+                      - body:
+                          Call:
+                            func:
+                              name: "-"
+                            args:
                               - body:
                                   Ident:
                                     name: N
-                        - body:
-                            Literal:
-                              Int: 1
+                              - body:
+                                  Literal:
+                                    Int: 1
                 body:
                   - IfStmt:
                       cond:

@@ -1,0 +1,117 @@
+use std::fmt;
+
+use crate::typing::{functions::FuncType, types::{Dim, ResolvedType, Scalar}};
+
+#[derive(Clone, PartialEq)]
+pub struct RenderedType {
+    pub scalar: Scalar,
+    pub dims: Option<Vec<Dim>>,
+}
+
+impl fmt::Debug for RenderedType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:?}", self.scalar)?;
+        if let Some(dims) = &self.dims {
+            if !dims.is_empty() {
+                write!(f, "[")?;
+                for (i, d) in dims.iter().enumerate() {
+                    if i > 0 {
+                        write!(f, ", ")?;
+                    }
+                    write!(f, "{:?}", d)?;
+                }
+                write!(f, "]")?;
+            }
+        } else {
+            write!(f, "[*]")?;
+        }
+
+        Ok(())
+    }
+}
+
+impl fmt::Debug for ResolvedType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{:?}", self.scalar)?;
+        if !self.dims.is_empty() {
+            write!(f, "[")?;
+            for (i, d) in self.dims.iter().enumerate() {
+                if i > 0 {
+                    write!(f, ", ")?;
+                }
+                write!(f, "{:?}", d)?;
+            }
+            write!(f, "]")?;
+        }
+
+        Ok(())
+    }
+}
+
+impl fmt::Debug for Scalar {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Scalar::Top => write!(f, "?"),
+            Scalar::Integral => write!(f, "int"),
+            Scalar::Rational => write!(f, "float"),
+            Scalar::String => write!(f, "string"),
+            Scalar::Boolean => write!(f, "bool"),
+            Scalar::TyVar(i) => write!(f, "@{i}"),
+            Scalar::Unit => write!(f, "()"),
+        }
+    }
+}
+
+impl fmt::Debug for Dim {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Dim::Top => write!(f, "?"),
+            Dim::Constant(n) => write!(f, "{n}"),
+            Dim::Variable(i) => write!(f, "#{i}"),
+        }
+    }
+}
+
+pub struct Types<'a, 'ast>(pub &'a FuncType<'ast>);
+
+impl<'a, 'ast> fmt::Debug for Types<'a, 'ast> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "(")?;
+        for (i, (_name, arg)) in self.0.args.iter().enumerate() {
+            if i > 0 {
+            write!(f, ", ")?;
+            }
+            write!(f, "{:?}", arg)?;
+        }
+        write!(f, ")")?;
+
+        if self.0.ret.scalar != Scalar::Unit {
+            write!(f, " -> {:?}", self.0.ret)?;
+        }
+
+        Ok(())
+    }
+}
+
+pub struct RenderedFunc {
+    pub args: Vec<RenderedType>,
+    pub ret: RenderedType,
+}
+
+impl fmt::Debug for RenderedFunc {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "(")?;
+        for (i, arg) in self.args.iter().enumerate() {
+            if i > 0 {
+                write!(f, ", ")?;
+            }
+            write!(f, "{:?}", arg)?;
+        }
+        write!(f, ")")?;
+        if self.ret.scalar != Scalar::Unit {
+            write!(f, " -> {:?}", self.ret)?;
+        }
+        Ok(())
+    }
+}
+

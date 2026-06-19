@@ -66,20 +66,20 @@ Expression: Expression = {
     => Expression::new(ExpressionBody::Call(Call::unop("-", <>))),
 
   #[precedence(level="3")] #[assoc(side="left")]
-  <lhs: Box<Expression>> ".." <rhs: Box<Expression>>
-    => Expression::new(ExpressionBody::Range(<>)),
-
-  #[precedence(level="4")] #[assoc(side="left")]
   <lhs: Expression> "*" <rhs: Expression>
     => Expression::new(ExpressionBody::Call(Call::binop("*", <>))),
   <lhs: Expression> "/" <rhs: Expression>
     => Expression::new(ExpressionBody::Call(Call::binop("/", <>))),
 
-  #[precedence(level="5")] #[assoc(side="left")]
+  #[precedence(level="4")] #[assoc(side="left")]
   <lhs: Expression> "+" <rhs: Expression>
     => Expression::new(ExpressionBody::Call(Call::binop("+", <>))),
   <lhs: Expression> "-" <rhs: Expression>
     => Expression::new(ExpressionBody::Call(Call::binop("-", <>))),
+
+  #[precedence(level="5")] #[assoc(side="left")]
+  <lhs: Box<Expression>> ".." <rhs: Box<Expression>>
+    => Expression::new(ExpressionBody::Range(<>)),
 
   #[precedence(level="6")] #[assoc(side="left")]
   <lhs: Expression> "<" <rhs: Expression>

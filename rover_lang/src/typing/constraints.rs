@@ -4,7 +4,7 @@ use std::iter;
 use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
-use crate::{MultiMapExt, typing::{scope::TypeScope, functions::FuncType, types::{Dim, Scalar, Type}}};
+use crate::{MultiMapExt, typing::{format::Types, functions::{FuncInstance, FuncType}, scope::TypeScope, types::{Dim, Scalar, Type}}};
 
 use super::{
     scope::{FuncScope, IndexKind}, TypeKey
@@ -48,13 +48,13 @@ fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, ar
     match (&elem_ty.dims, &array_ty.dims) {
         (Some(_), Some(_)) => true,
         (Some(elem_dims), None) => {
-            let expected_array_dims = (elem_dims.len() as i32 + delta).try_into().unwrap();
+            let expected_array_dims = (elem_dims.len() as i32 - delta).try_into().unwrap();
             let ty = types.context.array(expected_array_dims);
             types.unify_var_value(array, ty).unwrap();
             true
         },
         (None, Some(array_dims)) => {
-            let expected_elem_dims = (array_dims.len() as i32 - delta).try_into().unwrap();
+            let expected_elem_dims = (array_dims.len() as i32 + delta).try_into().unwrap();
             let ty = types.context.array(expected_elem_dims);
             types.unify_var_value(elem, ty).unwrap();
             true
@@ -71,8 +71,10 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 elem_ty,
                 array_ty,
             } => {
+                let mut ts = fs.type_scope();
+                println!("Solving ArrayOf constraint: {:?} = [{:?}]", ts.render_key(array_ty), ts.render_key(elem_ty));
                 // Get references to the types (type key pointees)
-                let is_locked = try_lock_dims(&mut fs.vals, elem_ty, array_ty, 1);
+                let is_locked = try_lock_dims(&mut fs.vals, elem_ty, array_ty, -1);
 
                 if is_locked {
                     let [elem, array] = fs.vals.probe_many_ref([elem_ty, array_ty]);
@@ -99,6 +101,8 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     );
 
                     }
+                    let mut ts = fs.type_scope();
+                    println!("  solved: {:?} = [{:?}]", ts.render_key(array_ty), ts.render_key(elem_ty));
                 } else {
                     fs.constraints.push_back(constraint);
                 }
@@ -108,7 +112,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 ret_ty,
                 ref index,
             } => {
-                let delta = dims_delta(&index);
+                let mut ts = fs.type_scope();
+                println!("Solving IndexFrom constraint: {:?} = {:?}{:?}", ts.render_key(ret_ty), ts.render_key(array_ty), index);
+                let delta = dbg!(dims_delta(&index));
                 let is_locked = try_lock_dims(&mut fs.vals, ret_ty, array_ty, delta);
 
                 if is_locked {
@@ -139,6 +145,8 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         fs.vals.context.scalar.find(array_sk)
                     );
 
+                    let mut ts = fs.type_scope();
+                    println!("  solved: {:?} = {:?}{:?}", ts.render_key(ret_ty), ts.render_key(array_ty), index);
                 } else {
                     fs.constraints.push_back(constraint);
                 }
@@ -147,17 +155,14 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 let CallConstraint { func, args_ty, ret_ty } = call_constraint;
                 let ms = fs.ms;
                 let mut ty_scope = fs.type_scope();
-                let args: Vec<_> = args_ty.iter().map(|&arg| {
-                    ty_scope.resolve_key(arg)
-                }).collect();
-                let ret = ty_scope.resolve_key(*ret_ty);
-                println!("Solving call constraint for {}({:?}) -> {:?}", func, args, ret);
+                let inst = ty_scope.render_func(&FuncInstance { args: args_ty.clone(), ret: *ret_ty });
+                println!("Solving call constraint for {}{:?}", func, inst);
                 let mut valid_funcs = Vec::new();
                 let mut valid_vectored_funcs = Vec::new();
 
                 for func_ty in ms.functions.get_iter(func) {
                     let mut ty_scope = fs.type_scope();
-                    println!("  trying {:?}", func_ty);
+                    println!("  trying {func}{:?}", Types(func_ty));
                     if func_ty.args.len() != args_ty.len() {
                         continue;
                     }
@@ -166,7 +171,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     let ret_zip = iter::once((ret_ty, &func_ty.ret));
                     let mut dim_deltas = Vec::new();
                     for (arg_tk, param_ty) in arg_zip.chain(ret_zip) {
-                        println!("arg: {:?}, param: {:?}", ty_scope.resolve_key(*arg_tk), param_ty);
+                        println!("arg: {:?}, param: {:?}", ty_scope.render_key(*arg_tk), param_ty);
                         let arg_ty = ty_scope.vals.probe_value(*arg_tk);
                         if let Some(arg_dims) = &arg_ty.dims {
                             dim_deltas.push(arg_dims.len() as i64 - param_ty.dims.len() as i64);
@@ -194,7 +199,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 match valid_funcs.as_slice() {
                     &[] => {},
                     &[only] => {
+                        println!("  unifying with function: {func}{:?}", Types(only));
                         unify_fn_call(fs, only, args_ty, *ret_ty).unwrap();
+                        println!("  solved");
                         continue;
                     },
                     _ => {
@@ -206,7 +213,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 match valid_vectored_funcs.as_slice() {
                     &[] => {},
                     &[(only, delta)] => {
+                        println!("  solved with vectored function: {func}{:?}{{{delta}}}", Types(only));
                         unify_vectored_fn_call(fs, only, args_ty, *ret_ty, delta).unwrap();
+                        println!("  solved");
                         continue;
                     },
                     _ => {
@@ -254,15 +263,15 @@ fn unify_vectored_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[Typ
                 }
 
             }
-            (Some(arg_dims), None) => {
+            (None, Some(arg_dims)) => {
                 let new_param_ty = Type {
                     scalar: param_ty.scalar,
                     dims: Some(arg_dims[vectored_dims..].to_vec()),
                 };
                 fs.vals.unify_var_value(*param_tk, new_param_ty)?;
             },
-            (None, Some(param_dims)) => {
-                let new_arg_dims = iter::repeat_with(|| fs.vals.context.dim.new_key(Dim::Top)).chain(param_dims).collect();
+            (Some(param_dims), None) => {
+                let new_arg_dims = iter::repeat_with(|| fs.vals.context.dim.new_key(Dim::Top)).take(vectored_dims).chain(param_dims).collect();
                 let new_arg_ty = Type {
                     scalar: arg_ty.scalar,
                     dims: Some(new_arg_dims),

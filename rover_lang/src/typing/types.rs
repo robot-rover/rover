@@ -29,7 +29,7 @@ macro_rules! impl_unify_key {
     };
 }
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, PartialEq)]
 pub enum Scalar {
     Top,
     Integral,
@@ -61,7 +61,7 @@ impl UnifyValue for Scalar {
 pub struct ScalarKey(u32);
 impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, PartialEq)]
 pub enum Dim {
     Top,
     Constant(usize),
@@ -91,7 +91,7 @@ pub struct Type {
     pub dims: Option<Vec<DimKey>>,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct ResolvedType {
     pub scalar: Scalar,
     pub dims: Vec<Dim>,

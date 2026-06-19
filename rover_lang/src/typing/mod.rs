@@ -3,6 +3,7 @@ mod constraints;
 mod visit;
 mod types;
 mod functions;
+mod format;
 
 pub use visit::check_program;
 pub use scope::ModScope;

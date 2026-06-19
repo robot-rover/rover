@@ -1,0 +1,235 @@
+use multimap::MultiMap;
+
+use crate::{parser::ast::*, typing::{scope::TypeScope, constraints::{CallConstraint, solve_constraints}, functions::{Builtins, FuncType}, types::ResolvedType}};
+
+use super::{
+    scope::{BlockScope, DimOrTypeKey, FuncScope, ModScope},
+    constraints::Constraint,
+    types::{Dim, Scalar, Type, TypeKey},
+};
+
+pub fn check_program<'ast>(prog: &'ast Program) {
+    let mut ty_env = Builtins::get_types();
+
+    let mut functions: MultiMap<&'ast str, FuncType> = MultiMap::new();
+    functions.extend(Builtins::get_funcs());
+    functions.extend(
+        prog.functions
+            .iter()
+            .map(|f| (f.name.name.as_str(), ty_env.type_scope().parse_func_type(f))),
+    );
+
+    let mut ms = ModScope { functions, ty_env };
+
+    for func in &prog.functions {
+        let mut fs = walk_func::<FuncScope>(func, &mut ms);
+
+        solve_constraints(&mut fs);
+    }
+}
+
+impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
+    type Context = &'m mut ModScope<'ast>;
+    type BlockContext<'f>
+        = BlockScope<'ast, 'm, 'f>
+    where
+        'm: 'f;
+
+    fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
+        println!("Typechecking {:?}", func.name);
+        let mut fs = FuncScope::new(mc);
+        let func_ty = fs.type_scope().parse_func_type(func);
+
+        for (idx, ident) in func_ty.generics.iter().enumerate() {
+            fs.type_scope().new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
+        }
+
+        for (idx, name) in func_ty.named_dims.iter().enumerate() {
+            fs.type_scope().new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
+        }
+
+        for (name, typ) in &func.args {
+            fs.type_scope().new_value(name, Some(typ));
+        }
+
+        let ret_key = fs.ret_key;
+        let ret_type = fs.type_scope().resolved_key(&func_ty.ret);
+        fs.vals.unify_var_var(ret_key, ret_type).unwrap();
+
+        fs
+    }
+
+    fn init_block<'f>(fc: &'f mut Self, _func: &'ast FuncDef) -> Self::BlockContext<'f>
+    where
+        'ast: 'f,
+    {
+        fc.init_block()
+    }
+
+    fn sub_block<'nb, 'f: 'nb>(
+        bc: &'nb mut Self::BlockContext<'f>,
+        parent_stmt: &'ast Statement,
+    ) -> Self::BlockContext<'nb> {
+        if let Statement::ForLoop(for_loop) = parent_stmt {
+            let mut inner_bc = bc.reborrow();
+            // TODO: need to constrain the loop variable to the iterator's type
+            inner_bc.type_scope().new_value(&for_loop.var, None);
+            type_check_expr(&for_loop.range, &mut inner_bc);
+            inner_bc
+        } else {
+            bc.reborrow()
+        }
+    }
+
+    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement)
+    where
+        'ast: 'm,
+        'm: 'f,
+    {
+        match stmt {
+            Statement::VarDef(var_def) => {
+                let var_key = bc.type_scope().new_value(&var_def.name, var_def.typ.as_ref());
+
+                let def_key = type_check_expr(&var_def.value, bc);
+                bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
+            }
+            Statement::Void(expression) => {
+                type_check_expr(expression, bc);
+            }
+            Statement::Assign(assign) => {
+                // TODO: ensure this is an lvalue
+                let target = type_check_expr(&assign.target, bc);
+                let value = type_check_expr(&assign.value, bc);
+                bc.fs.vals.unify_var_var(target, value).unwrap();
+            }
+            Statement::ForLoop(_for_loop) => {
+                // Checked in sub_block
+            }
+            Statement::WhileLoop(while_loop) => {
+                let cond = type_check_expr(&while_loop.cond, bc);
+                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            }
+            Statement::IfStmt(if_stmt) => {
+                let cond = type_check_expr(&if_stmt.cond, bc);
+                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            }
+            Statement::Ret(expression) => {
+                let expr_ty_key = type_check_expr(expression, bc);
+                let ret_key = bc.fs.ret_key;
+                bc.fs.vals.unify_var_var(ret_key, expr_ty_key).unwrap();
+            }
+            Statement::Empty => {}
+        }
+    }
+
+    fn visit_expr<'f>(_bc: &mut Self::BlockContext<'f>, _expr: &'ast Expression)
+    where
+        'ast: 'f,
+    {
+    }
+}
+
+fn type_check_expr<'a, 'm, 'f>(expr: &'a Expression, bs: &mut BlockScope<'a, 'm, 'f>) -> TypeKey
+where
+    'a: 'm,
+    'm: 'f,
+{
+    let key = match &expr.body {
+        ExpressionBody::Literal(Literal::Int(_)) => {
+            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Integral))
+        }
+        ExpressionBody::Literal(Literal::Float(_)) => {
+            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Rational))
+        }
+        ExpressionBody::Literal(Literal::String(_)) => {
+            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::String))
+        }
+        ExpressionBody::Literal(Literal::Boolean(_)) => {
+            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Boolean))
+        }
+        ExpressionBody::Literal(Literal::Array(elems)) => {
+            let elem_ty = bs.fs.vals.context.top();
+            let elem_tk = bs.fs.vals.new_key(elem_ty);
+            for elem in elems {
+                let this_elem_tk = type_check_expr(elem, bs);
+                bs.fs
+                    .vals
+                    .unify_var_var(elem_tk, this_elem_tk)
+                    .unwrap();
+            }
+            let elem_ty = bs.fs.vals.probe_value_ref(elem_tk);
+            let elem_sk = elem_ty.scalar;
+            let array_ty = Type { scalar: elem_sk, dims: None };
+            let array_tk = bs.fs.vals.new_key(array_ty);
+            bs.fs.add_constraint(Constraint::ArrayOf {
+                elem_ty: elem_tk,
+                array_ty: array_tk,
+            });
+
+            array_tk
+        }
+        ExpressionBody::Indexed(Indexed { array, indicies }) => {
+            let array_tk = type_check_expr(array, bs);
+            let array_sk = bs.fs.vals.probe_value_ref(array_tk).scalar;
+            let ret_ty = bs.fs.vals.context.top();
+            bs.fs.vals.context.scalar.unify_var_var(array_sk, ret_ty.scalar).unwrap();
+            let ret_tk = bs.fs.vals.new_key(ret_ty);
+            bs.fs.add_constraint(Constraint::IndexFrom {
+                array_ty: array_tk,
+                ret_ty: ret_tk,
+                index: indicies.iter().map(From::from).collect(),
+            });
+
+            ret_tk
+        }
+        ExpressionBody::Ident(ident) => match bs.type_scope().vals_vis.get(ident.name.as_str()).unwrap() {
+            DimOrTypeKey::Dim(_dim_key) => {
+                let ty = bs.fs.vals.context.scalar(Scalar::Integral);
+                bs.fs.vals.new_key(ty)
+            },
+            &DimOrTypeKey::Type(type_key) => type_key,
+        },
+        ExpressionBody::Call(Call { func, args }) => {
+            let args_ty = args
+                .iter()
+                .map(|arg| type_check_expr(arg, bs))
+                .collect::<Vec<_>>();
+            let ret_ty = bs.fs.vals.context.top();
+            let ret_tk = bs.fs.vals.new_key(ret_ty);
+
+            bs.fs.add_constraint(Constraint::Call(CallConstraint {
+                func: func.name.as_str(),
+                args_ty,
+                ret_ty: ret_tk,
+            }));
+
+            ret_tk
+        }
+        ExpressionBody::Range(start, end) => {
+            let start_ty = type_check_expr(start, bs);
+            // TODO: this gets build repeatedly? Leak?
+            let range_comp_ty = bs.fs.vals.context.scalar(Scalar::Integral);
+            let range_comp_tk = bs.fs.vals.new_key(range_comp_ty);
+            bs.fs
+                .vals
+                .unify_var_var(start_ty, range_comp_tk)
+                .unwrap();
+            let end_ty = type_check_expr(end, bs);
+            bs.fs
+                .vals
+                .unify_var_var(end_ty, range_comp_tk)
+                .unwrap();
+            let range_ty = bs.fs.vals.context.range(Dim::Top);
+            println!("Visiting range expression: {start:?}..{end:?}");
+            let mut ts = bs.type_scope();
+            println!("types: {:?}..{:?}", ts.render_key(start_ty), ts.render_key(end_ty));
+            bs.fs.vals.new_key(range_ty)
+        }
+    };
+
+    expr.typ.set(Some(key));
+
+    key
+}
