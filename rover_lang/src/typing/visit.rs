@@ -12,17 +12,22 @@ use super::{
 pub fn check_program<'ast>(prog: &'ast Program) {
     let mut ty_env = Builtins::get_types();
 
-    let mut functions: MultiMap<&'ast str, FuncType> = MultiMap::new();
-    functions.extend(Builtins::get_funcs());
-    functions.extend(
+    let mut function_map: MultiMap<&'ast str, FuncType> = MultiMap::new();
+    function_map.extend(Builtins::get_funcs());
+    function_map.extend(
         prog.functions
             .iter()
-            .map(|f| (f.name.name.as_str(), ty_env.type_scope().parse_func_type(f))),
+            .map(|f| (f.name.name.as_str(), ty_env.as_scope().parse_func_type(f))),
     );
 
     let globals = IndexVec::new();
+    let mut functions = IndexVec::new();
+    let mut function_vis = MultiMap::new();
+    for (name, fds) in function_map {
+        function_vis.insert_many(name, fds.into_iter().map(|fd| functions.push(fd)));
+    }
 
-    let mut ms = ModScope { functions, ty_env, globals };
+    let mut ms = ModScope { functions, function_vis, ty_env, globals };
 
     for func in &prog.functions {
         let mut fs = walk_func::<FuncScope>(func, &mut ms);
@@ -34,32 +39,33 @@ pub fn check_program<'ast>(prog: &'ast Program) {
 impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     type Context = &'m mut ModScope<'ast>;
     type BlockContext<'f>
-        = BlockScope<'ast, 'm, 'f>
+        = BlockScope<
+    'ast, 'm, 'f>
     where
         'm: 'f;
 
     fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
         println!("Typechecking {:?}", func.name);
         let mut fs = FuncScope::new(mc);
-        let func_ty = fs.type_scope().parse_func_type(func);
+        let func_ty = fs.as_scope().parse_func_type(func);
 
         for (idx, ident) in func_ty.generics.iter().enumerate() {
-            fs.type_scope().new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
+            fs.as_scope().new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
         }
 
         for (idx, name) in func_ty.named_dims.iter().enumerate() {
-            fs.type_scope().new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
+            fs.as_scope().new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
         }
 
         for (name, typ) in &func.args {
-            let resolved_type = fs.type_scope().parse_type_sig(typ);
-            let type_key = fs.type_scope().resolved_key(&resolved_type);
+            let resolved_type = fs.as_scope().parse_type_sig(typ);
+            let type_key = fs.as_scope().resolved_key(&resolved_type);
             let var_key = fs.locals.push(type_key);
-            fs.type_scope().new_value(name, type_key, VariableRef::Local(var_key));
+            fs.as_scope().new_value(name, type_key, VariableRef::Local(var_key));
         }
 
         let ret_key = fs.ret_key;
-        let ret_type = fs.type_scope().resolved_key(&func_ty.ret);
+        let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
         fs.vals.unify_var_var(ret_key, ret_type).unwrap();
 
         fs
@@ -82,7 +88,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             let ty = inner_bc.fs.vals.context.top();
             let type_key = inner_bc.fs.vals.new_key(ty);
             let slot = inner_bc.fs.locals.push(type_key);
-            inner_bc.type_scope().new_value(&for_loop.var, type_key, VariableRef::Local(slot));
+            inner_bc.as_scope().new_value(&for_loop.var, type_key, VariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
             inner_bc
         } else {
@@ -97,7 +103,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     {
         match stmt {
             Statement::VarDef(var_def) => {
-                let mut ts = bc.type_scope();
+                let mut ts = bc.as_scope();
                 let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
                     let res_type = ts.parse_type_sig(type_sig);
                     ts.resolved_key(&res_type)
@@ -107,7 +113,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
                 };
                 let slot = bc.fs.locals.push(type_key);
 
-                let var_key = bc.type_scope().new_value(&var_def.name, type_key, VariableRef::Local(slot));
+                let var_key = bc.as_scope().new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
                 let def_key = type_check_expr(&var_def.value, bc);
                 bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
@@ -157,16 +163,16 @@ where
 {
     let key = match &expr.body {
         ExpressionBody::Literal(Literal::Int(_)) => {
-            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Integral))
+            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Integral))
         }
         ExpressionBody::Literal(Literal::Float(_)) => {
-            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Rational))
+            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Rational))
         }
         ExpressionBody::Literal(Literal::String(_)) => {
-            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::String))
+            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::String))
         }
         ExpressionBody::Literal(Literal::Boolean(_)) => {
-            bs.fs.type_scope().resolved_key(&ResolvedType::scalar(Scalar::Boolean))
+            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Boolean))
         }
         ExpressionBody::Literal(Literal::Array(elems)) => {
             let elem_ty = bs.fs.vals.context.top();
@@ -203,7 +209,7 @@ where
 
             ret_tk
         }
-        ExpressionBody::Ident(ident_ref) => match bs.type_scope().vals_vis.get(ident_ref.ident.name.as_str()).unwrap() {
+        ExpressionBody::Ident(ident_ref) => match bs.as_scope().vals_vis.get(ident_ref.ident.name.as_str()).unwrap() {
             DimOrVar::Dim(_dim_key) => {
                 let ty = bs.fs.vals.context.scalar(Scalar::Integral);
                 bs.fs.vals.new_key(ty)

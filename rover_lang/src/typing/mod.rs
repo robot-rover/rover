@@ -5,6 +5,8 @@ mod types;
 mod functions;
 mod format;
 mod variable;
+mod tst;
+mod contract;
 
 pub use visit::check_program;
 pub use scope::ModScope;

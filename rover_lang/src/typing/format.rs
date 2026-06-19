@@ -72,9 +72,9 @@ impl fmt::Debug for Dim {
     }
 }
 
-pub struct Types<'a, 'ast>(pub &'a FuncType<'ast>);
+pub struct Types<'a>(pub &'a FuncType);
 
-impl<'a, 'ast> fmt::Debug for Types<'a, 'ast> {
+impl<'a> fmt::Debug for Types<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "(")?;
         for (i, (_name, arg)) in self.0.args.iter().enumerate() {

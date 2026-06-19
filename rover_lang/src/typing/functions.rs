@@ -1,22 +1,23 @@
 use ena::unify::InPlaceUnificationTable;
 use multimap::MultiMap;
+use serde::{Deserialize, Serialize};
 
 use crate::{TypeKey, typing::{scope::{TypeEnvironment, TypeScope}, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}}};
 
-#[derive(Clone, Debug)]
-pub struct FuncType<'a> {
-    pub args: Vec<(&'a str, ResolvedType)>,
-    pub generics: Vec<&'a str>,
-    pub named_dims: Vec<&'a str>,
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FuncType {
+    pub args: Vec<(String, ResolvedType)>,
+    pub generics: Vec<String>,
+    pub named_dims: Vec<String>,
     pub ret: ResolvedType,
 }
 
 // TODO: better way to name builtin args
 static NO_NAME: &str = "<no_name>";
 
-impl<'a> FuncType<'a> {
+impl FuncType {
     pub fn new_simple(args: Vec<Scalar>, ret: Scalar) -> Self {
-        let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME, ty)).collect();
+        let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME.into(), ty)).collect();
         let ret = ResolvedType::scalar(ret);
 
         FuncType {
@@ -74,13 +75,13 @@ impl Builtins {
             ("str", Scalar::String),
             ("bool", Scalar::Boolean),
         ] {
-            ty_env.type_scope().new_parsed_type(name, scalar);
+            ty_env.as_scope().new_parsed_type(name, scalar);
         }
 
         ty_env
     }
 
-    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType<'a>> {
+    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType> {
         let mut funcs = MultiMap::new();
         funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], Scalar::Unit));
 
@@ -109,22 +110,5 @@ impl Builtins {
         funcs
     }
 
-    fn get_binary<'a>(ty: ResolvedType) -> FuncType<'a> {
-        FuncType {
-            generics: vec![],
-            args: vec![(NO_NAME, ty.clone()), (NO_NAME, ty.clone())],
-            ret: ty,
-            named_dims: vec![],
-        }
-    }
-
-    fn get_unary<'a>(ty: ResolvedType) -> FuncType<'a> {
-        FuncType {
-            generics: vec![],
-            args: vec![(NO_NAME, ty.clone())],
-            ret: ty,
-            named_dims: vec![],
-        }
-    }
 }
 

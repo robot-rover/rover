@@ -1,4 +1,5 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
+use serde::{Deserialize, Serialize};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -29,7 +30,7 @@ macro_rules! impl_unify_key {
     };
 }
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Scalar {
     Top,
     Integral,
@@ -61,7 +62,7 @@ impl UnifyValue for Scalar {
 pub struct ScalarKey(u32);
 impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Dim {
     Top,
     Constant(usize),
@@ -91,7 +92,7 @@ pub struct Type {
     pub dims: Option<Vec<DimKey>>,
 }
 
-#[derive(Clone, PartialEq)]
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResolvedType {
     pub scalar: Scalar,
     pub dims: Vec<Dim>,

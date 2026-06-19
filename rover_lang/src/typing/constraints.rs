@@ -71,7 +71,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 elem_ty,
                 array_ty,
             } => {
-                let mut ts = fs.type_scope();
+                let mut ts = fs.as_scope();
                 println!("Solving ArrayOf constraint: {:?} = [{:?}]", ts.render_key(array_ty), ts.render_key(elem_ty));
                 // Get references to the types (type key pointees)
                 let is_locked = try_lock_dims(&mut fs.vals, elem_ty, array_ty, -1);
@@ -101,7 +101,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     );
 
                     }
-                    let mut ts = fs.type_scope();
+                    let mut ts = fs.as_scope();
                     println!("  solved: {:?} = [{:?}]", ts.render_key(array_ty), ts.render_key(elem_ty));
                 } else {
                     fs.constraints.push_back(constraint);
@@ -112,9 +112,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 ret_ty,
                 ref index,
             } => {
-                let mut ts = fs.type_scope();
+                let mut ts = fs.as_scope();
                 println!("Solving IndexFrom constraint: {:?} = {:?}{:?}", ts.render_key(ret_ty), ts.render_key(array_ty), index);
-                let delta = dbg!(dims_delta(&index));
+                let delta = dims_delta(&index);
                 let is_locked = try_lock_dims(&mut fs.vals, ret_ty, array_ty, delta);
 
                 if is_locked {
@@ -145,7 +145,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         fs.vals.context.scalar.find(array_sk)
                     );
 
-                    let mut ts = fs.type_scope();
+                    let mut ts = fs.as_scope();
                     println!("  solved: {:?} = {:?}{:?}", ts.render_key(ret_ty), ts.render_key(array_ty), index);
                 } else {
                     fs.constraints.push_back(constraint);
@@ -154,14 +154,15 @@ pub fn solve_constraints(fs: &mut FuncScope) {
             Constraint::Call(call_constraint) => {
                 let CallConstraint { func, args_ty, ret_ty } = call_constraint;
                 let ms = fs.ms;
-                let mut ty_scope = fs.type_scope();
+                let mut ty_scope = fs.as_scope();
                 let inst = ty_scope.render_func(&FuncInstance { args: args_ty.clone(), ret: *ret_ty });
                 println!("Solving call constraint for {}{:?}", func, inst);
                 let mut valid_funcs = Vec::new();
                 let mut valid_vectored_funcs = Vec::new();
 
-                for func_ty in ms.functions.get_iter(func) {
-                    let mut ty_scope = fs.type_scope();
+                for &func_key in ms.function_vis.get_iter(func) {
+                    let func_ty = &ms.functions[func_key];
+                    let mut ty_scope = fs.as_scope();
                     println!("  trying {func}{:?}", Types(func_ty));
                     if func_ty.args.len() != args_ty.len() {
                         continue;
@@ -180,12 +181,12 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     dim_deltas.sort();
 
                     match dim_deltas.into_iter().dedup().collect::<Vec<_>>().as_slice() {
-                        [] | [0] => fs.type_scope().scoped_borrow(|mut ts| {
+                        [] | [0] => fs.as_scope().scoped_borrow(|ts| {
                                 if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_ok() {
                                     valid_funcs.push(func_ty);
                                 }
                             }) ,
-                        &[delta] if delta > 0 => fs.type_scope().scoped_borrow(|mut ts| {
+                        &[delta] if delta > 0 => fs.as_scope().scoped_borrow(|ts| {
                             if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
                                 valid_vectored_funcs.push((func_ty, delta as usize));
                             }
@@ -200,7 +201,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[] => {},
                     &[only] => {
                         println!("  unifying with function: {func}{:?}", Types(only));
-                        unify_fn_call(fs.type_scope(), only, args_ty, *ret_ty).unwrap();
+                        unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
                         println!("  solved");
                         continue;
                     },
@@ -214,7 +215,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[] => {},
                     &[(only, delta)] => {
                         println!("  solved with vectored function: {func}{:?}{{{delta}}}", Types(only));
-                        unify_vectored_fn_call(fs.type_scope(), only, args_ty, *ret_ty, delta).unwrap();
+                        unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta).unwrap();
                         println!("  solved");
                         continue;
                     },

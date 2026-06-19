@@ -14,7 +14,7 @@ im = "15.1.0"
 hashbrown = "0.15.2"
 itertools = "0.14.0"
 multimap = "0.10.0"
-index_vec = "0.1.4"
+index_vec = { version = "0.1.4", features = ["serde"] }
 # strum_macros = "0.26.4"
 # hashbrown = "0.14.5"
 # pad-adapter = "0.1"
