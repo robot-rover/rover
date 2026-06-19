@@ -1,8 +1,8 @@
 use std::collections::VecDeque;
 
 use ena::unify::InPlaceUnificationTable;
-use hashbrown::HashMap;
 use itertools::Itertools;
+use multimap::MultiMap;
 
 use crate::{parser::ast::*, typing::types::{ResolvedType}};
 
@@ -14,7 +14,7 @@ use super::{
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {
     pub ty_env: TypeEnvironment<'ast>,
-    pub functions: HashMap<&'ast str, FuncType<'ast>>,
+    pub functions: MultiMap<&'ast str, FuncType<'ast>>,
 }
 
 // #[derive(Debug, Clone, Copy)]
@@ -73,7 +73,6 @@ impl DimOrTypeKey {
 
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
 pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrTypeKey>;
-pub type DimVis<'ast> = HashMap<&'ast str, Dim>;
 
 pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
@@ -107,9 +106,8 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         match dim {
             &SrcDim::Sized(size) => Dim::Constant(size.try_into().unwrap()),
             SrcDim::Generic(ident) => {
-                unimplemented!("Get index of generic");
-                // self.vals_vis.entry(ident.name.as_str()).or_insert_with(|| {
-                // }).as_dim().unwrap()
+                let key = self.vals_vis.get(ident.name.as_str()).expect(&ident.name);
+                key.as_dim().unwrap()
             },
             SrcDim::Elided => Dim::Top,
         }
@@ -117,7 +115,7 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
 
     pub fn parse_type_sig(&self, sig: &'ast TypeSig) -> ResolvedType {
         let TypeSig { scalar, dims } = sig;
-        let scalar = *self.types_vis.get(scalar.name.as_str()).unwrap();
+        let scalar = *self.types_vis.get(scalar.name.as_str()).expect(&scalar.name);
         let dims: Vec<Dim> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
 
         ResolvedType { scalar, dims }
@@ -127,10 +125,17 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         &self,
         func_def: &'ast FuncDef,
     ) -> FuncType<'ast> {
+        let mut ty_env = self.reborrow();
+        let mut ty_scope = ty_env.type_scope();
+
         let generics = func_def
             .generics
             .iter()
-            .map(|g| g.name.as_str()).collect();
+            .map(|g| g.name.as_str()).collect::<Vec<_>>();
+
+        for (idx, name) in generics.iter().enumerate() {
+            ty_scope.new_parsed_type(name, Scalar::TyVar(idx.try_into().unwrap()));
+        }
 
         let named_dims = func_def.args.iter().flat_map(|(_, ty)| ty.dims.iter()).filter_map(|dim| {
             if let SrcDim::Generic(ident) = dim {
@@ -138,15 +143,18 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
             } else {
                 None
             }
-        }).unique().collect();
+        }).unique().collect::<Vec<_>>();
+        for (idx, name) in named_dims.iter().enumerate() {
+            ty_scope.new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
+        }
 
         let args = func_def
             .args
             .iter()
-            .map(|(ident, ty)| (ident.name.as_str(), self.parse_type_sig(ty)))
+            .map(|(ident, ty)| (ident.name.as_str(), ty_scope.parse_type_sig(ty)))
             .collect();
 
-        let ret = func_def.ret_type.as_ref().map(|r| self.parse_type_sig(r));
+        let ret = func_def.ret_type.as_ref().map(|r| ty_scope.parse_type_sig(r)).unwrap_or(ResolvedType::scalar(Scalar::Unit));
 
         FuncType { args, generics, named_dims, ret }
     }
@@ -181,6 +189,24 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         let dv = ty.dims.iter().map(|&dim| self.vals.context.dim.new_key(dim)).collect();
         self.typed_key(Type { scalar: sk, dims: Some(dv) })
     }
+
+    pub fn reborrow(&self) -> TypeEnvironment<'ast> {
+        // TODO: don't clone vals, use snapshot / rollback
+        TypeEnvironment { types_vis:  self.types_vis.clone(), vals_vis: self.vals_vis.clone(), vals: self.vals.clone() }
+    }
+
+    pub fn resolve(&mut self, ty: Type) -> ResolvedType {
+        // TODO: dims with n-dims should be represented differently
+        let scalar = self.vals.context.scalar.probe_value(ty.scalar);
+        let dims = ty.dims.as_ref().map(|dims| dims.iter().map(|&dim| self.vals.context.dim.probe_value(dim)).collect()).unwrap_or_else(|| vec![]);
+
+        ResolvedType { scalar, dims }
+    }
+
+    pub fn resolve_key(&mut self, key: TypeKey) -> ResolvedType {
+        let ty = self.vals.probe_value(key);
+        self.resolve(ty)
+    }
 }
 
 #[derive(Debug)]
@@ -211,6 +237,25 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
         }
     }
 
+    pub fn init_block<'f>(&'f mut self) -> BlockScope<'ast, 'm, 'f> {
+        let vals_vis = self.vals_vis.clone();
+        BlockScope {
+            fs: self,
+            vals_vis,
+        }
+    }
+
+    pub fn reborrow<'nb>(&'nb mut self) -> FuncScope<'ast, 'nb> {
+        FuncScope {
+            ms: self.ms,
+            types_vis: self.types_vis.clone(),
+            vals_vis: self.vals_vis.clone(),
+            vals: self.vals.clone(),
+            // TODO: should this be a copy?
+            constraints: VecDeque::new(),
+        }
+    }
+
     pub fn add_constraint(&mut self, constraint: Constraint<'ast>) {
         self.constraints.push_back(constraint);
     }
@@ -234,14 +279,6 @@ pub struct BlockScope<'ast, 'm, 'f> {
 }
 
 impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
-    pub fn new(fs: &'f mut FuncScope<'ast, 'm>) -> Self {
-        let vals_vis = fs.vals_vis.clone();
-        BlockScope {
-            fs,
-            vals_vis,
-        }
-    }
-
     // pub fn resolve_val(&mut self, ident: &Ident) -> DimOrTypeKey {
     //     let ikey = self.vals_vis.get(ident.name.as_str()).unwrap();
     //     self.fs.ident_resolve.insert(ident, *ikey);

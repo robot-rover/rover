@@ -1,4 +1,4 @@
-use hashbrown::HashMap;
+use multimap::MultiMap;
 
 use crate::{parser::ast::*, typing::{check::TypeScope, constraints::solve_constraints, types::ResolvedType}};
 
@@ -11,7 +11,7 @@ use super::{
 pub fn check_program<'ast>(prog: &'ast Program) {
     let mut ty_env = Builtins::get_types();
 
-    let mut functions: HashMap<&'ast str, FuncType> = HashMap::new();
+    let mut functions: MultiMap<&'ast str, FuncType> = MultiMap::new();
     functions.extend(Builtins::get_funcs());
     functions.extend(
         prog.functions
@@ -55,13 +55,11 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         fs
     }
 
-    fn init_block<'f>(fc: &'f mut Self, func: &'ast FuncDef) -> Self::BlockContext<'f>
+    fn init_block<'f>(fc: &'f mut Self, _func: &'ast FuncDef) -> Self::BlockContext<'f>
     where
         'ast: 'f,
     {
-        let bs = BlockScope::new(fc);
-
-        bs
+        fc.init_block()
     }
 
     fn sub_block<'nb, 'f: 'nb>(

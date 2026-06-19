@@ -1,8 +1,7 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
-use itertools::Itertools;
 
-use crate::{parser::ast::*, typing::check::{TypeEnvironment, TypeScope, TypeScopeParts}};
+use crate::{typing::check::{TypeEnvironment, TypeScope}};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -41,6 +40,7 @@ pub enum Scalar {
     String,
     Boolean,
     TyVar(u8),
+    Unit,
 }
 
 impl UnifyValue for Scalar {
@@ -215,31 +215,63 @@ impl UnifyValue for Type {
 pub struct TypeKey(u32);
 impl_unify_key!(TypeKey, Type, "TypeKey");
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct FuncType<'a> {
     pub args: Vec<(&'a str, ResolvedType)>,
     pub generics: Vec<&'a str>,
     pub named_dims: Vec<&'a str>,
-    pub ret: Option<ResolvedType>,
+    pub ret: ResolvedType,
 }
 
 // TODO: better way to name builtin args
 static NO_NAME: &str = "<no_name>";
 
 impl<'a> FuncType<'a> {
-    pub fn new_simple(args: Vec<Scalar>, ret: Option<Scalar>) -> Self {
-        let _nargs = args.len();
-        let _has_ret = ret.is_some();
-
+    pub fn new_simple(args: Vec<Scalar>, ret: Scalar) -> Self {
         let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME, ty)).collect();
-        let ret = ret.map(ResolvedType::scalar);
+        let ret = ResolvedType::scalar(ret);
 
         FuncType {
             args,
             ret,
-            ..Default::default()
+            generics: Vec::new(),
+            named_dims: Vec::new(),
         }
     }
+
+    pub fn instantiate(&self, vals: &mut InPlaceUnificationTable<TypeKey>) -> FuncInstance {
+        let ty_vars: Vec<ScalarKey> = (0..self.generics.len()).map(|_| {
+            vals.context.scalar.new_key(Scalar::Top)
+        }).collect();
+        let dim_vars: Vec<DimKey> = (0..self.named_dims.len()).map(|_| {
+            vals.context.dim.new_key(Dim::Top)
+        }).collect();
+        let mut subst_type = |ty: &ResolvedType| {
+            let scalar = if let Scalar::TyVar(i) = ty.scalar {
+                ty_vars[i as usize]
+            } else {
+                vals.context.scalar.new_key(ty.scalar)
+            };
+            let dims = ty.dims.iter().map(|d| {
+                if let &Dim::Variable(i) = d {
+                    dim_vars[i as usize]
+                } else {
+                    vals.context.dim.new_key(*d)
+                }
+            }).collect();
+
+            let ty = Type { scalar, dims: Some(dims) };
+            vals.new_key(ty)
+        };
+        let args = self.args.iter().map(|(_, ty)| subst_type(ty)).collect();
+        let ret = subst_type(&self.ret);
+        FuncInstance { args, ret }
+    }
+}
+
+pub struct FuncInstance {
+    pub args: Vec<TypeKey>,
+    pub ret: TypeKey,
 }
 
 // impl <'ast> TypeEnvironment<'ast> for FuncType<'ast> {
@@ -293,7 +325,7 @@ impl Builtins {
 
     pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {
         let mut funcs = HashMap::new();
-        funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], None));
+        funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], Scalar::Unit));
 
         for symbol in ["+", "-", "*", "/"] {
             for ty in [Scalar::Integral, Scalar::Rational] {
@@ -308,7 +340,7 @@ impl Builtins {
         FuncType {
             generics: vec![],
             args: vec![(NO_NAME, ty.clone()), (NO_NAME, ty.clone())],
-            ret: Some(ty),
+            ret: ty,
             named_dims: vec![],
         }
     }

@@ -1,7 +1,7 @@
 
 use ena::unify::InPlaceUnificationTable;
 
-use crate::typing::{check::TypeScope};
+use crate::typing::{check::{TypeScope, TypeScopeParts}, types::FuncType};
 
 use super::{
     check::{FuncScope, IndexKind}, TypeKey
@@ -187,24 +187,51 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         fs.vals.context.scalar.find(array_sk)
                     );
 
+                } else {
+                    fs.constraints.push_back(constraint);
                 }
             }
             Constraint::Call {
                 func,
                 args_ty,
-                ret_ty: _,
+                ret_ty,
             } => {
                 // TODO: Eventually support auto-vectorize here
-                let func_ty = fs.ms.functions.get(func).unwrap();
-                if func_ty.args.len() != args_ty.len() {
-                    panic!("Wrong number of arguments for function call");
+                let func_tys = fs.ms.functions.get_vec(func).unwrap();
+                let mut valid_funcs = Vec::new();
+
+                for func_ty in func_tys {
+                    if func_ty.args.len() != args_ty.len() {
+                        continue;
+                    }
+
+                    if unify_fn_call(&mut fs.reborrow(), func_ty, args_ty, *ret_ty).is_ok() {
+                        valid_funcs.push(func_ty);
+                    }
                 }
 
-                for (&param_key, (_name, arg_type)) in args_ty.iter().zip(&func_ty.args) {
-                    let arg_key = fs.type_scope().resolved_key(arg_type);
-                    fs.vals.unify_var_var(param_key, arg_key).unwrap();
+                match valid_funcs.as_slice() {
+                    &[] => panic!("No matching function found for call to {}", func),
+                    &[only] => unify_fn_call(fs, only, args_ty, *ret_ty).unwrap(),
+                    _ => fs.constraints.push_back(constraint),
                 }
             }
         }
     }
+}
+
+fn unify_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey) -> Result<(), ()> {
+    if func_ty.args.len() != args_ty.len() {
+        return Err(());
+    }
+
+    let instance = func_ty.instantiate(&mut fs.vals);
+
+    for (arg_ty, instance_arg_ty) in args_ty.iter().zip(instance.args.iter()) {
+        fs.vals.unify_var_var(*arg_ty, *instance_arg_ty)?;
+    }
+
+    fs.vals.unify_var_var(ret_ty, instance.ret)?;
+
+    Ok(())
 }
