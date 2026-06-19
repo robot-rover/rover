@@ -5,7 +5,7 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::{constraints::CallConstraint, format::{RenderedFunc, RenderedType}, functions::{FuncInstance, FuncType}, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}}};
+use crate::{VariableRef, parser::ast::*, typing::{constraints::CallConstraint, format::{RenderedFunc, RenderedType}, functions::{FuncInstance, FuncType}, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}}};
 
 use super::{
     constraints::Constraint,
@@ -52,22 +52,14 @@ impl From<&Index> for IndexKind {
 }
 
 #[derive(Debug, Clone)]
-pub enum DimOrTypeKey {
+pub enum DimOrVar {
     Dim(Dim),
-    Type(TypeKey),
+    Var(VariableRef, TypeKey),
 }
-impl DimOrTypeKey {
+impl DimOrVar {
     pub fn as_dim(&self) -> Option<Dim> {
-        if let DimOrTypeKey::Dim(d) = self {
+        if let Self::Dim(d) = self {
             Some(*d)
-        } else {
-            None
-        }
-    }
-
-    pub fn as_type(&self) -> Option<TypeKey> {
-        if let DimOrTypeKey::Type(tk) = self {
-            Some(*tk)
         } else {
             None
         }
@@ -75,7 +67,7 @@ impl DimOrTypeKey {
 }
 
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
-pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrTypeKey>;
+pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrVar>;
 
 pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
@@ -162,16 +154,8 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
     }
 
 
-    pub fn new_value(&mut self, ident: &'ast Ident, typ: Option<&'ast TypeSig>) -> TypeKey {
-        let type_key = if let Some(type_sig) = typ {
-            let res_type = self.parse_type_sig(type_sig);
-            self.resolved_key(&res_type)
-        } else {
-            let ty = self.vals.context.top();
-            self.typed_key(ty)
-        };
-
-        self.vals_vis.insert(ident.name.as_str(), DimOrTypeKey::Type(type_key));
+    pub fn new_value(&mut self, ident: &'ast Ident, type_key: TypeKey, slot: VariableRef) -> TypeKey {
+        self.vals_vis.insert(ident.name.as_str(), DimOrVar::Var(slot, type_key));
 
         type_key
     }
@@ -181,7 +165,7 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
     }
 
     pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: Dim) {
-        self.vals_vis.insert(ident, DimOrTypeKey::Dim(dim));
+        self.vals_vis.insert(ident, DimOrVar::Dim(dim));
     }
 
     pub fn typed_key(&mut self, ty: Type) -> TypeKey {

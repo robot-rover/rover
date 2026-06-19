@@ -43,7 +43,7 @@ pub Ident: Ident = {
 
 Term: Expression = {
   Literal => Expression::new(ExpressionBody::Literal(<>)),
-  Ident => Expression::new(ExpressionBody::Ident(<>)),
+  Ident => Expression::new(ExpressionBody::Ident(IdentRef::new(<>))),
   "(" <Expression> ")",
 
   // TODO: Eventually this will have to support arb expressions
@@ -154,7 +154,7 @@ IsDefVal: bool = {
 
 VarDef: VarDef = {
   <is_val: IsDefVal> <name: Ident> <typ: (":" <Type>)?> "=" <value: Expr>
-    => VarDef { <> }
+    => VarDef { <>, var_key: None.into() }
 }
 
 Assign: Assign = {
@@ -171,7 +171,7 @@ AssignType: AssignType = {
 ForLoop: ForLoop = {
   "for" <var: Ident> "in" <range: Expr> ":" "\n"
     "{" <body: Block> "}"
-      => ForLoop { <> }
+      => ForLoop { <>, var_key: None.into() }
 }
 
 WhileLoop: WhileLoop = {

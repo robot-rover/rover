@@ -9,7 +9,7 @@ mod variable;
 pub use visit::check_program;
 pub use scope::ModScope;
 pub use types::TypeKey;
-pub use variable::VariableRef;
+pub use variable::{LocalVarKey, GlobalVarKey, VariableRef};
 
 #[cfg(test)]
 mod tests {

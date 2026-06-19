@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{VariableRef, typing::TypeKey};
+use crate::{LocalVarKey, VariableRef, typing::TypeKey};
 
 // Basics
 
@@ -41,16 +41,27 @@ impl Expression {
     }
 }
 
+#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct IdentRef {
-    ident: Ident,
-    resolved: Cell<Option<VariableRef>>,
+    pub ident: Ident,
+    #[serde(skip)]
+    pub var_key: Cell<Option<VariableRef>>,
+}
+
+impl IdentRef {
+    pub fn new(ident: Ident) -> Self {
+        IdentRef {
+            ident,
+            var_key: None.into(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub enum ExpressionBody {
     Literal(Literal),
     Indexed(Indexed),
-    Ident(Ident),
+    Ident(IdentRef),
     Call(Call),
     Range(Expr, Expr),
 }
@@ -127,6 +138,8 @@ pub struct VarDef {
     pub name: Ident,
     pub typ: Option<TypeSig>,
     pub value: Expr,
+    #[serde(skip)]
+    pub var_key: Cell<Option<LocalVarKey>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -150,6 +163,8 @@ pub struct ForLoop {
     pub var: Ident,
     pub range: Expr,
     pub body: Vec<Statement>,
+    #[serde(skip)]
+    pub var_key: Cell<Option<LocalVarKey>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

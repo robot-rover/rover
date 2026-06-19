@@ -1,10 +1,10 @@
 use index_vec::IndexVec;
 use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::{scope::TypeScope, constraints::{CallConstraint, solve_constraints}, functions::{Builtins, FuncType}, types::ResolvedType}};
+use crate::{VariableRef, parser::ast::*, typing::{constraints::{CallConstraint, solve_constraints}, functions::{Builtins, FuncType}, scope::TypeScope, types::ResolvedType}};
 
 use super::{
-    scope::{BlockScope, DimOrTypeKey, FuncScope, ModScope},
+    scope::{BlockScope, DimOrVar, FuncScope, ModScope},
     constraints::Constraint,
     types::{Dim, Scalar, Type, TypeKey},
 };
@@ -52,7 +52,10 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         }
 
         for (name, typ) in &func.args {
-            fs.type_scope().new_value(name, Some(typ));
+            let resolved_type = fs.type_scope().parse_type_sig(typ);
+            let type_key = fs.type_scope().resolved_key(&resolved_type);
+            let var_key = fs.locals.push(type_key);
+            fs.type_scope().new_value(name, type_key, VariableRef::Local(var_key));
         }
 
         let ret_key = fs.ret_key;
@@ -76,7 +79,10 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         if let Statement::ForLoop(for_loop) = parent_stmt {
             let mut inner_bc = bc.reborrow();
             // TODO: need to constrain the loop variable to the iterator's type
-            inner_bc.type_scope().new_value(&for_loop.var, None);
+            let ty = inner_bc.fs.vals.context.top();
+            let type_key = inner_bc.fs.vals.new_key(ty);
+            let slot = inner_bc.fs.locals.push(type_key);
+            inner_bc.type_scope().new_value(&for_loop.var, type_key, VariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
             inner_bc
         } else {
@@ -91,7 +97,17 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     {
         match stmt {
             Statement::VarDef(var_def) => {
-                let var_key = bc.type_scope().new_value(&var_def.name, var_def.typ.as_ref());
+                let mut ts = bc.type_scope();
+                let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
+                    let res_type = ts.parse_type_sig(type_sig);
+                    ts.resolved_key(&res_type)
+                } else {
+                    let ty = ts.vals.context.top();
+                    ts.typed_key(ty)
+                };
+                let slot = bc.fs.locals.push(type_key);
+
+                let var_key = bc.type_scope().new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
                 let def_key = type_check_expr(&var_def.value, bc);
                 bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
@@ -187,12 +203,12 @@ where
 
             ret_tk
         }
-        ExpressionBody::Ident(ident) => match bs.type_scope().vals_vis.get(ident.name.as_str()).unwrap() {
-            DimOrTypeKey::Dim(_dim_key) => {
+        ExpressionBody::Ident(ident_ref) => match bs.type_scope().vals_vis.get(ident_ref.ident.name.as_str()).unwrap() {
+            DimOrVar::Dim(_dim_key) => {
                 let ty = bs.fs.vals.context.scalar(Scalar::Integral);
                 bs.fs.vals.new_key(ty)
             },
-            &DimOrTypeKey::Type(type_key) => type_key,
+            &DimOrVar::Var(_variable_ref, type_key) => type_key,
         },
         ExpressionBody::Call(Call { func, args }) => {
             let args_ty = args
