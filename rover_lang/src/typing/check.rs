@@ -2,6 +2,7 @@ use std::collections::VecDeque;
 
 use ena::unify::InPlaceUnificationTable;
 use hashbrown::HashMap;
+use itertools::Itertools;
 
 use crate::{parser::ast::*, typing::types::{ResolvedType}};
 
@@ -10,7 +11,7 @@ use super::{
     types::{Dim, FuncType, Scalar, Type, TypeKey},
 };
 
-#[derive(Debug, Default)]DimKey,
+#[derive(Debug, Default)]
 pub struct ModScope<'ast> {
     pub ty_env: TypeEnvironment<'ast>,
     pub functions: HashMap<&'ast str, FuncType<'ast>>,
@@ -122,6 +123,35 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         ResolvedType { scalar, dims }
     }
 
+    pub fn parse_func_type(
+        &self,
+        func_def: &'ast FuncDef,
+    ) -> FuncType<'ast> {
+        let generics = func_def
+            .generics
+            .iter()
+            .map(|g| g.name.as_str()).collect();
+
+        let named_dims = func_def.args.iter().flat_map(|(_, ty)| ty.dims.iter()).filter_map(|dim| {
+            if let SrcDim::Generic(ident) = dim {
+                Some(ident.name.as_str())
+            } else {
+                None
+            }
+        }).unique().collect();
+
+        let args = func_def
+            .args
+            .iter()
+            .map(|(ident, ty)| (ident.name.as_str(), self.parse_type_sig(ty)))
+            .collect();
+
+        let ret = func_def.ret_type.as_ref().map(|r| self.parse_type_sig(r));
+
+        FuncType { args, generics, named_dims, ret }
+    }
+
+
     pub fn new_value(&mut self, ident: &'ast Ident, typ: Option<&'ast TypeSig>) {
         let type_key = if let Some(type_sig) = typ {
             let res_type = self.parse_type_sig(type_sig);
@@ -132,6 +162,14 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         };
 
         self.vals_vis.insert(ident.name.as_str(), DimOrTypeKey::Type(type_key));
+    }
+
+    pub fn new_parsed_type(&mut self, ident: &'ast str, scalar: Scalar) {
+        self.types_vis.insert(ident, scalar);
+    }
+
+    pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: Dim) {
+        self.vals_vis.insert(ident, DimOrTypeKey::Dim(dim));
     }
 
     pub fn typed_key(&mut self, ty: Type) -> TypeKey {

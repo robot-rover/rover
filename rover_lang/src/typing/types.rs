@@ -1,7 +1,8 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
+use itertools::Itertools;
 
-use crate::{parser::ast::*, typing::check::{TypeEnvironment, TypeScopeParts}};
+use crate::{parser::ast::*, typing::check::{TypeEnvironment, TypeScope, TypeScopeParts}};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -123,6 +124,8 @@ impl TypeContext {
             dims,
         }
     }
+
+    // TODO: Get rid of a lot of these?
     pub fn top(&mut self) -> Type {
         self.new_type(Scalar::Top, None)
     }
@@ -270,74 +273,43 @@ impl<'a> FuncType<'a> {
 //     }
 // }
 
-pub fn parse_func_type<'ast>(
-    func_def: &'ast FuncDef,
-    type_scope: &TypeScopeParts<'ast>,
-) -> FuncType<'ast> {
-    let generics = func_def
-        .generics
-        .iter()
-        .map(|g| g.name.as_str()).collect();
-
-    let named_dims = func_def.args.iter().flat_map(|(_, ty)| ty.dims.iter()).filter_map(|dim| {
-        if let SrcDim::Generic(ident) = dim {
-            Some(ident.name.as_str())
-        } else {
-            None
-        }
-    }).unique().collect();
-
-    let args = func_def
-        .args
-        .iter()
-        .map(|(ident, ty)| (ident.name.as_str(), type_scope.parse_type_sig(ty)))
-        .collect();
-
-    let ret = func_def.ret_type.as_ref().map(|r| type_scope.parse_type_sig(r));
-
-    FuncType { args, generics, named_dims, ret }
-}
-
 pub enum Builtins {}
 
 impl Builtins {
-    pub fn get_types() -> TypeEnvironment<'static> {
-        let ty_env = TypeEnvironment::default();
-        unimplemented!();
+    pub fn get_types<'ast>() -> TypeEnvironment<'ast> {
+        let mut ty_env = TypeEnvironment::default();
 
-        // for (name, scalar) in [
-        //     ("int", Scalar::Integral),
-        //     ("float", Scalar::Rational),
-        //     ("str", Scalar::String),
-        //     ("bool", Scalar::Boolean),
-        // ] {
-        //     ty_env
-        // }
+        for (name, scalar) in [
+            ("int", Scalar::Integral),
+            ("float", Scalar::Rational),
+            ("str", Scalar::String),
+            ("bool", Scalar::Boolean),
+        ] {
+            ty_env.type_scope().new_parsed_type(name, scalar);
+        }
 
         ty_env
     }
 
     pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {
-        [("print", FuncType::new_simple(vec![Scalar::Top], None))]
-            .into_iter()
-            .chain(
-                ["+", "-", "*", "/"]
-                    .into_iter()
-                    .map(|op| (op, Builtins::get_bin())),
-            )
-            .collect()
+        let mut funcs = HashMap::new();
+        funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], None));
+
+        for symbol in ["+", "-", "*", "/"] {
+            for ty in [Scalar::Integral, Scalar::Rational] {
+                funcs.insert(symbol, Self::get_bin(ResolvedType::scalar(ty)));
+            }
+        }
+
+        funcs
     }
 
-    fn get_bin<'a>() -> FuncType<'a> {
+    fn get_bin<'a>(ty: ResolvedType) -> FuncType<'a> {
         FuncType {
             generics: vec![],
-            args: vec![(NO_NAME, 0.into()), (NO_NAME, 0.into())],
-            ret: Some(0.into()),
-            types: vec![Type { scalar: 0.into(), dims: Some(vec![]) }],
-            scalars: vec![Scalar::Top],
-            dims: vec![],
+            args: vec![(NO_NAME, ty.clone()), (NO_NAME, ty.clone())],
+            ret: Some(ty),
             named_dims: vec![],
-
         }
     }
 }
