@@ -29,7 +29,7 @@ func sub_vec(a: int[N], b: int[N]) -> int[N]:
   ret c
 
 func sum<T>(a: T[N]) -> T:
-  var s: T = 0
+  var s: T = zero()
   for i in 0..N:
     s += a[i]
   ret s

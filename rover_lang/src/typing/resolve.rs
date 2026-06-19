@@ -88,9 +88,12 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     {
         match stmt {
             Statement::VarDef(var_def) => {
+                println!("var_def {:?} : {:?} = {:?}\n", var_def.name, var_def.typ, var_def.value);
                 let var_key = bc.type_scope().new_value(&var_def.name, var_def.typ.as_ref());
 
                 let def_key = type_check_expr(&var_def.value, bc);
+                let mut ts = bc.type_scope();
+                print!("Unifying {:?} with {:?} for var def of {:?}\n", ts.resolve_key(var_key), ts.resolve_key(def_key), var_def.name);
                 bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
             }
             Statement::Void(expression) => {
@@ -172,7 +175,9 @@ where
         }
         ExpressionBody::Indexed(Indexed { array, indicies }) => {
             let array_tk = type_check_expr(array, bs);
+            let array_sk = bs.fs.vals.probe_value_ref(array_tk).scalar;
             let ret_ty = bs.fs.vals.context.top();
+            bs.fs.vals.context.scalar.unify_var_var(array_sk, ret_ty.scalar).unwrap();
             let ret_tk = bs.fs.vals.new_key(ret_ty);
             bs.fs.add_constraint(Constraint::IndexFrom {
                 array_ty: array_tk,

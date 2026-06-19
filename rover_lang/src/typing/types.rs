@@ -1,5 +1,4 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
-use hashbrown::HashMap;
 use multimap::MultiMap;
 
 use crate::{typing::check::{TypeEnvironment, TypeScope}};
