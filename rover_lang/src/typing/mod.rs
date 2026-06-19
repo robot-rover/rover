@@ -1,15 +1,16 @@
-mod check;
+mod scope;
 mod constraints;
-mod resolve;
+mod visit;
 mod types;
+mod functions;
 
-pub use resolve::check_program;
-pub use check::ModScope;
+pub use visit::check_program;
+pub use scope::ModScope;
 pub use types::TypeKey;
 
 #[cfg(test)]
 mod tests {
-    use crate::{lexer, parser::grammar, test_foreach, typing::resolve::check_program};
+    use crate::{lexer, parser::grammar, test_foreach, typing::visit::check_program};
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = format!("typing-{}", file_name.replace("/", "-"));

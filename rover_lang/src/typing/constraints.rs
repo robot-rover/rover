@@ -4,10 +4,10 @@ use std::iter;
 use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
-use crate::{MultiMapExt, typing::{check::TypeScope, types::{Dim, FuncType, Scalar, Type}}};
+use crate::{MultiMapExt, typing::{scope::TypeScope, functions::FuncType, types::{Dim, Scalar, Type}}};
 
 use super::{
-    check::{FuncScope, IndexKind}, TypeKey
+    scope::{FuncScope, IndexKind}, TypeKey
 };
 
 #[derive(Clone, Debug)]
@@ -41,28 +41,6 @@ fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
         })
         .sum()
 }
-
-// fn check_dims(
-//     ty_dims: &mut Vec<DimKey>,
-//     expected_len: usize,
-// ) {
-//     assert!(
-//         ty_dims.len() <= expected_len,
-//         "Type has too many dims"
-//     );
-//     ty_dims.resize_with(expected_len, || {
-//         let key = all_dims.len();
-//         all_dims.push(Dim::Top);
-//         key.into()
-//     });
-// }
-//
-
-// #[derive(Default)]
-// struct DimLockResult {
-//     elem_add_and_lock: Option<u8>,
-//     array_add_and_lock: Option<u8>,
-// }
 
 fn try_lock_dims(types: &mut InPlaceUnificationTable<TypeKey>, elem: TypeKey, array: TypeKey, delta: i32) -> bool {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
