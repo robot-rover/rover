@@ -4,7 +4,7 @@ use std::iter;
 use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
-use crate::{MultiMapExt, typing::{format::Types, functions::{FuncInstance, FuncType}, scope::TypeScope, types::{Dim, Scalar, Type}}};
+use crate::{MultiMapExt, typing::{format::Types, functions::{FuncInstance, FuncType}, scope::{TypeScope, TypeScopeParts}, types::{Dim, Scalar, Type}}};
 
 use super::{
     scope::{FuncScope, IndexKind}, TypeKey
@@ -180,16 +180,16 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     dim_deltas.sort();
 
                     match dim_deltas.into_iter().dedup().collect::<Vec<_>>().as_slice() {
-                        [] | [0] => {
-                            if unify_fn_call(/*&mut fs.reborrow()*/ todo!(), func_ty, args_ty, *ret_ty).is_ok() {
-                                valid_funcs.push(func_ty);
-                            }
-                        },
-                        &[delta] if delta > 0 => {
-                            if unify_vectored_fn_call(/*&mut fs.reborrow()*/ todo!(), func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
+                        [] | [0] => fs.type_scope().scoped_borrow(|mut ts| {
+                                if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_ok() {
+                                    valid_funcs.push(func_ty);
+                                }
+                            }) ,
+                        &[delta] if delta > 0 => fs.type_scope().scoped_borrow(|mut ts| {
+                            if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
                                 valid_vectored_funcs.push((func_ty, delta as usize));
                             }
-                        }
+                        }),
                         _ => {},
                     }
 
@@ -200,7 +200,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[] => {},
                     &[only] => {
                         println!("  unifying with function: {func}{:?}", Types(only));
-                        unify_fn_call(fs, only, args_ty, *ret_ty).unwrap();
+                        unify_fn_call(fs.type_scope(), only, args_ty, *ret_ty).unwrap();
                         println!("  solved");
                         continue;
                     },
@@ -214,7 +214,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[] => {},
                     &[(only, delta)] => {
                         println!("  solved with vectored function: {func}{:?}{{{delta}}}", Types(only));
-                        unify_vectored_fn_call(fs, only, args_ty, *ret_ty, delta).unwrap();
+                        unify_vectored_fn_call(fs.type_scope(), only, args_ty, *ret_ty, delta).unwrap();
                         println!("  solved");
                         continue;
                     },
@@ -240,26 +240,26 @@ pub fn solve_constraints(fs: &mut FuncScope) {
     }
 }
 
-fn unify_vectored_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey, vectored_dims: usize) -> Result<(), ()> {
+fn unify_vectored_fn_call(mut ts: TypeScopeParts, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey, vectored_dims: usize) -> Result<(), ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }
 
-    let instance = func_ty.instantiate(&mut fs.vals);
+    let instance = func_ty.instantiate(&mut ts.vals);
 
     for (arg_tk, param_tk) in args_ty.iter()
         .zip(instance.args.iter())
         .chain(iter::once((&ret_ty, &instance.ret)))
     {
-        let [param_ty, arg_ty] = fs.vals.probe_many_ref([*param_tk, *arg_tk]);
+        let [param_ty, arg_ty] = ts.vals.probe_many_ref([*param_tk, *arg_tk]);
         let param_ty = param_ty.clone();
         let arg_ty = arg_ty.clone();
-        fs.vals.context.scalar.unify_var_var(param_ty.scalar, arg_ty.scalar)?;
+        ts.vals.context.scalar.unify_var_var(param_ty.scalar, arg_ty.scalar)?;
 
         match (param_ty.dims, arg_ty.dims) {
             (Some(param_dims), Some(arg_dims)) => {
                 for (param_dim, arg_dim) in param_dims.iter().zip(arg_dims.iter().skip(vectored_dims)) {
-                    fs.vals.context.dim.unify_var_var(*param_dim, *arg_dim)?;
+                    ts.vals.context.dim.unify_var_var(*param_dim, *arg_dim)?;
                 }
 
             }
@@ -268,15 +268,15 @@ fn unify_vectored_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[Typ
                     scalar: param_ty.scalar,
                     dims: Some(arg_dims[vectored_dims..].to_vec()),
                 };
-                fs.vals.unify_var_value(*param_tk, new_param_ty)?;
+                ts.vals.unify_var_value(*param_tk, new_param_ty)?;
             },
             (Some(param_dims), None) => {
-                let new_arg_dims = iter::repeat_with(|| fs.vals.context.dim.new_key(Dim::Top)).take(vectored_dims).chain(param_dims).collect();
+                let new_arg_dims = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top)).take(vectored_dims).chain(param_dims).collect();
                 let new_arg_ty = Type {
                     scalar: arg_ty.scalar,
                     dims: Some(new_arg_dims),
                 };
-                fs.vals.unify_var_value(*arg_tk, new_arg_ty)?;
+                ts.vals.unify_var_value(*arg_tk, new_arg_ty)?;
             },
             (None, None) => {},
         };
@@ -286,18 +286,18 @@ fn unify_vectored_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[Typ
     Ok(())
 }
 
-fn unify_fn_call(fs: &mut FuncScope, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey) -> Result<(), ()> {
+fn unify_fn_call(mut ts: TypeScopeParts, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey) -> Result<(), ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }
 
-    let instance = func_ty.instantiate(&mut fs.vals);
+    let instance = func_ty.instantiate(&mut ts.vals);
 
     for (param_ty, arg_ty) in args_ty.iter().zip(instance.args.iter()) {
-        fs.vals.unify_var_var(*param_ty, *arg_ty)?;
+        ts.vals.unify_var_var(*param_ty, *arg_ty)?;
     }
 
-    fs.vals.unify_var_var(ret_ty, instance.ret)?;
+    ts.vals.unify_var_var(ret_ty, instance.ret)?;
 
     Ok(())
 }
