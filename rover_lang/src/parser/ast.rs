@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
 
-use crate::typing::TypeKey;
+use crate::{VariableRef, typing::TypeKey};
 
 // Basics
 
@@ -39,6 +39,11 @@ impl Expression {
             typ: None.into(),
         }
     }
+}
+
+pub struct IdentRef {
+    ident: Ident,
+    resolved: Cell<Option<VariableRef>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

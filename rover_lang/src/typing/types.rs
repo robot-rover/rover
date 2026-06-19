@@ -127,10 +127,6 @@ impl TypeContext {
         self.new_type(Scalar::Top, None)
     }
 
-    pub fn scalar_top(&mut self) -> Type {
-        self.scalar(Scalar::Top)
-    }
-
     pub fn scalar(&mut self, scalar: Scalar) -> Type {
         self.new_type(scalar, Some(vec![]))
     }

@@ -1,3 +1,4 @@
+use index_vec::IndexVec;
 use multimap::MultiMap;
 
 use crate::{parser::ast::*, typing::{scope::TypeScope, constraints::{CallConstraint, solve_constraints}, functions::{Builtins, FuncType}, types::ResolvedType}};
@@ -19,7 +20,9 @@ pub fn check_program<'ast>(prog: &'ast Program) {
             .map(|f| (f.name.name.as_str(), ty_env.type_scope().parse_func_type(f))),
     );
 
-    let mut ms = ModScope { functions, ty_env };
+    let globals = IndexVec::new();
+
+    let mut ms = ModScope { functions, ty_env, globals };
 
     for func in &prog.functions {
         let mut fs = walk_func::<FuncScope>(func, &mut ms);
@@ -222,9 +225,6 @@ where
                 .unify_var_var(end_ty, range_comp_tk)
                 .unwrap();
             let range_ty = bs.fs.vals.context.range(Dim::Top);
-            println!("Visiting range expression: {start:?}..{end:?}");
-            let mut ts = bs.type_scope();
-            println!("types: {:?}..{:?}", ts.render_key(start_ty), ts.render_key(end_ty));
             bs.fs.vals.new_key(range_ty)
         }
     };

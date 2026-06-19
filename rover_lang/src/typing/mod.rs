@@ -4,10 +4,12 @@ mod visit;
 mod types;
 mod functions;
 mod format;
+mod variable;
 
 pub use visit::check_program;
 pub use scope::ModScope;
 pub use types::TypeKey;
+pub use variable::VariableRef;
 
 #[cfg(test)]
 mod tests {

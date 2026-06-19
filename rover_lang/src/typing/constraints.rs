@@ -181,12 +181,12 @@ pub fn solve_constraints(fs: &mut FuncScope) {
 
                     match dim_deltas.into_iter().dedup().collect::<Vec<_>>().as_slice() {
                         [] | [0] => {
-                            if unify_fn_call(&mut fs.reborrow(), func_ty, args_ty, *ret_ty).is_ok() {
+                            if unify_fn_call(/*&mut fs.reborrow()*/ todo!(), func_ty, args_ty, *ret_ty).is_ok() {
                                 valid_funcs.push(func_ty);
                             }
                         },
                         &[delta] if delta > 0 => {
-                            if unify_vectored_fn_call(&mut fs.reborrow(), func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
+                            if unify_vectored_fn_call(/*&mut fs.reborrow()*/ todo!(), func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
                                 valid_vectored_funcs.push((func_ty, delta as usize));
                             }
                         }
