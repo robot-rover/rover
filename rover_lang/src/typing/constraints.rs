@@ -1,11 +1,20 @@
 
+use std::iter;
+
 use ena::unify::InPlaceUnificationTable;
 
-use crate::typing::{check::{TypeScope, TypeScopeParts}, types::FuncType};
+use crate::typing::{check::{TypeScope, TypeScopeParts}, types::{FuncType, Scalar}};
 
 use super::{
     check::{FuncScope, IndexKind}, TypeKey
 };
+
+#[derive(Clone, Debug)]
+pub struct CallConstraint<'ast> {
+    pub func: &'ast str,
+    pub args_ty: Vec<TypeKey>,
+    pub ret_ty: TypeKey,
+}
 
 #[derive(Clone, Debug)]
 pub enum Constraint<'ast> {
@@ -18,43 +27,7 @@ pub enum Constraint<'ast> {
         ret_ty: TypeKey,
         index: Vec<IndexKind>,
     },
-    Call {
-        func: &'ast str,
-        args_ty: Vec<TypeKey>,
-        ret_ty: TypeKey,
-    },
-}
-
-impl<'ast> Constraint<'ast> {
-    pub fn get_type_keys(&self) -> Vec<&TypeKey> {
-        match self {
-            Constraint::ArrayOf {
-                elem_ty, array_ty, ..
-            } => vec![elem_ty, array_ty],
-            Constraint::IndexFrom {
-                array_ty, ret_ty, ..
-            } => vec![array_ty, ret_ty],
-            Constraint::Call {
-                args_ty, ret_ty, ..
-            } => args_ty.iter().chain(std::iter::once(ret_ty)).collect(),
-            // Constraint::UnifyDims { .. } => vec![],
-        }
-    }
-
-    pub fn get_type_keys_mut(&mut self) -> Vec<&mut TypeKey> {
-        match self {
-            Constraint::ArrayOf {
-                elem_ty, array_ty, ..
-            } => vec![elem_ty, array_ty],
-            Constraint::IndexFrom {
-                array_ty, ret_ty, ..
-            } => vec![array_ty, ret_ty],
-            Constraint::Call {
-                args_ty, ret_ty, ..
-            } => args_ty.iter_mut().chain(std::iter::once(ret_ty)).collect(),
-            // Constraint::UnifyDims { .. } => vec![],
-        }
-    }
+    Call(CallConstraint<'ast>),
 }
 
 fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
@@ -191,16 +164,20 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     fs.constraints.push_back(constraint);
                 }
             }
-            Constraint::Call {
-                func,
-                args_ty,
-                ret_ty,
-            } => {
+            Constraint::Call(call_constraint) => {
+                let CallConstraint { func, args_ty, ret_ty } = call_constraint;
+                let mut ty_scope = fs.type_scope();
+                let args: Vec<_> = args_ty.iter().map(|&arg| {
+                    ty_scope.resolve_key(arg)
+                }).collect();
+                let ret = ty_scope.resolve_key(*ret_ty);
+                println!("Solving call constraint for {}({:?}) -> {:?}", func, args, ret);
                 // TODO: Eventually support auto-vectorize here
                 let func_tys = fs.ms.functions.get_vec(func).unwrap();
                 let mut valid_funcs = Vec::new();
 
                 for func_ty in func_tys {
+                    println!("  trying {:?}", func_ty);
                     if func_ty.args.len() != args_ty.len() {
                         continue;
                     }
@@ -211,7 +188,19 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 }
 
                 match valid_funcs.as_slice() {
-                    &[] => panic!("No matching function found for call to {}", func),
+                    &[] => {
+                        let constraint_has_ty_var = args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
+                            let ty = fs.vals.probe_value(*ty_key);
+                            let sc = fs.vals.context.scalar.probe_value(ty.scalar);
+                            matches!(sc, Scalar::TyVar(_))
+                        });
+                        if constraint_has_ty_var {
+                            // TODO: don't clone here
+                            fs.contracts.push(call_constraint.clone());
+                        } else {
+                            panic!("No matching function found for call to {}", func);
+                        }
+                    },
                     &[only] => unify_fn_call(fs, only, args_ty, *ret_ty).unwrap(),
                     _ => fs.constraints.push_back(constraint),
                 }

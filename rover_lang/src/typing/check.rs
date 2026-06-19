@@ -4,7 +4,7 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::types::{ResolvedType}};
+use crate::{parser::ast::*, typing::{constraints::CallConstraint, types::ResolvedType}};
 
 use super::{
     constraints::Constraint,
@@ -160,7 +160,7 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
     }
 
 
-    pub fn new_value(&mut self, ident: &'ast Ident, typ: Option<&'ast TypeSig>) {
+    pub fn new_value(&mut self, ident: &'ast Ident, typ: Option<&'ast TypeSig>) -> TypeKey {
         let type_key = if let Some(type_sig) = typ {
             let res_type = self.parse_type_sig(type_sig);
             self.resolved_key(&res_type)
@@ -170,6 +170,8 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         };
 
         self.vals_vis.insert(ident.name.as_str(), DimOrTypeKey::Type(type_key));
+
+        type_key
     }
 
     pub fn new_parsed_type(&mut self, ident: &'ast str, scalar: Scalar) {
@@ -217,8 +219,10 @@ pub struct FuncScope<'ast, 'm> {
 
     pub vals_vis: ValVis<'ast>,
     pub vals: InPlaceUnificationTable<TypeKey>,
+    pub ret_key: TypeKey,
 
     pub constraints: VecDeque<Constraint<'ast>>,
+    pub contracts: Vec<CallConstraint<'ast>>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
@@ -226,14 +230,18 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
         let types_vis = ms.ty_env.types_vis.clone();
         let vals_vis = ms.ty_env.vals_vis.clone();
         // TODO: this should be a snapshot / rollback instead
-        let vals = ms.ty_env.vals.clone();
+        let mut vals = ms.ty_env.vals.clone();
+        let ret_ty = vals.context.top();
+        let ret_key = vals.new_key(ret_ty);
 
         FuncScope {
             ms,
+            ret_key,
             types_vis,
             vals_vis,
             vals,
             constraints: VecDeque::new(),
+            contracts: Vec::new(),
         }
     }
 
@@ -248,11 +256,13 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
     pub fn reborrow<'nb>(&'nb mut self) -> FuncScope<'ast, 'nb> {
         FuncScope {
             ms: self.ms,
+            ret_key: self.ret_key,
             types_vis: self.types_vis.clone(),
             vals_vis: self.vals_vis.clone(),
             vals: self.vals.clone(),
             // TODO: should this be a copy?
             constraints: VecDeque::new(),
+            contracts: Vec::new(),
         }
     }
 

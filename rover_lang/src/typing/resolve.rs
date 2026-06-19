@@ -1,6 +1,6 @@
 use multimap::MultiMap;
 
-use crate::{parser::ast::*, typing::{check::TypeScope, constraints::solve_constraints, types::ResolvedType}};
+use crate::{parser::ast::*, typing::{check::TypeScope, constraints::{CallConstraint, solve_constraints}, types::ResolvedType}};
 
 use super::{
     check::{BlockScope, DimOrTypeKey, FuncScope, ModScope},
@@ -52,6 +52,10 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             fs.type_scope().new_value(name, Some(typ));
         }
 
+        let ret_key = fs.ret_key;
+        let ret_type = fs.type_scope().resolved_key(&func_ty.ret);
+        fs.vals.unify_var_var(ret_key, ret_type).unwrap();
+
         fs
     }
 
@@ -70,6 +74,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             let mut inner_bc = bc.reborrow();
             // TODO: need to constrain the loop variable to the iterator's type
             inner_bc.type_scope().new_value(&for_loop.var, None);
+            type_check_expr(&for_loop.range, &mut inner_bc);
             inner_bc
         } else {
             bc.reborrow()
@@ -83,29 +88,37 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     {
         match stmt {
             Statement::VarDef(var_def) => {
-                bc.type_scope().new_value(&var_def.name, var_def.typ.as_ref());
+                let var_key = bc.type_scope().new_value(&var_def.name, var_def.typ.as_ref());
 
-                type_check_expr(&var_def.value, bc);
+                let def_key = type_check_expr(&var_def.value, bc);
+                bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
             }
             Statement::Void(expression) => {
                 type_check_expr(expression, bc);
             }
             Statement::Assign(assign) => {
                 // TODO: ensure this is an lvalue
-                type_check_expr(&assign.target, bc);
-                type_check_expr(&assign.value, bc);
+                let target = type_check_expr(&assign.target, bc);
+                let value = type_check_expr(&assign.value, bc);
+                bc.fs.vals.unify_var_var(target, value).unwrap();
             }
-            Statement::ForLoop(for_loop) => {
-                type_check_expr(&for_loop.range, bc);
+            Statement::ForLoop(_for_loop) => {
+                // Checked in sub_block
             }
             Statement::WhileLoop(while_loop) => {
-                type_check_expr(&while_loop.cond, bc);
+                let cond = type_check_expr(&while_loop.cond, bc);
+                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
             }
             Statement::IfStmt(if_stmt) => {
-                type_check_expr(&if_stmt.cond, bc);
+                let cond = type_check_expr(&if_stmt.cond, bc);
+                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
             }
             Statement::Ret(expression) => {
-                type_check_expr(expression, bc);
+                let expr_ty_key = type_check_expr(expression, bc);
+                let ret_key = bc.fs.ret_key;
+                bc.fs.vals.unify_var_var(ret_key, expr_ty_key).unwrap();
             }
             Statement::Empty => {}
         }
@@ -184,11 +197,11 @@ where
             let ret_ty = bs.fs.vals.context.top();
             let ret_tk = bs.fs.vals.new_key(ret_ty);
 
-            bs.fs.add_constraint(Constraint::Call {
+            bs.fs.add_constraint(Constraint::Call(CallConstraint {
                 func: func.name.as_str(),
                 args_ty,
                 ret_ty: ret_tk,
-            });
+            }));
 
             ret_tk
         }

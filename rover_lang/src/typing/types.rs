@@ -1,5 +1,6 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use hashbrown::HashMap;
+use multimap::MultiMap;
 
 use crate::{typing::check::{TypeEnvironment, TypeScope}};
 
@@ -323,23 +324,36 @@ impl Builtins {
         ty_env
     }
 
-    pub fn get_funcs<'a>() -> HashMap<&'a str, FuncType<'a>> {
-        let mut funcs = HashMap::new();
+    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType<'a>> {
+        let mut funcs = MultiMap::new();
         funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], Scalar::Unit));
 
-        for symbol in ["+", "-", "*", "/"] {
-            for ty in [Scalar::Integral, Scalar::Rational] {
-                funcs.insert(symbol, Self::get_bin(ResolvedType::scalar(ty)));
+        for ty in [Scalar::Integral, Scalar::Rational] {
+            for symbol in ["+", "-", "*", "/"] {
+                funcs.insert(symbol, Self::get_binary(ResolvedType::scalar(ty)));
+            }
+
+            for symbol in ["+", "-"] {
+                funcs.insert(symbol, Self::get_unary(ResolvedType::scalar(ty)));
             }
         }
 
         funcs
     }
 
-    fn get_bin<'a>(ty: ResolvedType) -> FuncType<'a> {
+    fn get_binary<'a>(ty: ResolvedType) -> FuncType<'a> {
         FuncType {
             generics: vec![],
             args: vec![(NO_NAME, ty.clone()), (NO_NAME, ty.clone())],
+            ret: ty,
+            named_dims: vec![],
+        }
+    }
+
+    fn get_unary<'a>(ty: ResolvedType) -> FuncType<'a> {
+        FuncType {
+            generics: vec![],
+            args: vec![(NO_NAME, ty.clone())],
             ret: ty,
             named_dims: vec![],
         }

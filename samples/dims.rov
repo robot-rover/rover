@@ -1,18 +1,19 @@
 # Python style comments
 
 # Basic function declaration
-func add(a: int, b: int):
+func add(a: int, b: int) -> int:
   ret a + b
 
 # Need to use proc for doing I/O
 proc main():
   print("Hello, world!")
 
-  print(bubble_sort([0, 1, 3, 2, 0]))
-  print(mult_generic(2, 3))
-  print(mult_generic([1, 2], [3, 4]))
+  # This won't work until dynamic dims functions are implemented
+  # print(bubble_sort([0, 1, 3, 2, 0]))
+  # print(mult_generic(2, 3))
+  # print(mult_generic([1, 2], [3, 4]))
+  # print(mat_mult([[1, 2], [3, 4]], [[1, 2], [3, 4]]))
   print(sum([5, 5]))
-  print(mat_mult([[1, 2], [3, 4]], [[1, 2], [3, 4]]))
   test()
   print(is_tim("Tim"))
   print(is_tim("Not Tim"))
