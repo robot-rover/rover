@@ -5,17 +5,17 @@ use serde::{Deserialize, Serialize};
 use crate::{TypeKey, typing::{scope::{TypeEnvironment, TypeScope}, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct FuncType {
-    pub args: Vec<(String, ResolvedType)>,
-    pub generics: Vec<String>,
-    pub named_dims: Vec<String>,
+pub struct FuncType<S: AsRef<str>> {
+    pub args: Vec<(S, ResolvedType)>,
+    pub generics: Vec<S>,
+    pub named_dims: Vec<S>,
     pub ret: ResolvedType,
 }
 
 // TODO: better way to name builtin args
 static NO_NAME: &str = "<no_name>";
 
-impl FuncType {
+impl <'a, S: AsRef<str> + From<&'a str>> FuncType<S> {
     pub fn new_simple(args: Vec<Scalar>, ret: Scalar) -> Self {
         let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME.into(), ty)).collect();
         let ret = ResolvedType::scalar(ret);
@@ -81,7 +81,7 @@ impl Builtins {
         ty_env
     }
 
-    pub fn get_funcs<'a>() -> MultiMap<&'a str, FuncType> {
+    pub fn get_funcs<'ast>() -> MultiMap<&'ast str, FuncType<&'ast str>> {
         let mut funcs = MultiMap::new();
         funcs.insert("print", FuncType::new_simple(vec![Scalar::Top], Scalar::Unit));
 

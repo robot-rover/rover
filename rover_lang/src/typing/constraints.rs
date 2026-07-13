@@ -241,7 +241,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
     }
 }
 
-fn unify_vectored_fn_call(mut ts: TypeScopeParts, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey, vectored_dims: usize) -> Result<(), ()> {
+fn unify_vectored_fn_call<'ast>(mut ts: TypeScopeParts, func_ty: &FuncType<&'ast str>, args_ty: &[TypeKey], ret_ty: TypeKey, vectored_dims: usize) -> Result<(), ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }
@@ -287,7 +287,7 @@ fn unify_vectored_fn_call(mut ts: TypeScopeParts, func_ty: &FuncType, args_ty: &
     Ok(())
 }
 
-fn unify_fn_call(mut ts: TypeScopeParts, func_ty: &FuncType, args_ty: &[TypeKey], ret_ty: TypeKey) -> Result<(), ()> {
+fn unify_fn_call<'ast>(mut ts: TypeScopeParts, func_ty: &FuncType<&'ast str>, args_ty: &[TypeKey], ret_ty: TypeKey) -> Result<(), ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }

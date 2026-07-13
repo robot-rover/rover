@@ -12,7 +12,7 @@ use super::{
 pub fn check_program<'ast>(prog: &'ast Program) {
     let mut ty_env = Builtins::get_types();
 
-    let mut function_map: MultiMap<&'ast str, FuncType> = MultiMap::new();
+    let mut function_map: MultiMap<&'ast str, FuncType<&'ast str>> = MultiMap::new();
     function_map.extend(Builtins::get_funcs());
     function_map.extend(
         prog.functions
@@ -47,7 +47,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
         println!("Typechecking {:?}", func.name);
         let mut fs = FuncScope::new(mc);
-        let func_ty = fs.as_scope().parse_func_type(func);
+        let func_ty = fs.as_scope().parse_func_type::<&'ast str>(func);
 
         for (idx, ident) in func_ty.generics.iter().enumerate() {
             fs.as_scope().new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));

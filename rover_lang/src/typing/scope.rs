@@ -21,7 +21,7 @@ index_vec::define_index_type! {
 pub struct ModScope<'ast> {
     pub ty_env: TypeEnvironment<'ast>,
     pub function_vis: MultiMap<&'ast str, ModuleFnKey>,
-    pub functions: IndexVec<ModuleFnKey, FuncType>,
+    pub functions: IndexVec<ModuleFnKey, FuncType<&'ast str>>,
     pub globals: IndexVec<GlobalVarKey, ResolvedType>,
 }
 
@@ -122,10 +122,11 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         ResolvedType { scalar, dims }
     }
 
-    pub fn parse_func_type(
+    pub fn parse_func_type<S: AsRef<str>>(
         &mut self,
         func_def: &'ast FuncDef,
-    ) -> FuncType {
+    ) -> FuncType<S>
+    where S: From<&'ast str> {
         self.scoped_borrow(|mut ty_scope| {
             let generics = func_def
                 .generics
@@ -135,7 +136,7 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
             for (idx, name) in generics.iter().enumerate() {
                 ty_scope.new_parsed_type(name, Scalar::TyVar(idx.try_into().unwrap()));
             }
-            let generics = generics.into_iter().map(String::from).collect();
+            let generics = generics.into_iter().map(S::from).collect();
 
             let named_dims = func_def.args.iter().flat_map(|(_, ty)| ty.dims.iter()).filter_map(|dim| {
                 if let SrcDim::Generic(ident) = dim {
@@ -147,12 +148,12 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
             for (idx, name) in named_dims.iter().enumerate() {
                 ty_scope.new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
             }
-            let named_dims = named_dims.into_iter().map(String::from).collect();
+            let named_dims = named_dims.into_iter().map(S::from).collect();
 
             let args = func_def
                 .args
                 .iter()
-                .map(|(ident, ty)| (ident.name.clone(), ty_scope.parse_type_sig(ty)))
+                .map(|(ident, ty)| (S::from(ident.name.as_str()), ty_scope.parse_type_sig(ty)))
                 .collect();
 
             let ret = func_def.ret_type.as_ref().map(|r| ty_scope.parse_type_sig(r)).unwrap_or(ResolvedType::scalar(Scalar::Unit));
