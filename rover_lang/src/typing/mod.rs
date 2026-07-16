@@ -20,7 +20,7 @@ use crate::{
     parser::ast,
     typing::{
         constraints::solve_constraints,
-        functions::{Builtins, FuncType},
+        functions::Builtins,
         scope::{FuncScope, TypeScope},
         typify::typify_function,
     },

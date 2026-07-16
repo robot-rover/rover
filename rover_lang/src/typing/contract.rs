@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{parser::ast::Ident, typing::functions::FuncType};
+use crate::typing::functions::FuncType;
 
 index_vec::define_index_type! {
     pub struct ContractKey = u32;

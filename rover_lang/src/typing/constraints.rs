@@ -6,7 +6,6 @@ use itertools::Itertools;
 use crate::{
     CallKey, MultiMapExt,
     typing::{
-        contract::Contract,
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},

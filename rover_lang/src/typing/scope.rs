@@ -11,7 +11,7 @@ use crate::{
     parser::ast::*,
     typing::{
         constraints::CallConstraint,
-        contract::{Contract, ContractKey},
+        contract::ContractKey,
         format::{RenderedFunc, RenderedType},
         functions::{CallKey, CallKind, FuncInstance, FuncType},
         types::ResolvedType,

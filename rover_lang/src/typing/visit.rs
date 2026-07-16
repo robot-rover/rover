@@ -1,12 +1,9 @@
-use index_vec::IndexVec;
-use multimap::MultiMap;
 
 use crate::{
     VariableRef,
     parser::ast::*,
     typing::{
-        constraints::{CallConstraint, solve_constraints},
-        functions::{Builtins, FuncType},
+        constraints::CallConstraint,
         scope::TypeScope,
         types::ResolvedType,
     },

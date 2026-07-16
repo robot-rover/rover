@@ -1,4 +1,3 @@
-use std::cell::Cell;
 
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
@@ -9,7 +8,6 @@ use crate::{
     typing::{
         contract::{Contract, ContractKey},
         functions::CallKind,
-        scope::ModuleFnKey,
         types::ResolvedType,
     },
 };
