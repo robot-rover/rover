@@ -3,7 +3,16 @@ use std::cell::Cell;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
-use crate::{LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{contract::{Contract, ContractKey}, functions::CallKind, scope::ModuleFnKey, types::ResolvedType}};
+use crate::{
+    LocalVarKey, VariableRef,
+    parser::ast::{AssignType, Ident},
+    typing::{
+        contract::{Contract, ContractKey},
+        functions::CallKind,
+        scope::ModuleFnKey,
+        types::ResolvedType,
+    },
+};
 
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]

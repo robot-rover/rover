@@ -1,22 +1,30 @@
-mod scope;
 mod constraints;
-mod visit;
-mod types;
-mod functions;
-mod format;
-mod variable;
-mod tst;
 mod contract;
+mod format;
+mod functions;
+mod scope;
+mod tst;
+mod types;
 mod typify;
+mod variable;
+mod visit;
 
 pub use functions::CallKey;
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
 pub use types::TypeKey;
-pub use variable::{LocalVarKey, GlobalVarKey, VariableRef};
+pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 
-use crate::{parser::ast, typing::{constraints::solve_constraints, functions::{Builtins, FuncType}, scope::{FuncScope, TypeScope}, typify::typify_function}};
+use crate::{
+    parser::ast,
+    typing::{
+        constraints::solve_constraints,
+        functions::{Builtins, FuncType},
+        scope::{FuncScope, TypeScope},
+        typify::typify_function,
+    },
+};
 
 pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
     let mut ty_env = Builtins::get_types();
@@ -28,26 +36,39 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         function_vis.insert_many(name, fds.into_iter().map(|fd| functions.push(fd)));
     }
 
-    let prog_funcs = prog.functions.iter().map(|f| {
-        let func_ty = ty_env.as_scope().parse_func_type(f);
-        let func_key = functions.push(func_ty);
-        function_vis.insert(f.name.name.as_str(), func_key);
-        (f, func_key)
-    }).collect::<Vec<_>>();
+    let prog_funcs = prog
+        .functions
+        .iter()
+        .map(|f| {
+            let func_ty = ty_env.as_scope().parse_func_type(f);
+            let func_key = functions.push(func_ty);
+            function_vis.insert(f.name.name.as_str(), func_key);
+            (f, func_key)
+        })
+        .collect::<Vec<_>>();
 
-    let ms = ModScope { functions, function_vis, ty_env, globals };
+    let ms = ModScope {
+        functions,
+        function_vis,
+        ty_env,
+        globals,
+    };
 
-    let typed_funcs = prog_funcs.into_iter().map(|(func, func_key)| {
-        let mut fs = ast::walk_func::<FuncScope>(func, &ms);
+    let typed_funcs = prog_funcs
+        .into_iter()
+        .map(|(func, func_key)| {
+            let mut fs = ast::walk_func::<FuncScope>(func, &ms);
 
-        solve_constraints(&mut fs);
+            solve_constraints(&mut fs);
 
-        typify_function(func, &ms.functions[func_key], &mut fs)
-    }).collect();
+            typify_function(func, &ms.functions[func_key], &mut fs)
+        })
+        .collect();
 
-    tst::Program { functions: typed_funcs }
+    tst::Program {
+        functions: typed_funcs,
+    }
 }
-
 
 #[cfg(test)]
 mod tests {

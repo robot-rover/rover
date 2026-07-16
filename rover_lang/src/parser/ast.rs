@@ -269,7 +269,9 @@ pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast, 'm>>(
             walk_block::<W>(body, new_bc);
         }
         Statement::IfStmt(IfStmt {
-            body, else_body, cond,
+            body,
+            else_body,
+            cond,
         }) => {
             walk_expr::<W>(cond, bc);
             let new_bc = W::sub_block(bc, stmt);
@@ -288,15 +290,13 @@ pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast, 'm>>(
     W::visit_expr(bc, expr);
 
     match &expr.body {
-        ExpressionBody::Literal(literal) => {
-            match literal {
-                Literal::Array(elements) => {
-                    for element in elements {
-                        walk_expr::<W>(element, bc);
-                    }
+        ExpressionBody::Literal(literal) => match literal {
+            Literal::Array(elements) => {
+                for element in elements {
+                    walk_expr::<W>(element, bc);
                 }
-                _ => {}
             }
+            _ => {}
         },
         ExpressionBody::Indexed(indexed) => {
             walk_expr::<W>(&indexed.array, bc);
@@ -314,13 +314,13 @@ pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast, 'm>>(
                     Index::Broadcast => {}
                 }
             }
-        },
-        ExpressionBody::Ident(_ident_ref) => {},
+        }
+        ExpressionBody::Ident(_ident_ref) => {}
         ExpressionBody::Call(call) => {
             for arg in &call.args {
                 walk_expr::<W>(arg, bc);
             }
-        },
+        }
         ExpressionBody::Range(start, end) => {
             walk_expr::<W>(start, bc);
             walk_expr::<W>(end, bc);

@@ -44,12 +44,7 @@ pub enum Scalar {
 impl UnifyValue for Scalar {
     type Error = ();
     type Context = ();
-    fn unify_values(
-            value1: &Self,
-            value2: &Self,
-            _context: &mut (),
-        ) -> Result<Self, Self::Error>
-    {
+    fn unify_values(value1: &Self, value2: &Self, _context: &mut ()) -> Result<Self, Self::Error> {
         match (value1, value2) {
             (Scalar::Top, s) | (s, Scalar::Top) => Ok(*s),
             (s1, s2) if s1 == s2 => Ok(*s1),
@@ -101,7 +96,10 @@ pub struct ResolvedType {
 
 impl ResolvedType {
     pub fn scalar(sc: Scalar) -> Self {
-        ResolvedType { scalar: sc, dims: Vec::new() }
+        ResolvedType {
+            scalar: sc,
+            dims: Vec::new(),
+        }
     }
 }
 
@@ -115,13 +113,8 @@ type TypeContextSnapshot = (Snapshot<InPlace<DimKey>>, Snapshot<InPlace<ScalarKe
 impl TypeContext {
     pub fn new_type(&mut self, scalar: Scalar, dims: Option<Vec<Dim>>) -> Type {
         let scalar = self.scalar.new_key(scalar);
-        let dims = dims.map(|v| v.into_iter().map(|d| {
-            self.dim.new_key(d)
-        }).collect());
-        Type {
-            scalar,
-            dims,
-        }
+        let dims = dims.map(|v| v.into_iter().map(|d| self.dim.new_key(d)).collect());
+        Type { scalar, dims }
     }
 
     // TODO: Get rid of a lot of these?
@@ -151,10 +144,7 @@ impl TypeContext {
         self.scalar.commit(snapshot.1);
     }
 
-    pub fn rollback_to(
-        &mut self,
-        snapshot: TypeContextSnapshot,
-    ) {
+    pub fn rollback_to(&mut self, snapshot: TypeContextSnapshot) {
         self.dim.rollback_to(snapshot.0);
         self.scalar.rollback_to(snapshot.1);
     }
@@ -186,7 +176,12 @@ impl UnifyValue for Type {
             if d1.len() != d2.len() {
                 Err(())
             } else {
-                d1.iter().copied().zip(d2.iter().copied()).map(|(l,r)| context.dim.unify_var_var(l, r).map(|()| l)).collect::<Result<Vec<_>, ()>>().map(|v| Some(v))
+                d1.iter()
+                    .copied()
+                    .zip(d2.iter().copied())
+                    .map(|(l, r)| context.dim.unify_var_var(l, r).map(|()| l))
+                    .collect::<Result<Vec<_>, ()>>()
+                    .map(|v| Some(v))
             }
         } else {
             Ok(d1.as_ref().or(d2.as_ref()).cloned())
@@ -194,19 +189,14 @@ impl UnifyValue for Type {
 
         if let (Ok(scalar), Ok(dims)) = (scalar, dims) {
             context.commit(snapshot);
-            Ok(Type {
-                scalar,
-                dims,
-            })
+            Ok(Type { scalar, dims })
         } else {
             context.rollback_to(snapshot);
             Err(())
         }
-
     }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct TypeKey(u32);
 impl_unify_key!(TypeKey, Type, "TypeKey");
-

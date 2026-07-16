@@ -1,6 +1,9 @@
 use std::fmt;
 
-use crate::typing::{functions::FuncType, types::{Dim, ResolvedType, Scalar}};
+use crate::typing::{
+    functions::FuncType,
+    types::{Dim, ResolvedType, Scalar},
+};
 
 #[derive(Clone, PartialEq)]
 pub struct RenderedType {
@@ -80,7 +83,7 @@ impl<'a, S: AsRef<str>> fmt::Debug for Types<'a, S> {
         write!(f, "(")?;
         for (i, (_name, arg)) in self.0.args.iter().enumerate() {
             if i > 0 {
-            write!(f, ", ")?;
+                write!(f, ", ")?;
             }
             write!(f, "{:?}", arg)?;
         }
@@ -115,4 +118,3 @@ impl fmt::Debug for RenderedFunc {
         Ok(())
     }
 }
-

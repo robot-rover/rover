@@ -1,10 +1,10 @@
 mod lexer;
+mod multi;
 mod parser;
 mod typing;
-mod multi;
 
-pub use multi::MultiMapExt;
 pub use lexer::Lexer;
+pub use multi::MultiMapExt;
 pub use parser::ast::{Walk, walk_func};
 pub use parser::grammar::ProgramParser;
 pub use typing::*;

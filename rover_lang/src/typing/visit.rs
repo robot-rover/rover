@@ -1,19 +1,27 @@
 use index_vec::IndexVec;
 use multimap::MultiMap;
 
-use crate::{VariableRef, parser::ast::*, typing::{constraints::{CallConstraint, solve_constraints}, functions::{Builtins, FuncType}, scope::TypeScope, types::ResolvedType}};
+use crate::{
+    VariableRef,
+    parser::ast::*,
+    typing::{
+        constraints::{CallConstraint, solve_constraints},
+        functions::{Builtins, FuncType},
+        scope::TypeScope,
+        types::ResolvedType,
+    },
+};
 
 use super::{
-    scope::{BlockScope, DimOrVar, FuncScope, ModScope},
     constraints::Constraint,
+    scope::{BlockScope, DimOrVar, FuncScope, ModScope},
     types::{Dim, Scalar, Type, TypeKey},
 };
 
 impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
     type Context = &'m ModScope<'ast>;
     type BlockContext<'f>
-        = BlockScope<
-    'ast, 'm, 'f>
+        = BlockScope<'ast, 'm, 'f>
     where
         'm: 'f;
 
@@ -23,21 +31,26 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
         let func_ty = fs.as_scope().parse_func_type::<&'ast str>(func);
 
         for (idx, ident) in func_ty.generics.iter().enumerate() {
-            fs.as_scope().new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
+            fs.as_scope()
+                .new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
         }
 
         for (idx, name) in func_ty.named_dims.iter().enumerate() {
-            fs.as_scope().new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
+            fs.as_scope()
+                .new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
         }
 
         for (name, typ) in &func.args {
             let resolved_type = fs.as_scope().parse_type_sig(typ);
             let type_key = fs.as_scope().resolved_key(&resolved_type);
             let var_key = fs.locals.push(type_key);
-            fs.as_scope().new_value(name, type_key, VariableRef::Local(var_key));
+            fs.as_scope()
+                .new_value(name, type_key, VariableRef::Local(var_key));
         }
-        assert!(fs.locals.len() == func.args.len(),
-            "Assuming elsewhere that the first local entries are args");
+        assert!(
+            fs.locals.len() == func.args.len(),
+            "Assuming elsewhere that the first local entries are args"
+        );
 
         let ret_key = fs.ret_key;
         let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
@@ -64,7 +77,9 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             let type_key = inner_bc.fs.vals.new_key(ty);
             let slot = inner_bc.fs.locals.push(type_key);
             assert!(for_loop.var_key.replace(Some(slot)).is_none());
-            inner_bc.as_scope().new_value(&for_loop.var, type_key, VariableRef::Local(slot));
+            inner_bc
+                .as_scope()
+                .new_value(&for_loop.var, type_key, VariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
             inner_bc
         } else {
@@ -90,7 +105,9 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
                 let slot = bc.fs.locals.push(type_key);
                 assert!(var_def.var_key.replace(Some(slot)).is_none());
 
-                let var_key = bc.as_scope().new_value(&var_def.name, type_key, VariableRef::Local(slot));
+                let var_key =
+                    bc.as_scope()
+                        .new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
                 let def_key = type_check_expr(&var_def.value, bc);
                 bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
@@ -139,31 +156,35 @@ where
     'm: 'f,
 {
     let key = match &expr.body {
-        ExpressionBody::Literal(Literal::Int(_)) => {
-            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Integral))
-        }
-        ExpressionBody::Literal(Literal::Float(_)) => {
-            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Rational))
-        }
-        ExpressionBody::Literal(Literal::String(_)) => {
-            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::String))
-        }
-        ExpressionBody::Literal(Literal::Boolean(_)) => {
-            bs.fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Boolean))
-        }
+        ExpressionBody::Literal(Literal::Int(_)) => bs
+            .fs
+            .as_scope()
+            .resolved_key(&ResolvedType::scalar(Scalar::Integral)),
+        ExpressionBody::Literal(Literal::Float(_)) => bs
+            .fs
+            .as_scope()
+            .resolved_key(&ResolvedType::scalar(Scalar::Rational)),
+        ExpressionBody::Literal(Literal::String(_)) => bs
+            .fs
+            .as_scope()
+            .resolved_key(&ResolvedType::scalar(Scalar::String)),
+        ExpressionBody::Literal(Literal::Boolean(_)) => bs
+            .fs
+            .as_scope()
+            .resolved_key(&ResolvedType::scalar(Scalar::Boolean)),
         ExpressionBody::Literal(Literal::Array(elems)) => {
             let elem_ty = bs.fs.vals.context.top();
             let elem_tk = bs.fs.vals.new_key(elem_ty);
             for elem in elems {
                 let this_elem_tk = type_check_expr(elem, bs);
-                bs.fs
-                    .vals
-                    .unify_var_var(elem_tk, this_elem_tk)
-                    .unwrap();
+                bs.fs.vals.unify_var_var(elem_tk, this_elem_tk).unwrap();
             }
             let elem_ty = bs.fs.vals.probe_value_ref(elem_tk);
             let elem_sk = elem_ty.scalar;
-            let array_ty = Type { scalar: elem_sk, dims: None };
+            let array_ty = Type {
+                scalar: elem_sk,
+                dims: None,
+            };
             let array_tk = bs.fs.vals.new_key(array_ty);
             bs.fs.add_constraint(Constraint::ArrayOf {
                 elem_ty: elem_tk,
@@ -177,7 +198,12 @@ where
             let array_tk = type_check_expr(array, bs);
             let array_sk = bs.fs.vals.probe_value_ref(array_tk).scalar;
             let ret_ty = bs.fs.vals.context.top();
-            bs.fs.vals.context.scalar.unify_var_var(array_sk, ret_ty.scalar).unwrap();
+            bs.fs
+                .vals
+                .context
+                .scalar
+                .unify_var_var(array_sk, ret_ty.scalar)
+                .unwrap();
             let ret_tk = bs.fs.vals.new_key(ret_ty);
             bs.fs.add_constraint(Constraint::IndexFrom {
                 array_ty: array_tk,
@@ -191,7 +217,7 @@ where
                 match index {
                     Index::Single(expr) => {
                         index_exprs.push(expr);
-                    },
+                    }
                     Index::Sliced(start, end) => {
                         index_exprs.extend(start);
                         index_exprs.extend(end);
@@ -208,16 +234,26 @@ where
 
             ret_tk
         }
-        ExpressionBody::Ident(ident_ref) => match bs.as_scope().vals_vis.get(ident_ref.ident.name.as_str()).unwrap() {
+        ExpressionBody::Ident(ident_ref) => match bs
+            .as_scope()
+            .vals_vis
+            .get(ident_ref.ident.name.as_str())
+            .unwrap()
+        {
             DimOrVar::Dim(dim) => {
-                assert!(ident_ref.var_key.replace(Some(VariableRef::Dim(dim.clone()))).is_none());
+                assert!(
+                    ident_ref
+                        .var_key
+                        .replace(Some(VariableRef::Dim(dim.clone())))
+                        .is_none()
+                );
                 let ty = bs.fs.vals.context.scalar(Scalar::Integral);
                 bs.fs.vals.new_key(ty)
-            },
+            }
             &DimOrVar::Var(variable_ref, type_key) => {
                 assert!(ident_ref.var_key.replace(Some(variable_ref)).is_none());
                 type_key
-            },
+            }
         },
         ExpressionBody::Call(Call { func, args, key }) => {
             let args_ty = args
@@ -243,15 +279,9 @@ where
             // TODO: this gets build repeatedly? Leak?
             let range_comp_ty = bs.fs.vals.context.scalar(Scalar::Integral);
             let range_comp_tk = bs.fs.vals.new_key(range_comp_ty);
-            bs.fs
-                .vals
-                .unify_var_var(start_ty, range_comp_tk)
-                .unwrap();
+            bs.fs.vals.unify_var_var(start_ty, range_comp_tk).unwrap();
             let end_ty = type_check_expr(end, bs);
-            bs.fs
-                .vals
-                .unify_var_var(end_ty, range_comp_tk)
-                .unwrap();
+            bs.fs.vals.unify_var_var(end_ty, range_comp_tk).unwrap();
             let range_ty = bs.fs.vals.context.range(Dim::Dynamic);
             bs.fs.vals.new_key(range_ty)
         }
