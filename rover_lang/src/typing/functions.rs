@@ -2,10 +2,19 @@ use ena::unify::InPlaceUnificationTable;
 use multimap::MultiMap;
 use serde::{Deserialize, Serialize};
 
-use crate::{TypeKey, typing::{scope::{TypeEnvironment, TypeScope}, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}}};
+use crate::{TypeKey, typing::{contract::ContractKey, scope::{ModuleFnKey, TypeEnvironment, TypeScope}, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}}};
+
+index_vec::define_index_type! {
+    pub struct CallKey = u32;
+}
+#[derive(Debug, Serialize, Deserialize, Clone, Copy)]
+pub enum CallKind {
+    Contract(ContractKey),
+    ModuleFn(ModuleFnKey),
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct FuncType<S: AsRef<str>> {
+pub struct FuncType<S> {
     pub args: Vec<(S, ResolvedType)>,
     pub generics: Vec<S>,
     pub named_dims: Vec<S>,
@@ -15,7 +24,7 @@ pub struct FuncType<S: AsRef<str>> {
 // TODO: better way to name builtin args
 static NO_NAME: &str = "<no_name>";
 
-impl <'a, S: AsRef<str> + From<&'a str>> FuncType<S> {
+impl <'a, S: From<&'a str>> FuncType<S> {
     pub fn new_simple(args: Vec<Scalar>, ret: Scalar) -> Self {
         let args = args.into_iter().map(ResolvedType::scalar).map(|ty| (NO_NAME.into(), ty)).collect();
         let ret = ResolvedType::scalar(ret);
@@ -27,6 +36,9 @@ impl <'a, S: AsRef<str> + From<&'a str>> FuncType<S> {
             named_dims: Vec::new(),
         }
     }
+}
+
+impl <'a, S> FuncType<S> {
 
     pub fn instantiate(&self, vals: &mut InPlaceUnificationTable<TypeKey>) -> FuncInstance {
         let ty_vars: Vec<ScalarKey> = (0..self.generics.len()).map(|_| {
@@ -55,6 +67,15 @@ impl <'a, S: AsRef<str> + From<&'a str>> FuncType<S> {
         let args = self.args.iter().map(|(_, ty)| subst_type(ty)).collect();
         let ret = subst_type(&self.ret);
         FuncInstance { args, ret }
+    }
+
+    pub fn convert_idents<N: From<S>>(self) -> FuncType<N> {
+        FuncType {
+            args: self.args.into_iter().map(|(name, ty)| (N::from(name), ty)).collect(),
+            generics: self.generics.into_iter().map(N::from).collect(),
+            named_dims: self.named_dims.into_iter().map(N::from).collect(),
+            ret: self.ret,
+        }
     }
 }
 

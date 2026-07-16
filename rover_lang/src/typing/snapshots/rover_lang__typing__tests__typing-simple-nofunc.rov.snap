@@ -1,5 +1,37 @@
 ---
 source: rover_lang/src/typing/mod.rs
-expression: typing test for simple/nofunc.rov
+expression: typed_tree
 ---
-~
+functions:
+  - is_pure: false
+    generics: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Literal:
+                Int: 1
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 0
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Ident:
+                      Local: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+    contracts: []

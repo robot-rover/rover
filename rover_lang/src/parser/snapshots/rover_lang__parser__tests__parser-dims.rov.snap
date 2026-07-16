@@ -29,10 +29,13 @@ functions:
               args:
                 - body:
                     Ident:
-                      name: a
+                      ident:
+                        name: a
                 - body:
                     Ident:
-                      name: b
+                      ident:
+                        name: b
+              key: ~
   - is_pure: false
     name:
       name: main
@@ -49,6 +52,7 @@ functions:
                 - body:
                     Literal:
                       String: "\"Hello, world!\""
+              key: ~
       - Void:
           body:
             Call:
@@ -69,12 +73,15 @@ functions:
                                 - body:
                                     Literal:
                                       Int: 5
+                      key: ~
+              key: ~
       - Void:
           body:
             Call:
               func:
                 name: test
               args: []
+              key: ~
       - Void:
           body:
             Call:
@@ -89,6 +96,8 @@ functions:
                         - body:
                             Literal:
                               String: "\"Tim\""
+                      key: ~
+              key: ~
       - Void:
           body:
             Call:
@@ -103,6 +112,8 @@ functions:
                         - body:
                             Literal:
                               String: "\"Not Tim\""
+                      key: ~
+              key: ~
       - VarDef:
           is_val: true
           name:
@@ -117,6 +128,7 @@ functions:
                   - body:
                       Literal:
                         Int: 1
+                key: ~
   - is_pure: true
     name:
       name: mult_generic
@@ -141,10 +153,13 @@ functions:
               args:
                 - body:
                     Ident:
-                      name: a
+                      ident:
+                        name: a
                 - body:
                     Ident:
-                      name: b
+                      ident:
+                        name: b
+              key: ~
   - is_pure: true
     name:
       name: sub_vec
@@ -187,14 +202,18 @@ functions:
                 args:
                   - body:
                       Ident:
-                        name: a
+                        ident:
+                          name: a
                   - body:
                       Ident:
-                        name: b
+                        ident:
+                          name: b
+                key: ~
       - Ret:
           body:
             Ident:
-              name: c
+              ident:
+                name: c
   - is_pure: true
     name:
       name: sum
@@ -226,6 +245,7 @@ functions:
                 func:
                   name: zero
                 args: []
+                key: ~
       - ForLoop:
           var:
             name: i
@@ -237,13 +257,15 @@ functions:
                       Int: 0
                 - body:
                     Ident:
-                      name: N
+                      ident:
+                        name: N
           body:
             - Assign:
                 target:
                   body:
                     Ident:
-                      name: s
+                      ident:
+                        name: s
                 typ: AddAssign
                 value:
                   body:
@@ -251,16 +273,19 @@ functions:
                       array:
                         body:
                           Ident:
-                            name: a
+                            ident:
+                              name: a
                       indicies:
                         - Single:
                             body:
                               Ident:
-                                name: i
+                                ident:
+                                  name: i
       - Ret:
           body:
             Ident:
-              name: s
+              ident:
+                name: s
   - is_pure: true
     name:
       name: mat_mult
@@ -322,7 +347,8 @@ functions:
                       Int: 0
                 - body:
                     Ident:
-                      name: I
+                      ident:
+                        name: I
           body:
             - ForLoop:
                 var:
@@ -335,7 +361,8 @@ functions:
                             Int: 0
                       - body:
                           Ident:
-                            name: J
+                            ident:
+                              name: J
                 body:
                   - VarDef:
                       is_val: true
@@ -358,12 +385,14 @@ functions:
                                             array:
                                               body:
                                                 Ident:
-                                                  name: a
+                                                  ident:
+                                                    name: a
                                             indicies:
                                               - Single:
                                                   body:
                                                     Ident:
-                                                      name: i
+                                                      ident:
+                                                        name: i
                                               - Sliced:
                                                   - ~
                                                   - ~
@@ -372,7 +401,8 @@ functions:
                                             array:
                                               body:
                                                 Ident:
-                                                  name: b
+                                                  ident:
+                                                    name: b
                                             indicies:
                                               - Sliced:
                                                   - ~
@@ -380,7 +410,10 @@ functions:
                                               - Single:
                                                   body:
                                                     Ident:
-                                                      name: j
+                                                      ident:
+                                                        name: j
+                                    key: ~
+                            key: ~
                   - Assign:
                       target:
                         body:
@@ -388,16 +421,19 @@ functions:
                             array:
                               body:
                                 Ident:
-                                  name: c
+                                  ident:
+                                    name: c
                             indicies:
                               - Single:
                                   body:
                                     Ident:
-                                      name: i
+                                      ident:
+                                        name: i
                               - Single:
                                   body:
                                     Ident:
-                                      name: j
+                                      ident:
+                                        name: j
                       typ: Assign
                       value:
                         body:
@@ -410,23 +446,29 @@ functions:
                                     array:
                                       body:
                                         Ident:
-                                          name: c
+                                          ident:
+                                            name: c
                                     indicies:
                                       - Single:
                                           body:
                                             Ident:
-                                              name: i
+                                              ident:
+                                                name: i
                                       - Single:
                                           body:
                                             Ident:
-                                              name: j
+                                              ident:
+                                                name: j
                               - body:
                                   Ident:
-                                    name: dot
+                                    ident:
+                                      name: dot
+                            key: ~
       - Ret:
           body:
             Ident:
-              name: c
+              ident:
+                name: c
   - is_pure: false
     name:
       name: test
@@ -460,7 +502,9 @@ functions:
               args:
                 - body:
                     Ident:
-                      name: vec
+                      ident:
+                        name: vec
+              key: ~
       - VarDef:
           is_val: true
           name:
@@ -487,7 +531,9 @@ functions:
               args:
                 - body:
                     Ident:
-                      name: arange
+                      ident:
+                        name: arange
+              key: ~
       - VarDef:
           is_val: true
           name:
@@ -524,15 +570,18 @@ functions:
                 args:
                   - body:
                       Ident:
-                        name: a
+                        ident:
+                          name: a
                   - body:
                       Indexed:
                         array:
                           body:
                             Ident:
-                              name: b
+                              ident:
+                                name: b
                         indicies:
                           - Broadcast
+                key: ~
   - is_pure: true
     name:
       name: bubble_sort
@@ -564,13 +613,15 @@ functions:
           cond:
             body:
               Ident:
-                name: swapped
+                ident:
+                  name: swapped
           body:
             - Assign:
                 target:
                   body:
                     Ident:
-                      name: swapped
+                      ident:
+                        name: swapped
                 typ: Assign
                 value:
                   body:
@@ -592,10 +643,12 @@ functions:
                             args:
                               - body:
                                   Ident:
-                                    name: N
+                                    ident:
+                                      name: N
                               - body:
                                   Literal:
                                     Int: 1
+                            key: ~
                 body:
                   - IfStmt:
                       cond:
@@ -609,18 +662,21 @@ functions:
                                     array:
                                       body:
                                         Ident:
-                                          name: a
+                                          ident:
+                                            name: a
                                     indicies:
                                       - Single:
                                           body:
                                             Ident:
-                                              name: i
+                                              ident:
+                                                name: i
                               - body:
                                   Indexed:
                                     array:
                                       body:
                                         Ident:
-                                          name: a
+                                          ident:
+                                            name: a
                                     indicies:
                                       - Single:
                                           body:
@@ -630,10 +686,13 @@ functions:
                                               args:
                                                 - body:
                                                     Ident:
-                                                      name: i
+                                                      ident:
+                                                        name: i
                                                 - body:
                                                     Literal:
                                                       Int: 1
+                                              key: ~
+                            key: ~
                       body:
                         - VarDef:
                             is_val: true
@@ -646,12 +705,14 @@ functions:
                                   array:
                                     body:
                                       Ident:
-                                        name: a
+                                        ident:
+                                          name: a
                                   indicies:
                                     - Single:
                                         body:
                                           Ident:
-                                            name: i
+                                            ident:
+                                              name: i
                         - Assign:
                             target:
                               body:
@@ -659,12 +720,14 @@ functions:
                                   array:
                                     body:
                                       Ident:
-                                        name: a
+                                        ident:
+                                          name: a
                                   indicies:
                                     - Single:
                                         body:
                                           Ident:
-                                            name: i
+                                            ident:
+                                              name: i
                             typ: Assign
                             value:
                               body:
@@ -672,7 +735,8 @@ functions:
                                   array:
                                     body:
                                       Ident:
-                                        name: a
+                                        ident:
+                                          name: a
                                   indicies:
                                     - Single:
                                         body:
@@ -682,10 +746,12 @@ functions:
                                             args:
                                               - body:
                                                   Ident:
-                                                    name: i
+                                                    ident:
+                                                      name: i
                                               - body:
                                                   Literal:
                                                     Int: 1
+                                            key: ~
                         - Assign:
                             target:
                               body:
@@ -693,7 +759,8 @@ functions:
                                   array:
                                     body:
                                       Ident:
-                                        name: a
+                                        ident:
+                                          name: a
                                   indicies:
                                     - Single:
                                         body:
@@ -703,20 +770,24 @@ functions:
                                             args:
                                               - body:
                                                   Ident:
-                                                    name: i
+                                                    ident:
+                                                      name: i
                                               - body:
                                                   Literal:
                                                     Int: 1
+                                            key: ~
                             typ: Assign
                             value:
                               body:
                                 Ident:
-                                  name: tmp
+                                  ident:
+                                    name: tmp
                         - Assign:
                             target:
                               body:
                                 Ident:
-                                  name: swapped
+                                  ident:
+                                    name: swapped
                             typ: Assign
                             value:
                               body:
@@ -727,7 +798,8 @@ functions:
       - Ret:
           body:
             Ident:
-              name: a
+              ident:
+                name: a
   - is_pure: true
     name:
       name: is_tim
@@ -756,10 +828,13 @@ functions:
                         args:
                           - body:
                               Ident:
-                                name: maybe_tim
+                                ident:
+                                  name: maybe_tim
                           - body:
                               Literal:
                                 String: "\"Tim\""
+                        key: ~
+                key: ~
           body:
             - Ret:
                 body:

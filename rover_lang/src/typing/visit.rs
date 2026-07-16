@@ -9,35 +9,8 @@ use super::{
     types::{Dim, Scalar, Type, TypeKey},
 };
 
-pub fn check_program<'ast>(prog: &'ast Program) {
-    let mut ty_env = Builtins::get_types();
-
-    let mut function_map: MultiMap<&'ast str, FuncType<&'ast str>> = MultiMap::new();
-    function_map.extend(Builtins::get_funcs());
-    function_map.extend(
-        prog.functions
-            .iter()
-            .map(|f| (f.name.name.as_str(), ty_env.as_scope().parse_func_type(f))),
-    );
-
-    let globals = IndexVec::new();
-    let mut functions = IndexVec::new();
-    let mut function_vis = MultiMap::new();
-    for (name, fds) in function_map {
-        function_vis.insert_many(name, fds.into_iter().map(|fd| functions.push(fd)));
-    }
-
-    let mut ms = ModScope { functions, function_vis, ty_env, globals };
-
-    for func in &prog.functions {
-        let mut fs = walk_func::<FuncScope>(func, &mut ms);
-
-        solve_constraints(&mut fs);
-    }
-}
-
 impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
-    type Context = &'m mut ModScope<'ast>;
+    type Context = &'m ModScope<'ast>;
     type BlockContext<'f>
         = BlockScope<
     'ast, 'm, 'f>
@@ -63,6 +36,8 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             let var_key = fs.locals.push(type_key);
             fs.as_scope().new_value(name, type_key, VariableRef::Local(var_key));
         }
+        assert!(fs.locals.len() == func.args.len(),
+            "Assuming elsewhere that the first local entries are args");
 
         let ret_key = fs.ret_key;
         let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
@@ -88,6 +63,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
             let ty = inner_bc.fs.vals.context.top();
             let type_key = inner_bc.fs.vals.new_key(ty);
             let slot = inner_bc.fs.locals.push(type_key);
+            assert!(for_loop.var_key.replace(Some(slot)).is_none());
             inner_bc.as_scope().new_value(&for_loop.var, type_key, VariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
             inner_bc
@@ -112,6 +88,7 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
                     ts.typed_key(ty)
                 };
                 let slot = bc.fs.locals.push(type_key);
+                assert!(var_def.var_key.replace(Some(slot)).is_none());
 
                 let var_key = bc.as_scope().new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
@@ -191,6 +168,7 @@ where
             bs.fs.add_constraint(Constraint::ArrayOf {
                 elem_ty: elem_tk,
                 array_ty: array_tk,
+                len: elems.len(),
             });
 
             array_tk
@@ -207,27 +185,55 @@ where
                 index: indicies.iter().map(From::from).collect(),
             });
 
+            let mut index_exprs = Vec::new();
+
+            for index in indicies {
+                match index {
+                    Index::Single(expr) => {
+                        index_exprs.push(expr);
+                    },
+                    Index::Sliced(start, end) => {
+                        index_exprs.extend(start);
+                        index_exprs.extend(end);
+                    }
+                    Index::Broadcast => {}
+                }
+            }
+
+            for expr in index_exprs {
+                let tk = type_check_expr(expr, bs);
+                let integral_ty = bs.fs.vals.context.scalar(Scalar::Integral);
+                bs.fs.vals.unify_var_value(tk, integral_ty).unwrap();
+            }
+
             ret_tk
         }
         ExpressionBody::Ident(ident_ref) => match bs.as_scope().vals_vis.get(ident_ref.ident.name.as_str()).unwrap() {
-            DimOrVar::Dim(_dim_key) => {
+            DimOrVar::Dim(dim) => {
+                assert!(ident_ref.var_key.replace(Some(VariableRef::Dim(dim.clone()))).is_none());
                 let ty = bs.fs.vals.context.scalar(Scalar::Integral);
                 bs.fs.vals.new_key(ty)
             },
-            &DimOrVar::Var(_variable_ref, type_key) => type_key,
+            &DimOrVar::Var(variable_ref, type_key) => {
+                assert!(ident_ref.var_key.replace(Some(variable_ref)).is_none());
+                type_key
+            },
         },
-        ExpressionBody::Call(Call { func, args }) => {
+        ExpressionBody::Call(Call { func, args, key }) => {
             let args_ty = args
                 .iter()
                 .map(|arg| type_check_expr(arg, bs))
                 .collect::<Vec<_>>();
             let ret_ty = bs.fs.vals.context.top();
             let ret_tk = bs.fs.vals.new_key(ret_ty);
+            let call_key = bs.fs.calls.push(None);
+            assert!(key.replace(Some(call_key)).is_none());
 
             bs.fs.add_constraint(Constraint::Call(CallConstraint {
                 func: func.name.as_str(),
                 args_ty,
                 ret_ty: ret_tk,
+                call_key,
             }));
 
             ret_tk
@@ -246,12 +252,12 @@ where
                 .vals
                 .unify_var_var(end_ty, range_comp_tk)
                 .unwrap();
-            let range_ty = bs.fs.vals.context.range(Dim::Top);
+            let range_ty = bs.fs.vals.context.range(Dim::Dynamic);
             bs.fs.vals.new_key(range_ty)
         }
     };
 
-    expr.typ.set(Some(key));
+    assert!(expr.typ.replace(Some(key)).is_none());
 
     key
 }

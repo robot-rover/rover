@@ -27,4 +27,6 @@ functions:
               args:
                 - body:
                     Ident:
-                      name: i
+                      ident:
+                        name: i
+              key: ~

@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{LocalVarKey, VariableRef, typing::TypeKey};
+use crate::{CallKey, LocalVarKey, VariableRef, typing::TypeKey};
 
 // Basics
 
@@ -94,6 +94,7 @@ pub enum Index {
 pub struct Call {
     pub func: Ident,
     pub args: Vec<Expression>,
+    pub key: Cell<Option<CallKey>>,
 }
 
 impl Call {
@@ -103,6 +104,7 @@ impl Call {
                 name: op.to_owned(),
             },
             args: vec![lhs, rhs],
+            key: None.into(),
         }
     }
 
@@ -112,6 +114,7 @@ impl Call {
                 name: op.to_owned(),
             },
             args: vec![val],
+            key: None.into(),
         }
     }
 }
@@ -149,7 +152,7 @@ pub struct Assign {
     pub value: Expr,
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy)]
 pub enum AssignType {
     Assign,
     AddAssign,
@@ -255,13 +258,20 @@ pub fn walk_stmt<'m, 'f, 'ast, W: Walk<'ast, 'm>>(
             walk_expr::<W>(target, bc);
             walk_expr::<W>(value, bc);
         }
-        Statement::ForLoop(ForLoop { body, .. }) | Statement::WhileLoop(WhileLoop { body, .. }) => {
+        Statement::ForLoop(ForLoop { body, range, .. }) => {
+            walk_expr::<W>(range, bc);
+            let new_bc = W::sub_block(bc, stmt);
+            walk_block::<W>(body, new_bc);
+        }
+        Statement::WhileLoop(WhileLoop { body, cond }) => {
+            walk_expr::<W>(cond, bc);
             let new_bc = W::sub_block(bc, stmt);
             walk_block::<W>(body, new_bc);
         }
         Statement::IfStmt(IfStmt {
-            body, else_body, ..
+            body, else_body, cond,
         }) => {
+            walk_expr::<W>(cond, bc);
             let new_bc = W::sub_block(bc, stmt);
             walk_block::<W>(body, new_bc);
             let new_bc = W::sub_block(bc, stmt);
@@ -276,4 +286,44 @@ pub fn walk_expr<'ast, 'm, 'f, W: Walk<'ast, 'm>>(
     bc: &mut W::BlockContext<'f>,
 ) {
     W::visit_expr(bc, expr);
+
+    match &expr.body {
+        ExpressionBody::Literal(literal) => {
+            match literal {
+                Literal::Array(elements) => {
+                    for element in elements {
+                        walk_expr::<W>(element, bc);
+                    }
+                }
+                _ => {}
+            }
+        },
+        ExpressionBody::Indexed(indexed) => {
+            walk_expr::<W>(&indexed.array, bc);
+            for index in &indexed.indicies {
+                match index {
+                    Index::Single(expr) => walk_expr::<W>(expr, bc),
+                    Index::Sliced(start, end) => {
+                        if let Some(start_expr) = start {
+                            walk_expr::<W>(start_expr, bc);
+                        }
+                        if let Some(end_expr) = end {
+                            walk_expr::<W>(end_expr, bc);
+                        }
+                    }
+                    Index::Broadcast => {}
+                }
+            }
+        },
+        ExpressionBody::Ident(_ident_ref) => {},
+        ExpressionBody::Call(call) => {
+            for arg in &call.args {
+                walk_expr::<W>(arg, bc);
+            }
+        },
+        ExpressionBody::Range(start, end) => {
+            walk_expr::<W>(start, bc);
+            walk_expr::<W>(end, bc);
+        }
+    }
 }

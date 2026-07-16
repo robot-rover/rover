@@ -47,7 +47,7 @@ Term: Expression = {
   "(" <Expression> ")",
 
   // TODO: Eventually this will have to support arb expressions
-  <func: Ident> "(" <args: Comma<Expression>> ")" => Expression::new(ExpressionBody::Call(Call { <> })),
+  <func: Ident> "(" <args: Comma<Expression>> ")" => Expression::new(ExpressionBody::Call(Call { <>, key: None.into() })),
 }
 
 Trm: Expr = { Term => Box::new(<>) }

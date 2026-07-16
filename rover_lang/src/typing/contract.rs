@@ -8,6 +8,6 @@ index_vec::define_index_type! {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Contract {
-    name: Ident,
-    ty: FuncType<String>,
+    pub name: String,
+    pub ty: FuncType<()>,
 }

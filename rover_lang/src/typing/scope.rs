@@ -6,7 +6,7 @@ use itertools::Itertools;
 use multimap::MultiMap;
 use serde::{Deserialize, Serialize};
 
-use crate::{VariableRef, parser::ast::*, typing::{constraints::CallConstraint, format::{RenderedFunc, RenderedType}, functions::{FuncInstance, FuncType}, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}}};
+use crate::{VariableRef, parser::ast::*, typing::{constraints::CallConstraint, contract::{Contract, ContractKey}, format::{RenderedFunc, RenderedType}, functions::{CallKey, CallKind, FuncInstance, FuncType}, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}}};
 
 use super::{
     constraints::Constraint,
@@ -203,6 +203,22 @@ impl <'a, 'ast> TypeScopeParts<'a, 'ast> {
         RenderedFunc { args, ret }
     }
 
+    pub fn resolve(&mut self, ty: Type) -> ResolvedType {
+        let scalar = self.vals.context.scalar.probe_value(ty.scalar);
+        assert_ne!(scalar, Scalar::Top);
+        let dims = ty.dims.as_ref().unwrap().iter().map(|&dim| {
+            let res_dim = self.vals.context.dim.probe_value(dim);
+            assert_ne!(res_dim, Dim::Top);
+            res_dim
+        }).collect();
+
+        ResolvedType { scalar, dims }
+    }
+    pub fn resolve_key(&mut self, key: TypeKey) -> ResolvedType {
+        let ty = self.vals.probe_value(key);
+        self.resolve(ty)
+    }
+
     pub fn scoped_borrow<F, T>(&mut self, f: F) -> T
     where F: FnOnce(TypeScopeParts<'_, 'ast>) -> T {
         let context_snapshot = self.vals.context.snapshot();
@@ -234,11 +250,12 @@ pub struct FuncScope<'ast, 'm> {
     pub ret_key: TypeKey,
 
     pub constraints: VecDeque<Constraint<'ast>>,
-    pub contracts: Vec<CallConstraint<'ast>>,
+    pub calls: IndexVec<CallKey, Option<CallKind>>,
+    pub contracts: IndexVec<ContractKey, CallConstraint<'ast>>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
-    pub fn new(ms: &'m mut ModScope<'ast>) -> Self {
+    pub fn new(ms: &'m ModScope<'ast>) -> Self {
         let types_vis = ms.ty_env.types_vis.clone();
         let vals_vis = ms.ty_env.vals_vis.clone();
         // TODO: this should be a snapshot / rollback instead
@@ -254,7 +271,8 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             vals,
             locals: IndexVec::new(),
             constraints: VecDeque::new(),
-            contracts: Vec::new(),
+            contracts: IndexVec::new(),
+            calls: IndexVec::new(),
         }
     }
 

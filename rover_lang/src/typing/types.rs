@@ -67,6 +67,7 @@ pub enum Dim {
     Top,
     Constant(usize),
     Variable(u8),
+    Dynamic,
 }
 
 impl UnifyValue for Dim {

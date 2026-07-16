@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::typing::types::Dim;
+
 index_vec::define_index_type! {
     pub struct LocalVarKey = u32;
 }
@@ -11,4 +13,5 @@ index_vec::define_index_type! {
 pub enum VariableRef {
     Local(LocalVarKey),
     Global(GlobalVarKey),
+    Dim(Dim),
 }

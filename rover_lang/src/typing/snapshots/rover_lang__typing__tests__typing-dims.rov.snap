@@ -1,5 +1,1116 @@
 ---
 source: rover_lang/src/typing/mod.rs
-expression: typing test for dims.rov
+expression: typed_tree
 ---
-~
+functions:
+  - is_pure: true
+    generics: []
+    args:
+      - - name: a
+        - scalar: Integral
+          dims: []
+      - - name: b
+        - scalar: Integral
+          dims: []
+    ret_type:
+      scalar: Integral
+      dims: []
+    body:
+      - Ret:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Ident:
+                      Local: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar: Integral
+                    dims: []
+          typ:
+            scalar: Integral
+            dims: []
+    contracts: []
+  - is_pure: false
+    generics: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Literal:
+                      String: "\"Hello, world!\""
+                  typ:
+                    scalar: String
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Int: 5
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                                - body:
+                                    Literal:
+                                      Int: 5
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                          typ:
+                            scalar: Integral
+                            dims:
+                              - Constant: 2
+                  typ:
+                    scalar: Integral
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args: []
+          typ:
+            scalar: Unit
+            dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Literal:
+                              String: "\"Tim\""
+                          typ:
+                            scalar: String
+                            dims: []
+                  typ:
+                    scalar: Boolean
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Literal:
+                              String: "\"Not Tim\""
+                          typ:
+                            scalar: String
+                            dims: []
+                  typ:
+                    scalar: Boolean
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Literal:
+                        Int: 1
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 0
+    contracts: []
+  - is_pure: true
+    generics:
+      - name: T
+    args:
+      - - name: a
+        - scalar:
+            TyVar: 0
+          dims: []
+      - - name: b
+        - scalar:
+            TyVar: 0
+          dims: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - Ret:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Ident:
+                      Local: 0
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                - body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+    contracts:
+      - name: "*"
+        ty:
+          args:
+            - - ~
+              - scalar:
+                  TyVar: 0
+                dims: []
+            - - ~
+              - scalar:
+                  TyVar: 0
+                dims: []
+          generics: []
+          named_dims: []
+          ret:
+            scalar: Unit
+            dims: []
+  - is_pure: true
+    generics: []
+    args:
+      - - name: a
+        - scalar: Integral
+          dims:
+            - Variable: 0
+      - - name: b
+        - scalar: Integral
+          dims:
+            - Variable: 0
+    ret_type:
+      scalar: Integral
+      dims:
+        - Variable: 0
+    body:
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar: Integral
+                      dims:
+                        - Variable: 0
+                  - body:
+                      Ident:
+                        Local: 1
+                    typ:
+                      scalar: Integral
+                      dims:
+                        - Variable: 0
+            typ:
+              scalar: Integral
+              dims:
+                - Variable: 0
+          slot: 2
+      - Ret:
+          body:
+            Ident:
+              Local: 2
+          typ:
+            scalar: Integral
+            dims:
+              - Variable: 0
+    contracts: []
+  - is_pure: true
+    generics:
+      - name: T
+    args:
+      - - name: a
+        - scalar:
+            TyVar: 0
+          dims:
+            - Variable: 0
+    ret_type:
+      scalar:
+        TyVar: 0
+      dims: []
+    body:
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Call:
+                func: "#"
+                args: []
+            typ:
+              scalar:
+                TyVar: 0
+              dims: []
+          slot: 1
+      - ForLoop:
+          var: 2
+          range:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Ident:
+                      Dim:
+                        Variable: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+            typ:
+              scalar: Integral
+              dims:
+                - Dynamic
+          body:
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                typ: AddAssign
+                value:
+                  body:
+                    Indexed:
+                      array:
+                        body:
+                          Ident:
+                            Local: 0
+                        typ:
+                          scalar:
+                            TyVar: 0
+                          dims:
+                            - Variable: 0
+                      indicies:
+                        - Single:
+                            body:
+                              Ident:
+                                Local: 2
+                            typ:
+                              scalar: Integral
+                              dims: []
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+      - Ret:
+          body:
+            Ident:
+              Local: 1
+          typ:
+            scalar:
+              TyVar: 0
+            dims: []
+    contracts:
+      - name: zero
+        ty:
+          args: []
+          generics: []
+          named_dims: []
+          ret:
+            scalar:
+              TyVar: 0
+            dims: []
+  - is_pure: true
+    generics: []
+    args:
+      - - name: a
+        - scalar: Rational
+          dims:
+            - Variable: 0
+            - Variable: 1
+      - - name: b
+        - scalar: Rational
+          dims:
+            - Variable: 1
+            - Variable: 2
+    ret_type:
+      scalar: Rational
+      dims:
+        - Variable: 0
+        - Variable: 2
+    body:
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Indexed:
+                array:
+                  body:
+                    Literal:
+                      Float: 0
+                  typ:
+                    scalar: Rational
+                    dims: []
+                indicies:
+                  - Broadcast
+                  - Broadcast
+            typ:
+              scalar: Rational
+              dims:
+                - Variable: 0
+                - Variable: 2
+          slot: 2
+      - ForLoop:
+          var: 3
+          range:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Ident:
+                      Dim:
+                        Variable: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+            typ:
+              scalar: Integral
+              dims:
+                - Dynamic
+          body:
+            - ForLoop:
+                var: 4
+                range:
+                  body:
+                    Range:
+                      - body:
+                          Literal:
+                            Int: 0
+                        typ:
+                          scalar: Integral
+                          dims: []
+                      - body:
+                          Ident:
+                            Dim:
+                              Variable: 1
+                        typ:
+                          scalar: Integral
+                          dims: []
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Dynamic
+                body:
+                  - VarDef:
+                      is_val: true
+                      value:
+                        body:
+                          Call:
+                            func: "#"
+                            args:
+                              - body:
+                                  Call:
+                                    func: "#"
+                                    args:
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  Local: 0
+                                              typ:
+                                                scalar: Rational
+                                                dims:
+                                                  - Variable: 0
+                                                  - Variable: 1
+                                            indicies:
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      Local: 3
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                        typ:
+                                          scalar: Rational
+                                          dims:
+                                            - Variable: 1
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  Local: 1
+                                              typ:
+                                                scalar: Rational
+                                                dims:
+                                                  - Variable: 1
+                                                  - Variable: 2
+                                            indicies:
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      Local: 4
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                        typ:
+                                          scalar: Rational
+                                          dims:
+                                            - Variable: 1
+                                typ:
+                                  scalar: Rational
+                                  dims:
+                                    - Variable: 1
+                        typ:
+                          scalar: Rational
+                          dims: []
+                      slot: 5
+                  - Assign:
+                      target:
+                        body:
+                          Indexed:
+                            array:
+                              body:
+                                Ident:
+                                  Local: 2
+                              typ:
+                                scalar: Rational
+                                dims:
+                                  - Variable: 0
+                                  - Variable: 2
+                            indicies:
+                              - Single:
+                                  body:
+                                    Ident:
+                                      Local: 3
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                              - Single:
+                                  body:
+                                    Ident:
+                                      Local: 4
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                        typ:
+                          scalar: Rational
+                          dims: []
+                      typ: Assign
+                      value:
+                        body:
+                          Call:
+                            func: "#"
+                            args:
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          Local: 2
+                                      typ:
+                                        scalar: Rational
+                                        dims:
+                                          - Variable: 0
+                                          - Variable: 2
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              Local: 3
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              Local: 4
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                typ:
+                                  scalar: Rational
+                                  dims: []
+                              - body:
+                                  Ident:
+                                    Local: 5
+                                typ:
+                                  scalar: Rational
+                                  dims: []
+                        typ:
+                          scalar: Rational
+                          dims: []
+      - Ret:
+          body:
+            Ident:
+              Local: 2
+          typ:
+            scalar: Rational
+            dims:
+              - Variable: 0
+              - Variable: 2
+    contracts: []
+  - is_pure: false
+    generics: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Indexed:
+                array:
+                  body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                indicies:
+                  - Broadcast
+            typ:
+              scalar: Integral
+              dims:
+                - Constant: 10
+          slot: 0
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Ident:
+                      Local: 0
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 10
+          typ:
+            scalar: Unit
+            dims:
+              - Constant: 10
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Literal:
+                      Int: 20
+                  typ:
+                    scalar: Integral
+                    dims: []
+            typ:
+              scalar: Integral
+              dims:
+                - Dynamic
+          slot: 1
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Dynamic
+          typ:
+            scalar: Unit
+            dims:
+              - Dynamic
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Literal:
+                      Int: 20
+                  typ:
+                    scalar: Integral
+                    dims: []
+            typ:
+              scalar: Integral
+              dims:
+                - Dynamic
+          slot: 2
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Literal:
+                Int: 1
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 3
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 2
+                    typ:
+                      scalar: Integral
+                      dims:
+                        - Dynamic
+                  - body:
+                      Indexed:
+                        array:
+                          body:
+                            Ident:
+                              Local: 3
+                          typ:
+                            scalar: Integral
+                            dims: []
+                        indicies:
+                          - Broadcast
+                    typ:
+                      scalar: Integral
+                      dims:
+                        - Dynamic
+            typ:
+              scalar: Integral
+              dims:
+                - Dynamic
+          slot: 4
+    contracts: []
+  - is_pure: true
+    generics: []
+    args:
+      - - name: a
+        - scalar: Integral
+          dims:
+            - Variable: 0
+    ret_type:
+      scalar: Integral
+      dims:
+        - Variable: 0
+    body:
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Literal:
+                Boolean: true
+            typ:
+              scalar: Boolean
+              dims: []
+          slot: 1
+      - WhileLoop:
+          cond:
+            body:
+              Ident:
+                Local: 1
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar: Boolean
+                    dims: []
+                typ: Assign
+                value:
+                  body:
+                    Literal:
+                      Boolean: false
+                  typ:
+                    scalar: Boolean
+                    dims: []
+            - ForLoop:
+                var: 2
+                range:
+                  body:
+                    Range:
+                      - body:
+                          Literal:
+                            Int: 0
+                        typ:
+                          scalar: Integral
+                          dims: []
+                      - body:
+                          Call:
+                            func: "#"
+                            args:
+                              - body:
+                                  Ident:
+                                    Dim:
+                                      Variable: 0
+                                typ:
+                                  scalar: Integral
+                                  dims: []
+                              - body:
+                                  Literal:
+                                    Int: 1
+                                typ:
+                                  scalar: Integral
+                                  dims: []
+                        typ:
+                          scalar: Integral
+                          dims: []
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Dynamic
+                body:
+                  - IfStmt:
+                      cond:
+                        body:
+                          Call:
+                            func: "#"
+                            args:
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          Local: 0
+                                      typ:
+                                        scalar: Integral
+                                        dims:
+                                          - Variable: 0
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              Local: 2
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                typ:
+                                  scalar: Integral
+                                  dims: []
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          Local: 0
+                                      typ:
+                                        scalar: Integral
+                                        dims:
+                                          - Variable: 0
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Call:
+                                              func: "#"
+                                              args:
+                                                - body:
+                                                    Ident:
+                                                      Local: 2
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                                - body:
+                                                    Literal:
+                                                      Int: 1
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                typ:
+                                  scalar: Integral
+                                  dims: []
+                        typ:
+                          scalar: Boolean
+                          dims: []
+                      body:
+                        - VarDef:
+                            is_val: true
+                            value:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims:
+                                        - Variable: 0
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Ident:
+                                            Local: 2
+                                        typ:
+                                          scalar: Integral
+                                          dims: []
+                              typ:
+                                scalar: Integral
+                                dims: []
+                            slot: 3
+                        - Assign:
+                            target:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims:
+                                        - Variable: 0
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Ident:
+                                            Local: 2
+                                        typ:
+                                          scalar: Integral
+                                          dims: []
+                              typ:
+                                scalar: Integral
+                                dims: []
+                            typ: Assign
+                            value:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims:
+                                        - Variable: 0
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Call:
+                                            func: "#"
+                                            args:
+                                              - body:
+                                                  Ident:
+                                                    Local: 2
+                                                typ:
+                                                  scalar: Integral
+                                                  dims: []
+                                              - body:
+                                                  Literal:
+                                                    Int: 1
+                                                typ:
+                                                  scalar: Integral
+                                                  dims: []
+                                        typ:
+                                          scalar: Integral
+                                          dims: []
+                              typ:
+                                scalar: Integral
+                                dims: []
+                        - Assign:
+                            target:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims:
+                                        - Variable: 0
+                                  indicies:
+                                    - Single:
+                                        body:
+                                          Call:
+                                            func: "#"
+                                            args:
+                                              - body:
+                                                  Ident:
+                                                    Local: 2
+                                                typ:
+                                                  scalar: Integral
+                                                  dims: []
+                                              - body:
+                                                  Literal:
+                                                    Int: 1
+                                                typ:
+                                                  scalar: Integral
+                                                  dims: []
+                                        typ:
+                                          scalar: Integral
+                                          dims: []
+                              typ:
+                                scalar: Integral
+                                dims: []
+                            typ: Assign
+                            value:
+                              body:
+                                Ident:
+                                  Local: 3
+                              typ:
+                                scalar: Integral
+                                dims: []
+                        - Assign:
+                            target:
+                              body:
+                                Ident:
+                                  Local: 1
+                              typ:
+                                scalar: Boolean
+                                dims: []
+                            typ: Assign
+                            value:
+                              body:
+                                Literal:
+                                  Boolean: true
+                              typ:
+                                scalar: Boolean
+                                dims: []
+                      else_body:
+                        - Empty
+      - Ret:
+          body:
+            Ident:
+              Local: 0
+          typ:
+            scalar: Integral
+            dims:
+              - Variable: 0
+    contracts: []
+  - is_pure: true
+    generics: []
+    args:
+      - - name: maybe_tim
+        - scalar: String
+          dims: []
+    ret_type:
+      scalar: Boolean
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Call:
+                        func: "#"
+                        args:
+                          - body:
+                              Ident:
+                                Local: 0
+                            typ:
+                              scalar: String
+                              dims: []
+                          - body:
+                              Literal:
+                                String: "\"Tim\""
+                            typ:
+                              scalar: String
+                              dims: []
+                    typ:
+                      scalar: Boolean
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Ret:
+                body:
+                  Literal:
+                    Boolean: false
+                typ:
+                  scalar: Boolean
+                  dims: []
+          else_body:
+            - Ret:
+                body:
+                  Literal:
+                    Boolean: true
+                typ:
+                  scalar: Boolean
+                  dims: []
+    contracts: []

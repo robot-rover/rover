@@ -3,7 +3,7 @@ use std::cell::Cell;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
-use crate::{LocalVarKey, VariableRef, parser::ast::Ident, typing::{contract::{Contract, ContractKey}, scope::ModuleFnKey, types::ResolvedType}};
+use crate::{LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{contract::{Contract, ContractKey}, functions::CallKind, scope::ModuleFnKey, types::ResolvedType}};
 
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -46,12 +46,6 @@ pub enum Index {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum CallKind {
-    Contract(ContractKey),
-    ModuleFn(ModuleFnKey),
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
     pub func: CallKind,
     pub args: Vec<Expression>,
@@ -68,6 +62,7 @@ pub enum Statement {
     WhileLoop(WhileLoop),
     IfStmt(IfStmt),
     Ret(Expr),
+    // TODO: Remove this?
     Empty,
 }
 
@@ -88,21 +83,10 @@ pub struct Assign {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum AssignType {
-    Assign,
-    AddAssign,
-    SubAssign,
-    MulAssign,
-    DivAssign,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ForLoop {
     pub var: LocalVarKey,
     pub range: Expr,
     pub body: Vec<Statement>,
-    #[serde(skip)]
-    pub var_key: Cell<Option<LocalVarKey>>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
