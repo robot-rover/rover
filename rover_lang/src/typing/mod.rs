@@ -22,7 +22,7 @@ use crate::{
         constraints::solve_constraints,
         functions::Builtins,
         scope::{FuncScope, TypeScope},
-        typify::typify_function,
+        typify::typify_function, visit::visit_function,
     },
 };
 
@@ -57,7 +57,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
     let typed_funcs = prog_funcs
         .into_iter()
         .map(|(func, func_key)| {
-            let mut fs = ast::walk_func::<FuncScope>(func, &ms);
+            let mut fs = visit_function(&ms, func);
 
             solve_constraints(&mut fs);
 

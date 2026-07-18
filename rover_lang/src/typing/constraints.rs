@@ -4,13 +4,12 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    CallKey, MultiMapExt,
-    typing::{
+    CallKey, MultiMapExt, typing::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
         types::{Dim, Scalar, Type},
-    },
+    }
 };
 
 use super::{

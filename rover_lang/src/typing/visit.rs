@@ -15,59 +15,86 @@ use super::{
     types::{Dim, Scalar, Type, TypeKey},
 };
 
-impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
-    type Context = &'m ModScope<'ast>;
-    type BlockContext<'f>
-        = BlockScope<'ast, 'm, 'f>
-    where
-        'm: 'f;
+// type Context = &'m ModScope<'ast>;
+// type BlockContext<'f> = BlockScope<'ast, 'm, 'f>
 
-    fn visit_function(mc: Self::Context, func: &'ast FuncDef) -> Self {
-        println!("Typechecking {:?}", func.name);
-        let mut fs = FuncScope::new(mc);
-        let func_ty = fs.as_scope().parse_func_type::<&'ast str>(func);
+pub fn visit_function<'ast, 'm>(mc: &'m ModScope<'ast>, func: &'ast FuncDef) -> FuncScope<'ast, 'm> {
+    println!("Typechecking {:?}", func.name);
+    let mut fs = FuncScope::new(mc);
+    let func_ty = fs.as_scope().parse_func_type::<&'ast str>(func);
 
-        for (idx, ident) in func_ty.generics.iter().enumerate() {
-            fs.as_scope()
-                .new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
-        }
-
-        for (idx, name) in func_ty.named_dims.iter().enumerate() {
-            fs.as_scope()
-                .new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
-        }
-
-        for (name, typ) in &func.args {
-            let resolved_type = fs.as_scope().parse_type_sig(typ);
-            let type_key = fs.as_scope().resolved_key(&resolved_type);
-            let var_key = fs.locals.push(type_key);
-            fs.as_scope()
-                .new_value(name, type_key, VariableRef::Local(var_key));
-        }
-        assert!(
-            fs.locals.len() == func.args.len(),
-            "Assuming elsewhere that the first local entries are args"
-        );
-
-        let ret_key = fs.ret_key;
-        let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
-        fs.vals.unify_var_var(ret_key, ret_type).unwrap();
-
-        fs
+    for (idx, ident) in func_ty.generics.iter().enumerate() {
+        fs.as_scope()
+            .new_parsed_type(ident, Scalar::TyVar(idx.try_into().unwrap()));
     }
 
-    fn init_block<'f>(fc: &'f mut Self, _func: &'ast FuncDef) -> Self::BlockContext<'f>
-    where
-        'ast: 'f,
-    {
-        fc.init_block()
+    for (idx, name) in func_ty.named_dims.iter().enumerate() {
+        fs.as_scope()
+            .new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
     }
 
-    fn sub_block<'nb, 'f: 'nb>(
-        bc: &'nb mut Self::BlockContext<'f>,
-        parent_stmt: &'ast Statement,
-    ) -> Self::BlockContext<'nb> {
-        if let Statement::ForLoop(for_loop) = parent_stmt {
+    for (name, typ) in &func.args {
+        let resolved_type = fs.as_scope().parse_type_sig(typ);
+        let type_key = fs.as_scope().resolved_key(&resolved_type);
+        let var_key = fs.locals.push(type_key);
+        fs.as_scope()
+            .new_value(name, type_key, VariableRef::Local(var_key));
+    }
+    assert!(
+        fs.locals.len() == func.args.len(),
+        "Assuming elsewhere that the first local entries are args"
+    );
+
+    let ret_key = fs.ret_key;
+    let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
+    fs.vals.unify_var_var(ret_key, ret_type).unwrap();
+
+    visit_block(&mut fs.init_block(), &func.body);
+
+    fs
+}
+
+fn visit_block<'ast, 'm, 'f>(
+    bc: &mut BlockScope<'ast, 'm, 'f>,
+    block: &'ast [Statement],
+) {
+    for stmt in block {
+        visit_stmt(bc, stmt);
+    }
+}
+
+fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast Statement)
+{
+    match stmt {
+        Statement::VarDef(var_def) => {
+            let mut ts = bc.as_scope();
+            let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
+                let res_type = ts.parse_type_sig(type_sig);
+                ts.resolved_key(&res_type)
+            } else {
+                let ty = ts.vals.context.top();
+                ts.typed_key(ty)
+            };
+            let slot = bc.fs.locals.push(type_key);
+            assert!(var_def.var_key.replace(Some(slot)).is_none());
+
+            let var_key =
+                bc.as_scope()
+                    .new_value(&var_def.name, type_key, VariableRef::Local(slot));
+
+            let def_key = type_check_expr(&var_def.value, bc);
+            bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
+        }
+        Statement::Void(expression) => {
+            type_check_expr(expression, bc);
+        }
+        Statement::Assign(assign) => {
+            // TODO: ensure this is an lvalue
+            let target = type_check_expr(&assign.target, bc);
+            let value = type_check_expr(&assign.value, bc);
+            bc.fs.vals.unify_var_var(target, value).unwrap();
+        }
+        Statement::ForLoop(for_loop) => {
             let mut inner_bc = bc.reborrow();
             // TODO: need to constrain the loop variable to the iterator's type
             let ty = inner_bc.fs.vals.context.top();
@@ -78,72 +105,27 @@ impl<'ast, 'm> Walk<'ast, 'm> for FuncScope<'ast, 'm> {
                 .as_scope()
                 .new_value(&for_loop.var, type_key, VariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
-            inner_bc
-        } else {
-            bc.reborrow()
+            visit_block(&mut inner_bc, &for_loop.body);
         }
-    }
-
-    fn visit_stmt<'f>(bc: &mut Self::BlockContext<'f>, stmt: &'ast Statement)
-    where
-        'ast: 'm,
-        'm: 'f,
-    {
-        match stmt {
-            Statement::VarDef(var_def) => {
-                let mut ts = bc.as_scope();
-                let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
-                    let res_type = ts.parse_type_sig(type_sig);
-                    ts.resolved_key(&res_type)
-                } else {
-                    let ty = ts.vals.context.top();
-                    ts.typed_key(ty)
-                };
-                let slot = bc.fs.locals.push(type_key);
-                assert!(var_def.var_key.replace(Some(slot)).is_none());
-
-                let var_key =
-                    bc.as_scope()
-                        .new_value(&var_def.name, type_key, VariableRef::Local(slot));
-
-                let def_key = type_check_expr(&var_def.value, bc);
-                bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
-            }
-            Statement::Void(expression) => {
-                type_check_expr(expression, bc);
-            }
-            Statement::Assign(assign) => {
-                // TODO: ensure this is an lvalue
-                let target = type_check_expr(&assign.target, bc);
-                let value = type_check_expr(&assign.value, bc);
-                bc.fs.vals.unify_var_var(target, value).unwrap();
-            }
-            Statement::ForLoop(_for_loop) => {
-                // Checked in sub_block
-            }
-            Statement::WhileLoop(while_loop) => {
-                let cond = type_check_expr(&while_loop.cond, bc);
-                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
-                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
-            }
-            Statement::IfStmt(if_stmt) => {
-                let cond = type_check_expr(&if_stmt.cond, bc);
-                let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
-                bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
-            }
-            Statement::Ret(expression) => {
-                let expr_ty_key = type_check_expr(expression, bc);
-                let ret_key = bc.fs.ret_key;
-                bc.fs.vals.unify_var_var(ret_key, expr_ty_key).unwrap();
-            }
-            Statement::Empty => {}
+        Statement::WhileLoop(while_loop) => {
+            let cond = type_check_expr(&while_loop.cond, bc);
+            let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+            bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            visit_block(&mut bc.reborrow(), &while_loop.body);
         }
-    }
-
-    fn visit_expr<'f>(_bc: &mut Self::BlockContext<'f>, _expr: &'ast Expression)
-    where
-        'ast: 'f,
-    {
+        Statement::IfStmt(if_stmt) => {
+            let cond = type_check_expr(&if_stmt.cond, bc);
+            let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
+            bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            visit_block(&mut bc.reborrow(), &if_stmt.body);
+            visit_block(&mut bc.reborrow(), &if_stmt.else_body);
+        }
+        Statement::Ret(expression) => {
+            let expr_ty_key = type_check_expr(expression, bc);
+            let ret_key = bc.fs.ret_key;
+            bc.fs.vals.unify_var_var(ret_key, expr_ty_key).unwrap();
+        }
+        Statement::Empty => {}
     }
 }
 
