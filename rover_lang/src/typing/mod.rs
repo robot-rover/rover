@@ -21,7 +21,7 @@ use crate::{
     typing::{
         constraints::solve_constraints,
         functions::Builtins,
-        scope::{FuncScope, TypeScope},
+        scope::TypeScope,
         typify::typify_function, visit::visit_function,
     },
 };

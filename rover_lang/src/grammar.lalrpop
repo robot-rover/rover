@@ -143,10 +143,6 @@ Statement: Statement = {
   <SimpleStatement> "\n", ComplexStatement
 }
 
-Stmt: Stmt = {
-  Statement => Box::new(<>)
-}
-
 IsDefVal: bool = {
   "val" => true,
   "var" => false,

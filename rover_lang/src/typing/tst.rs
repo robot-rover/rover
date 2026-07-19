@@ -73,8 +73,6 @@ pub enum Statement {
     Empty,
 }
 
-pub type Stmt = Box<Statement>;
-
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct VarDef {
     pub is_val: bool,

@@ -4,7 +4,6 @@ use ena::unify::InPlaceUnificationTable;
 use index_vec::IndexVec;
 use itertools::Itertools;
 use multimap::MultiMap;
-use serde::{Deserialize, Serialize};
 
 use crate::{
     VariableRef,
