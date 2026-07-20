@@ -1,8 +1,9 @@
 use std::cell::Cell;
 
+use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
-use crate::{CallKey, LocalVarKey, VariableRef, typing::TypeKey};
+use crate::{CallKey, LocalVarKey, ProgramFnKey, VariableRef, typing::TypeKey};
 
 // Basics
 
@@ -185,7 +186,7 @@ pub struct IfStmt {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Program {
-    pub functions: Vec<FuncDef>,
+    pub functions: IndexVec<ProgramFnKey, FuncDef>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

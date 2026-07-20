@@ -8,8 +8,9 @@ mod types;
 mod typify;
 mod variable;
 mod visit;
+mod builtins;
 
-pub use functions::CallKey;
+pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
@@ -19,29 +20,27 @@ pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 use crate::{
     parser::ast,
     typing::{
-        constraints::solve_constraints,
-        functions::Builtins,
-        scope::TypeScope,
-        typify::typify_function, visit::visit_function,
+        builtins::Builtin, constraints::solve_constraints, scope::TypeScope, tst::FuncKind, typify::typify_function, visit::visit_function
     },
 };
 
 pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
-    let mut ty_env = Builtins::get_types();
+    let mut ty_env = Builtin::get_types();
 
     let globals = IndexVec::new();
     let mut functions = IndexVec::new();
     let mut function_vis = MultiMap::new();
-    for (name, fds) in Builtins::get_funcs() {
-        function_vis.insert_many(name, fds.into_iter().map(|fd| functions.push(fd)));
+    for (builtin, name, fd) in Builtin::get_funcs() {
+        let key = functions.push((FuncKind::Builtin(builtin), fd));
+        function_vis.insert(name, key);
     }
 
     let prog_funcs = prog
         .functions
-        .iter()
-        .map(|f| {
+        .iter_enumerated()
+        .map(|(key, f)| {
             let func_ty = ty_env.as_scope().parse_func_type(f);
-            let func_key = functions.push(func_ty);
+            let func_key = functions.push((FuncKind::Program(key), func_ty));
             function_vis.insert(f.name.name.as_str(), func_key);
             (f, func_key)
         })
@@ -61,7 +60,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
 
             solve_constraints(&mut fs);
 
-            typify_function(func, &ms.functions[func_key], &mut fs)
+            typify_function(func, &ms.functions[func_key].1, &mut fs)
         })
         .collect();
 

@@ -192,7 +192,7 @@ ElseBody: Vec<Statement> = {
 // Top Level
 
 pub Program: Program = {
-  "\n"* <functions: (<FuncDef> "\n"*)*> => Program { <> }
+  "\n"* <functions: (<FuncDef> "\n"*)*> => Program { functions: functions.into() }
 }
 
 FuncDef: FuncDef = {

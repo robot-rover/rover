@@ -9,12 +9,7 @@ use crate::{
     VariableRef,
     parser::ast::*,
     typing::{
-        constraints::CallConstraint,
-        contract::ContractKey,
-        format::{RenderedFunc, RenderedType},
-        functions::{CallKey, CallKind, FuncInstance, FuncType},
-        types::ResolvedType,
-        variable::{GlobalVarKey, LocalVarKey},
+        constraints::CallConstraint, contract::ContractKey, format::{RenderedFunc, RenderedType}, functions::{CallKey, CallKind, FuncInstance, FuncType}, tst::FuncKind, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}
     },
 };
 
@@ -31,7 +26,7 @@ index_vec::define_index_type! {
 pub struct ModScope<'ast> {
     pub ty_env: TypeEnvironment<'ast>,
     pub function_vis: MultiMap<&'ast str, ModuleFnKey>,
-    pub functions: IndexVec<ModuleFnKey, FuncType<&'ast str>>,
+    pub functions: IndexVec<ModuleFnKey, (FuncKind, FuncType<&'ast str>)>,
     pub globals: IndexVec<GlobalVarKey, ResolvedType>,
 }
 
