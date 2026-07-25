@@ -4,12 +4,13 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    CallKey, MultiMapExt, typing::{
+    CallKey, MultiMapExt,
+    typing::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
         types::{Dim, Scalar, Type},
-    }
+    },
 };
 
 use super::{
@@ -268,7 +269,8 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[key] => {
                         let (_func_kind, only) = &ms.functions[key];
                         println!("  unifying with function: {func}{:?}", Types(only));
-                        let instance = unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
+                        let instance =
+                            unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
                         let call_kind = CallKind::ModuleFn {
                             key,
                             generics: instance.generics,
@@ -292,8 +294,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                             "  solved with vectored function: {func}{:?}{{{delta}}}",
                             Types(only)
                         );
-                        let instance = unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta)
-                            .unwrap();
+                        let instance =
+                            unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta)
+                                .unwrap();
                         let call_kind = CallKind::ModuleFn {
                             key,
                             generics: instance.generics,

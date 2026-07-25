@@ -2,9 +2,14 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{
-        builtins::Builtin, contract::{Contract, ContractKey}, functions::ProgramFnKey, types::{Dim, ResolvedType, Scalar}
-    }
+    LocalVarKey, VariableRef,
+    parser::ast::{AssignType, Ident},
+    typing::{
+        builtins::Builtin,
+        contract::{Contract, ContractKey},
+        functions::ProgramFnKey,
+        types::{Dim, ResolvedType, Scalar},
+    },
 };
 
 // Expressions

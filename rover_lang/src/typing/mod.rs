@@ -1,3 +1,4 @@
+mod builtins;
 mod constraints;
 mod contract;
 mod format;
@@ -8,7 +9,6 @@ mod types;
 mod typify;
 mod variable;
 mod visit;
-mod builtins;
 
 pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;
@@ -20,7 +20,8 @@ pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 use crate::{
     parser::ast,
     typing::{
-        builtins::Builtin, constraints::solve_constraints, functions::ModuleFnKind, scope::TypeScope, tst::FuncKind, typify::typify_function, visit::visit_function
+        builtins::Builtin, constraints::solve_constraints, functions::ModuleFnKind,
+        scope::TypeScope, typify::typify_function, visit::visit_function,
     },
 };
 

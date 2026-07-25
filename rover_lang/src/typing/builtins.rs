@@ -1,8 +1,11 @@
 use enum_map::Enum;
 use serde::{Deserialize, Serialize};
 
-use crate::typing::{functions::FuncType, scope::{TypeEnvironment, TypeScope}, types::Scalar};
-
+use crate::typing::{
+    functions::FuncType,
+    scope::{TypeEnvironment, TypeScope},
+    types::Scalar,
+};
 
 #[derive(Debug, Enum, Serialize, Deserialize, Clone, Copy)]
 pub enum Builtin {

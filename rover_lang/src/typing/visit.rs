@@ -1,12 +1,7 @@
-
 use crate::{
     VariableRef,
     parser::ast::*,
-    typing::{
-        constraints::CallConstraint,
-        scope::TypeScope,
-        types::ResolvedType,
-    },
+    typing::{constraints::CallConstraint, scope::TypeScope, types::ResolvedType},
 };
 
 use super::{
@@ -18,7 +13,10 @@ use super::{
 // type Context = &'m ModScope<'ast>;
 // type BlockContext<'f> = BlockScope<'ast, 'm, 'f>
 
-pub fn visit_function<'ast, 'm>(mc: &'m ModScope<'ast>, func: &'ast FuncDef) -> FuncScope<'ast, 'm> {
+pub fn visit_function<'ast, 'm>(
+    mc: &'m ModScope<'ast>,
+    func: &'ast FuncDef,
+) -> FuncScope<'ast, 'm> {
     println!("Typechecking {:?}", func.name);
     let mut fs = FuncScope::new(mc);
     let func_ty = fs.as_scope().parse_func_type::<&'ast str>(func);
@@ -54,17 +52,13 @@ pub fn visit_function<'ast, 'm>(mc: &'m ModScope<'ast>, func: &'ast FuncDef) -> 
     fs
 }
 
-fn visit_block<'ast, 'm, 'f>(
-    bc: &mut BlockScope<'ast, 'm, 'f>,
-    block: &'ast [Statement],
-) {
+fn visit_block<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, block: &'ast [Statement]) {
     for stmt in block {
         visit_stmt(bc, stmt);
     }
 }
 
-fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast Statement)
-{
+fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast Statement) {
     match stmt {
         Statement::VarDef(var_def) => {
             let mut ts = bc.as_scope();

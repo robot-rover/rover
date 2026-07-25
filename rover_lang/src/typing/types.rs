@@ -110,16 +110,17 @@ impl ResolvedType {
             other => other,
         };
 
-        let dims = self.dims.iter().map(|d| match d {
-            Dim::Top => panic!("ResolvedType should not be Top"),
-            Dim::Variable(idx) => dim_args.get(*idx as usize).cloned().unwrap(),
-            other => *other,
-        }) .collect();
+        let dims = self
+            .dims
+            .iter()
+            .map(|d| match d {
+                Dim::Top => panic!("ResolvedType should not be Top"),
+                Dim::Variable(idx) => dim_args.get(*idx as usize).cloned().unwrap(),
+                other => *other,
+            })
+            .collect();
 
-        ResolvedType {
-            scalar,
-            dims,
-        }
+        ResolvedType { scalar, dims }
     }
 }
 

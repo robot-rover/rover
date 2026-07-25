@@ -9,7 +9,12 @@ use crate::{
     VariableRef,
     parser::ast::*,
     typing::{
-        constraints::CallConstraint, contract::ContractKey, format::{RenderedFunc, RenderedType}, functions::{CallKey, CallKind, FuncInstance, FuncType, ModuleFnKind}, types::ResolvedType, variable::{GlobalVarKey, LocalVarKey}
+        constraints::CallConstraint,
+        contract::ContractKey,
+        format::{RenderedFunc, RenderedType},
+        functions::{CallKey, CallKind, FuncInstance, FuncType, ModuleFnKind},
+        types::ResolvedType,
+        variable::{GlobalVarKey, LocalVarKey},
     },
 };
 

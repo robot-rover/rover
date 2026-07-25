@@ -4,7 +4,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     TypeKey,
     typing::{
-        builtins::Builtin, contract::ContractKey, scope::ModuleFnKey, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}
+        builtins::Builtin,
+        contract::ContractKey,
+        scope::ModuleFnKey,
+        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
@@ -94,7 +97,12 @@ impl<'a, S> FuncType<S> {
         };
         let args = self.args.iter().map(|(_, ty)| subst_type(ty)).collect();
         let ret = subst_type(&self.ret);
-        FuncInstance { args, generics, dims, ret }
+        FuncInstance {
+            args,
+            generics,
+            dims,
+            ret,
+        }
     }
 
     pub fn convert_idents<N: From<S>>(self) -> FuncType<N> {
@@ -117,4 +125,3 @@ pub struct FuncInstance {
     pub dims: Vec<DimKey>,
     pub ret: TypeKey,
 }
-

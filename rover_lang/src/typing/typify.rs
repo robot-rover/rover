@@ -23,7 +23,13 @@ pub fn typify_function<'ast>(
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
-    let named_dims = func_type.named_dims.iter().map(|s| Ident { name: s.to_string() }).collect();
+    let named_dims = func_type
+        .named_dims
+        .iter()
+        .map(|s| Ident {
+            name: s.to_string(),
+        })
+        .collect();
 
     let contracts = mem::take(&mut fs.contracts)
         .clone()
@@ -38,7 +44,7 @@ pub fn typify_function<'ast>(
             Contract {
                 name: cc.func.to_string(),
                 args,
-                ret
+                ret,
             }
         })
         .collect();
@@ -61,7 +67,11 @@ pub fn typify_function<'ast>(
     }
 }
 
-fn typify_statement(stmt: &ast::Statement, fs: &mut FuncScope, all_calls: &mut Vec<FuncKind>) -> tst::Statement {
+fn typify_statement(
+    stmt: &ast::Statement,
+    fs: &mut FuncScope,
+    all_calls: &mut Vec<FuncKind>,
+) -> tst::Statement {
     println!("statement: {:?}", stmt);
     match stmt {
         ast::Statement::Void(expression) => {
@@ -125,7 +135,11 @@ fn typify_statement(stmt: &ast::Statement, fs: &mut FuncScope, all_calls: &mut V
     }
 }
 
-fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut Vec<FuncKind>) -> tst::Expression {
+fn typify_expression(
+    expr: &ast::Expression,
+    fs: &mut FuncScope,
+    all_calls: &mut Vec<FuncKind>,
+) -> tst::Expression {
     let body = match &expr.body {
         ast::ExpressionBody::Literal(literal) => {
             tst::ExpressionBody::Literal(typify_literal(literal, fs, all_calls))
@@ -141,21 +155,31 @@ fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut
             let call_kind = fs.calls.get(call_key).unwrap().as_ref().unwrap();
             let func = match call_kind {
                 CallKind::Contract(contract_key) => FuncKind::Contract(*contract_key),
-                CallKind::ModuleFn { key, generics, dims } => {
+                CallKind::ModuleFn {
+                    key,
+                    generics,
+                    dims,
+                } => {
                     let mfk = &fs.ms.functions[*key].0;
                     match mfk {
                         ModuleFnKind::Builtin(builtin) => FuncKind::Builtin(*builtin),
                         ModuleFnKind::ProgramFn(prog_func_key) => {
-                            let generics = generics.iter().map(|k| {
-                                fs.vals.context.scalar.probe_value(*k)
-                            }).collect();
-                            let dims = dims.iter().map(|k| {
-                                fs.vals.context.dim.probe_value(*k)
-                            }).collect();
-                            FuncKind::Program { key: *prog_func_key, generics, dims }
+                            let generics = generics
+                                .iter()
+                                .map(|k| fs.vals.context.scalar.probe_value(*k))
+                                .collect();
+                            let dims = dims
+                                .iter()
+                                .map(|k| fs.vals.context.dim.probe_value(*k))
+                                .collect();
+                            FuncKind::Program {
+                                key: *prog_func_key,
+                                generics,
+                                dims,
+                            }
                         }
                     }
-                },
+                }
             };
             let args = call
                 .args
@@ -164,10 +188,7 @@ fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut
                 .collect();
             // TODO this should be an index vec
             all_calls.push(func.clone());
-            tst::ExpressionBody::Call(tst::Call {
-                func,
-                args,
-            })
+            tst::ExpressionBody::Call(tst::Call { func, args })
         }
         ast::ExpressionBody::Range(start, end) => {
             let start = Box::new(typify_expression(start, fs, all_calls));
@@ -184,7 +205,11 @@ fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut
     tst::Expression { body, typ }
 }
 
-fn typify_literal(literal: &ast::Literal, fs: &mut FuncScope, all_calls: &mut Vec<FuncKind>) -> tst::Literal {
+fn typify_literal(
+    literal: &ast::Literal,
+    fs: &mut FuncScope,
+    all_calls: &mut Vec<FuncKind>,
+) -> tst::Literal {
     match literal {
         ast::Literal::Int(i) => tst::Literal::Int(*i),
         ast::Literal::Float(f) => tst::Literal::Float(*f),
@@ -199,7 +224,11 @@ fn typify_literal(literal: &ast::Literal, fs: &mut FuncScope, all_calls: &mut Ve
     }
 }
 
-fn typify_indexed(indexed: &ast::Indexed, fs: &mut FuncScope, all_calls: &mut Vec<FuncKind>) -> tst::Indexed {
+fn typify_indexed(
+    indexed: &ast::Indexed,
+    fs: &mut FuncScope,
+    all_calls: &mut Vec<FuncKind>,
+) -> tst::Indexed {
     let array = Box::new(typify_expression(&indexed.array, fs, all_calls));
     let indicies = indexed
         .indicies
@@ -209,8 +238,12 @@ fn typify_indexed(indexed: &ast::Indexed, fs: &mut FuncScope, all_calls: &mut Ve
                 tst::Index::Single(Box::new(typify_expression(expression, fs, all_calls)))
             }
             ast::Index::Sliced(start, end) => {
-                let start = start.as_ref().map(|e| Box::new(typify_expression(e, fs, all_calls)));
-                let end = end.as_ref().map(|e| Box::new(typify_expression(e, fs, all_calls)));
+                let start = start
+                    .as_ref()
+                    .map(|e| Box::new(typify_expression(e, fs, all_calls)));
+                let end = end
+                    .as_ref()
+                    .map(|e| Box::new(typify_expression(e, fs, all_calls)));
 
                 tst::Index::Sliced(start, end)
             }
