@@ -6,7 +6,7 @@ use crate::{
         contract::Contract,
         functions::{CallKind, FuncType, ModuleFnKind},
         scope::{FuncScope, TypeScope},
-        tst::{self, FuncKind},
+        tst::{self, FuncKind, ProgramFnCall},
     },
 };
 
@@ -172,11 +172,11 @@ fn typify_expression(
                                 .iter()
                                 .map(|k| fs.vals.context.dim.probe_value(*k))
                                 .collect();
-                            FuncKind::Program {
+                            FuncKind::Program(ProgramFnCall {
                                 key: *prog_func_key,
                                 generics,
                                 dims,
-                            }
+                            })
                         }
                     }
                 }

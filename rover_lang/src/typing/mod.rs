@@ -20,8 +20,8 @@ pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 use crate::{
     parser::ast,
     typing::{
-        builtins::Builtin, constraints::solve_constraints, functions::ModuleFnKind,
-        scope::TypeScope, typify::typify_function, visit::visit_function,
+        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
+        functions::ModuleFnKind, scope::TypeScope, typify::typify_function, visit::visit_function,
     },
 };
 
@@ -65,9 +65,13 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         })
         .collect();
 
-    tst::Program {
+    let mut tst = tst::Program {
         functions: typed_funcs,
-    }
+    };
+
+    resolve_contracts(&mut tst);
+
+    tst
 }
 
 #[cfg(test)]

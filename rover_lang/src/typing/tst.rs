@@ -56,11 +56,32 @@ pub enum Index {
 pub enum FuncKind {
     Builtin(Builtin),
     Contract(ContractKey),
-    Program {
-        key: ProgramFnKey,
-        generics: Vec<Scalar>,
-        dims: Vec<Dim>,
-    },
+    Program(ProgramFnCall),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+pub struct ProgramFnCall {
+    pub key: ProgramFnKey,
+    pub generics: Vec<Scalar>,
+    pub dims: Vec<Dim>,
+}
+
+impl ProgramFnCall {
+    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> Self {
+        ProgramFnCall {
+            key: self.key,
+            generics: self
+                .generics
+                .iter()
+                .map(|ty| ty.subst_ty_vars(type_args))
+                .collect(),
+            dims: self
+                .dims
+                .iter()
+                .map(|dim| dim.subst_ty_vars(dim_args))
+                .collect(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

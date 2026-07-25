@@ -30,7 +30,7 @@ macro_rules! impl_unify_key {
     };
 }
 
-#[derive(Copy, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Scalar {
     Top,
     Integral,
@@ -39,6 +39,15 @@ pub enum Scalar {
     Boolean,
     TyVar(u8),
     Unit,
+}
+
+impl Scalar {
+    pub fn subst_ty_vars(self, type_args: &[Scalar]) -> Scalar {
+        match self {
+            Scalar::TyVar(idx) => type_args[idx as usize],
+            other => other,
+        }
+    }
 }
 
 impl UnifyValue for Scalar {
@@ -57,12 +66,21 @@ impl UnifyValue for Scalar {
 pub struct ScalarKey(u32);
 impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 
-#[derive(Copy, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Dim {
     Top,
     Constant(usize),
     Variable(u8),
     Dynamic,
+}
+
+impl Dim {
+    pub fn subst_ty_vars(self, dim_args: &[Dim]) -> Dim {
+        match self {
+            Dim::Variable(idx) => dim_args[idx as usize],
+            other => other,
+        }
+    }
 }
 
 impl UnifyValue for Dim {
@@ -103,24 +121,14 @@ impl ResolvedType {
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
-        // TODO: this should really substitute dimensions too
-        let scalar = match self.scalar {
-            Scalar::Top => panic!("ResolvedType should not be Top"),
-            Scalar::TyVar(idx) => type_args.get(idx as usize).cloned().unwrap(),
-            other => other,
-        };
-
-        let dims = self
-            .dims
-            .iter()
-            .map(|d| match d {
-                Dim::Top => panic!("ResolvedType should not be Top"),
-                Dim::Variable(idx) => dim_args.get(*idx as usize).cloned().unwrap(),
-                other => *other,
-            })
-            .collect();
-
-        ResolvedType { scalar, dims }
+        ResolvedType {
+            scalar: self.scalar.subst_ty_vars(type_args),
+            dims: self
+                .dims
+                .iter()
+                .map(|d| d.subst_ty_vars(dim_args))
+                .collect(),
+        }
     }
 }
 
