@@ -1,10 +1,9 @@
-
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    CallKey, LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{
-        builtins::Builtin, contract::{Contract, ContractKey}, functions::{CallKind, ProgramFnKey}, scope::ModuleFnKey, types::ResolvedType
+    LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{
+        builtins::Builtin, contract::{Contract, ContractKey}, functions::ProgramFnKey, types::{Dim, ResolvedType, Scalar}
     }
 };
 
@@ -48,15 +47,20 @@ pub enum Index {
     Broadcast,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum FuncKind {
     Builtin(Builtin),
     Contract(ContractKey),
-    Program(ProgramFnKey),
+    Program {
+        key: ProgramFnKey,
+        generics: Vec<Scalar>,
+        dims: Vec<Dim>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
+    // TODO: this should be a key into the function's children array
     pub func: FuncKind,
     pub args: Vec<Expression>,
 }
@@ -120,6 +124,7 @@ pub struct Program {
 pub struct FuncDef {
     pub is_pure: bool,
     pub generics: Vec<Ident>,
+    pub named_dims: Vec<Ident>,
     pub args: Vec<(Ident, ResolvedType)>,
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,

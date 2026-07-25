@@ -8,7 +8,7 @@ use crate::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
-        types::{Dim, Scalar, ScalarKey, Type},
+        types::{Dim, Scalar, Type},
     }
 };
 
@@ -208,6 +208,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 let inst = ty_scope.render_func(&FuncInstance {
                     args: args_ty.clone(),
                     generics: Vec::new(),
+                    dims: Vec::new(),
                     ret: *ret_ty,
                 });
                 println!("Solving call constraint for {}{:?}", func, inst);
@@ -267,8 +268,12 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     &[key] => {
                         let (_func_kind, only) = &ms.functions[key];
                         println!("  unifying with function: {func}{:?}", Types(only));
-                        let generics = unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
-                        let call_kind = CallKind::ModuleFn { key, generics };
+                        let instance = unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
+                        let call_kind = CallKind::ModuleFn {
+                            key,
+                            generics: instance.generics,
+                            dims: instance.dims,
+                        };
                         assert!(mem::replace(&mut fs.calls[*call_key], Some(call_kind)).is_none());
                         println!("  solved");
                         continue;
@@ -287,9 +292,13 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                             "  solved with vectored function: {func}{:?}{{{delta}}}",
                             Types(only)
                         );
-                        let generics = unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta)
+                        let instance = unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta)
                             .unwrap();
-                        let call_kind = CallKind::ModuleFn { key, generics };
+                        let call_kind = CallKind::ModuleFn {
+                            key,
+                            generics: instance.generics,
+                            dims: instance.dims,
+                        };
                         assert!(mem::replace(&mut fs.calls[*call_key], Some(call_kind)).is_none());
                         println!("  solved");
                         continue;
@@ -330,7 +339,7 @@ fn unify_vectored_fn_call<'ast>(
     args_ty: &[TypeKey],
     ret_ty: TypeKey,
     vectored_dims: usize,
-) -> Result<Vec<ScalarKey>, ()> {
+) -> Result<FuncInstance, ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }
@@ -392,7 +401,7 @@ fn unify_vectored_fn_call<'ast>(
         }
     }
 
-    Ok(instance.generics)
+    Ok(instance)
 }
 
 fn unify_fn_call<'ast>(
@@ -400,7 +409,7 @@ fn unify_fn_call<'ast>(
     func_ty: &FuncType<&'ast str>,
     args_ty: &[TypeKey],
     ret_ty: TypeKey,
-) -> Result<Vec<ScalarKey>, ()> {
+) -> Result<FuncInstance, ()> {
     if func_ty.args.len() != args_ty.len() {
         return Err(());
     }
@@ -413,5 +422,5 @@ fn unify_fn_call<'ast>(
 
     ts.vals.unify_var_var(ret_ty, instance.ret)?;
 
-    Ok(instance.generics)
+    Ok(instance)
 }

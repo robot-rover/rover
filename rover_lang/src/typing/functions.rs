@@ -1,13 +1,10 @@
 use ena::unify::InPlaceUnificationTable;
-use multimap::MultiMap;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     TypeKey,
     typing::{
-        contract::ContractKey,
-        scope::{ModuleFnKey, TypeEnvironment, TypeScope},
-        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+        builtins::Builtin, contract::ContractKey, scope::ModuleFnKey, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type}
     },
 };
 
@@ -24,7 +21,14 @@ pub enum CallKind {
     ModuleFn {
         key: ModuleFnKey,
         generics: Vec<ScalarKey>,
+        dims: Vec<DimKey>,
     },
+}
+
+#[derive(Debug, Clone)]
+pub enum ModuleFnKind {
+    Builtin(Builtin),
+    ProgramFn(ProgramFnKey),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -61,7 +65,7 @@ impl<'a, S> FuncType<S> {
         let generics: Vec<ScalarKey> = (0..self.generics.len())
             .map(|_| vals.context.scalar.new_key(Scalar::Top))
             .collect();
-        let dim_vars: Vec<DimKey> = (0..self.named_dims.len())
+        let dims: Vec<DimKey> = (0..self.named_dims.len())
             .map(|_| vals.context.dim.new_key(Dim::Top))
             .collect();
         let mut subst_type = |ty: &ResolvedType| {
@@ -75,7 +79,7 @@ impl<'a, S> FuncType<S> {
                 .iter()
                 .map(|d| {
                     if let &Dim::Variable(i) = d {
-                        dim_vars[i as usize]
+                        dims[i as usize]
                     } else {
                         vals.context.dim.new_key(*d)
                     }
@@ -90,7 +94,7 @@ impl<'a, S> FuncType<S> {
         };
         let args = self.args.iter().map(|(_, ty)| subst_type(ty)).collect();
         let ret = subst_type(&self.ret);
-        FuncInstance { args, generics, ret }
+        FuncInstance { args, generics, dims, ret }
     }
 
     pub fn convert_idents<N: From<S>>(self) -> FuncType<N> {
@@ -110,6 +114,7 @@ impl<'a, S> FuncType<S> {
 pub struct FuncInstance {
     pub args: Vec<TypeKey>,
     pub generics: Vec<ScalarKey>,
+    pub dims: Vec<DimKey>,
     pub ret: TypeKey,
 }
 

@@ -20,7 +20,7 @@ pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 use crate::{
     parser::ast,
     typing::{
-        builtins::Builtin, constraints::solve_constraints, scope::TypeScope, tst::FuncKind, typify::typify_function, visit::visit_function
+        builtins::Builtin, constraints::solve_constraints, functions::ModuleFnKind, scope::TypeScope, tst::FuncKind, typify::typify_function, visit::visit_function
     },
 };
 
@@ -31,7 +31,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
     let mut functions = IndexVec::new();
     let mut function_vis = MultiMap::new();
     for (builtin, name, fd) in Builtin::get_funcs() {
-        let key = functions.push((FuncKind::Builtin(builtin), fd));
+        let key = functions.push((ModuleFnKind::Builtin(builtin), fd));
         function_vis.insert(name, key);
     }
 
@@ -40,7 +40,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         .iter_enumerated()
         .map(|(key, f)| {
             let func_ty = ty_env.as_scope().parse_func_type(f);
-            let func_key = functions.push((FuncKind::Program(key), func_ty));
+            let func_key = functions.push((ModuleFnKind::ProgramFn(key), func_ty));
             function_vis.insert(f.name.name.as_str(), func_key);
             (f, func_key)
         })

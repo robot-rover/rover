@@ -101,6 +101,26 @@ impl ResolvedType {
             dims: Vec::new(),
         }
     }
+
+    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
+        // TODO: this should really substitute dimensions too
+        let scalar = match self.scalar {
+            Scalar::Top => panic!("ResolvedType should not be Top"),
+            Scalar::TyVar(idx) => type_args.get(idx as usize).cloned().unwrap(),
+            other => other,
+        };
+
+        let dims = self.dims.iter().map(|d| match d {
+            Dim::Top => panic!("ResolvedType should not be Top"),
+            Dim::Variable(idx) => dim_args.get(*idx as usize).cloned().unwrap(),
+            other => *other,
+        }) .collect();
+
+        ResolvedType {
+            scalar,
+            dims,
+        }
+    }
 }
 
 #[derive(Clone, Debug, Default)]

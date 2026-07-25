@@ -1,10 +1,10 @@
 use std::mem;
 
 use crate::{
-    parser::ast,
+    parser::ast::{self, Ident},
     typing::{
         contract::Contract,
-        functions::{CallKind, FuncType},
+        functions::{CallKind, FuncType, ModuleFnKind},
         scope::{FuncScope, TypeScope},
         tst::{self, FuncKind},
     },
@@ -23,6 +23,8 @@ pub fn typify_function<'ast>(
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
+    let named_dims = func_type.named_dims.iter().map(|s| Ident { name: s.to_string() }).collect();
+
     let contracts = mem::take(&mut fs.contracts)
         .clone()
         .iter()
@@ -30,18 +32,13 @@ pub fn typify_function<'ast>(
             let args = cc
                 .args_ty
                 .iter()
-                .map(|&k| ((), fs.as_scope().resolve_key(k)))
+                .map(|&k| fs.as_scope().resolve_key(k))
                 .collect::<Vec<_>>();
             let ret = fs.as_scope().resolve_key(cc.ret_ty);
-            let ty = FuncType {
-                args,
-                generics: vec![],
-                named_dims: vec![],
-                ret,
-            };
             Contract {
                 name: cc.func.to_string(),
-                ty,
+                args,
+                ret
             }
         })
         .collect();
@@ -55,6 +52,7 @@ pub fn typify_function<'ast>(
     tst::FuncDef {
         is_pure: func.is_pure,
         generics: func.generics.clone(),
+        named_dims,
         args,
         ret_type: func_type.ret.clone(),
         body,
@@ -143,8 +141,20 @@ fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut
             let call_kind = fs.calls.get(call_key).unwrap().as_ref().unwrap();
             let func = match call_kind {
                 CallKind::Contract(contract_key) => FuncKind::Contract(*contract_key),
-                CallKind::ModuleFn { key: module_fn_key, .. } => {
-                    fs.ms.functions[*module_fn_key].0.clone()
+                CallKind::ModuleFn { key, generics, dims } => {
+                    let mfk = &fs.ms.functions[*key].0;
+                    match mfk {
+                        ModuleFnKind::Builtin(builtin) => FuncKind::Builtin(*builtin),
+                        ModuleFnKind::ProgramFn(prog_func_key) => {
+                            let generics = generics.iter().map(|k| {
+                                fs.vals.context.scalar.probe_value(*k)
+                            }).collect();
+                            let dims = dims.iter().map(|k| {
+                                fs.vals.context.dim.probe_value(*k)
+                            }).collect();
+                            FuncKind::Program { key: *prog_func_key, generics, dims }
+                        }
+                    }
                 },
             };
             let args = call
@@ -152,6 +162,7 @@ fn typify_expression(expr: &ast::Expression, fs: &mut FuncScope, all_calls: &mut
                 .iter()
                 .map(|arg| typify_expression(arg, fs, all_calls))
                 .collect();
+            // TODO this should be an index vec
             all_calls.push(func.clone());
             tst::ExpressionBody::Call(tst::Call {
                 func,
