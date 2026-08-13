@@ -52,7 +52,7 @@ pub enum Index {
     Broadcast,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum FuncKind {
     Builtin(Builtin),
     Contract(ContractKey),
@@ -64,6 +64,7 @@ pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
     pub dims: Vec<Dim>,
+    pub contracts: Vec<FuncKind>,
 }
 
 impl ProgramFnCall {
@@ -80,14 +81,14 @@ impl ProgramFnCall {
                 .iter()
                 .map(|dim| dim.subst_ty_vars(dim_args))
                 .collect(),
+            contracts: Vec::new(),
         }
     }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
-    // TODO: this should be a key into the function's children array
-    pub func: FuncKind,
+    pub func: ChildFnKey,
     pub args: Vec<Expression>,
 }
 
@@ -155,5 +156,10 @@ pub struct FuncDef {
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,
     pub contracts: IndexVec<ContractKey, Contract>,
-    pub children: Vec<FuncKind>,
+    pub children: IndexVec<ChildFnKey, FuncKind>,
 }
+
+index_vec::define_index_type! {
+    pub struct ChildFnKey = u32;
+}
+

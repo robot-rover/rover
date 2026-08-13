@@ -1,21 +1,25 @@
 use std::mem;
 
+use index_vec::IndexVec;
+
 use crate::{
     parser::ast::{self, Ident},
     typing::{
         contract::Contract,
         functions::{CallKind, FuncType, ModuleFnKind},
         scope::{FuncScope, TypeScope},
-        tst::{self, FuncKind, ProgramFnCall},
+        tst::{self, ChildFnKey, FuncKind, ProgramFnCall},
     },
 };
+
+type Calls = IndexVec<ChildFnKey, FuncKind>;
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
     func_type: &FuncType<&'ast str>,
     fs: &mut FuncScope,
 ) -> tst::FuncDef {
-    let mut all_calls = Vec::new();
+    let mut all_calls = Calls::new();
     let args = func
         .args
         .iter()
@@ -70,7 +74,7 @@ pub fn typify_function<'ast>(
 fn typify_statement(
     stmt: &ast::Statement,
     fs: &mut FuncScope,
-    all_calls: &mut Vec<FuncKind>,
+    all_calls: &mut Calls,
 ) -> tst::Statement {
     println!("statement: {:?}", stmt);
     match stmt {
@@ -138,7 +142,7 @@ fn typify_statement(
 fn typify_expression(
     expr: &ast::Expression,
     fs: &mut FuncScope,
-    all_calls: &mut Vec<FuncKind>,
+    all_calls: &mut Calls,
 ) -> tst::Expression {
     let body = match &expr.body {
         ast::ExpressionBody::Literal(literal) => {
@@ -176,6 +180,7 @@ fn typify_expression(
                                 key: *prog_func_key,
                                 generics,
                                 dims,
+                                contracts: Vec::new(),
                             })
                         }
                     }
@@ -187,8 +192,8 @@ fn typify_expression(
                 .map(|arg| typify_expression(arg, fs, all_calls))
                 .collect();
             // TODO this should be an index vec
-            all_calls.push(func.clone());
-            tst::ExpressionBody::Call(tst::Call { func, args })
+            let child_key = all_calls.push(func.clone());
+            tst::ExpressionBody::Call(tst::Call { func: child_key, args })
         }
         ast::ExpressionBody::Range(start, end) => {
             let start = Box::new(typify_expression(start, fs, all_calls));
@@ -208,7 +213,7 @@ fn typify_expression(
 fn typify_literal(
     literal: &ast::Literal,
     fs: &mut FuncScope,
-    all_calls: &mut Vec<FuncKind>,
+    all_calls: &mut Calls,
 ) -> tst::Literal {
     match literal {
         ast::Literal::Int(i) => tst::Literal::Int(*i),
@@ -227,7 +232,7 @@ fn typify_literal(
 fn typify_indexed(
     indexed: &ast::Indexed,
     fs: &mut FuncScope,
-    all_calls: &mut Vec<FuncKind>,
+    all_calls: &mut Calls,
 ) -> tst::Indexed {
     let array = Box::new(typify_expression(&indexed.array, fs, all_calls));
     let indicies = indexed

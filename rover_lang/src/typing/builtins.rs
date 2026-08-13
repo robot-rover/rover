@@ -7,7 +7,7 @@ use crate::typing::{
     types::Scalar,
 };
 
-#[derive(Debug, Enum, Serialize, Deserialize, Clone, Copy)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Builtin {
     Print,
     Add,
