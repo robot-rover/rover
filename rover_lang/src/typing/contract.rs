@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ModScope, ProgramFnKey, typing::{
-        tst::{ChildFnKey, ChildKind, Program, ProgramFnCall}, types::{Dim, ResolvedType, Scalar},
+        tst::{ChildFnKey, Child, Program, ProgramFnCall}, types::{Dim, ResolvedType, Scalar},
     }
 };
 
@@ -83,7 +83,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
             .map(|i| Dim::Variable(i.try_into().unwrap()))
             .collect::<Vec<_>>();
         let contracts = func.contracts.clone();
-        let child_contracts = PartialChildContractMap::new(func.children.len());
+        let child_contracts = PartialChildContractMap::new(func.callees.len());
 
         let mut resolver = Resolver {
             program,
@@ -112,9 +112,8 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
             let caller_child_contract_map = child_contract_map[caller_key].as_mut().unwrap();
 
             let caller = &program.functions[caller_key];
-            let caller_calls_me = caller.children.iter().filter_map(|child| if let &ChildKind::Program(cfk) = child { Some(cfk) } else { None }).filter(|&cfk| caller.callees[cfk].key == func_key);
-            for cfk in caller_calls_me {
-                let pfc = &caller.callees[cfk];
+            let caller_calls_me = caller.callees.iter_enumerated().filter(|&(_key, pfk)| pfk.key == func_key);
+            for (cfk, pfc) in caller_calls_me {
                 let contract_map = func.contracts.iter().map(|my_contract| {
                     // TODO: Slow linear search... maybe contracts should be a hash map?
                     // Maybe Just during resolution?
@@ -153,11 +152,8 @@ impl CallGraph {
 
         for (my_key, func) in program.functions.iter_enumerated() {
             let my_key = NodeIndex::new(my_key.into());
-            for child in &func.children {
-                let child_node = match *child {
-                    ChildKind::Builtin(_) | ChildKind::Contract(_) => continue,
-                    ChildKind::Program(cfk) => NodeIndex::new(func.callees[cfk].key.into()),
-                };
+            for child in &func.callees {
+                let child_node = NodeIndex::new(child.key.into());
                 graph.update_edge(my_key, child_node, ());
             }
         }
@@ -201,49 +197,44 @@ impl<'a, 'ast> Resolver<'a, 'ast> {
     ) {
         assert!(depth < RESOLVER_DEPTH_LIMIT, "Resolver depth limit exceeded");
 
-        for (child_key, child) in self.program.functions[parent_func_key].children.iter_enumerated() {
-            match child {
-                ChildKind::Builtin(_) => {}
-                &ChildKind::Contract(contract_key) => {
-                    let contract =
-                        &self.program.functions[parent_func_key].contracts[contract_key];
-                    self.contracts
-                        .push(contract.subst_ty_vars(type_args, dim_args));
-                }
-                &ChildKind::Program(cfk) => {
-                    let call = &self.program.functions[parent_func_key].callees[cfk];
-                    // TODO: pfc contracts need to be substituted into the function's contracts
-                    // Way back in constraints I need to record when contracts are fulfilled
-                    //
-                    // TODO: how to handle self recursion?
-                    let subst_call = call.subst_ty_vars(type_args, dim_args);
+        let parent_func = &self.program.functions[parent_func_key];
 
-                    if self.seen.contains(&subst_call) {
-                        continue;
-                    }
+        for (child_key, call) in parent_func.callees.iter_enumerated() {
+            // TODO: pfc contracts need to be substituted into the function's contracts
+            // Way back in constraints I need to record when contracts are fulfilled
+            //
+            // TODO: how to handle self recursion?
+            let subst_call = call.subst_ty_vars(type_args, dim_args);
 
-                    let child_func = &self.program.functions[subst_call.key];
-                    let child_contract_map = child_func.contracts.iter().map(|contract| {
-                        let my_contract_key = self.contracts
-                            .push(contract.subst_ty_vars(&subst_call.generics, &subst_call.dims));
-                        my_contract_key
-                    }).collect();
-
-                    if depth == 0 && self.resolved[subst_call.key] {
-                        self.child_contracts.init_child(cfk, child_contract_map);
-                    }
-
-                    if !self.resolved[subst_call.key] {
-                        self.seen.insert(subst_call.clone());
-                        self.add_child_contracts(
-                            subst_call.key,
-                            &subst_call.generics,
-                            &subst_call.dims,
-                            depth + 1,
-                        );
-                    }
-                }
+            if self.seen.contains(&subst_call) {
+                continue;
             }
+
+            let child_func = &self.program.functions[subst_call.key];
+            let child_contract_map = child_func.contracts.iter().map(|contract| {
+                let my_contract_key = self.contracts
+                    .push(contract.subst_ty_vars(&subst_call.generics, &subst_call.dims));
+                my_contract_key
+            }).collect();
+
+            if depth == 0 && self.resolved[subst_call.key] {
+                self.child_contracts.init_child(child_key, child_contract_map);
+            }
+
+            if !self.resolved[subst_call.key] {
+                self.seen.insert(subst_call.clone());
+                self.add_child_contracts(
+                    subst_call.key,
+                    &subst_call.generics,
+                    &subst_call.dims,
+                    depth + 1,
+                );
+            }
+        }
+
+        for (contract_key, contract) in parent_func.contracts.iter_enumerated() {
+            self.contracts
+                .push(contract.subst_ty_vars(type_args, dim_args));
         }
     }
 }

@@ -7,10 +7,6 @@ use crate::{
     },
 };
 
-define_index_type! {
-    pub struct ChildKey = u32;
-}
-
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Expression {
@@ -52,7 +48,7 @@ pub enum Index {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
-pub enum ChildKind {
+pub enum Child {
     Builtin(Builtin),
     Contract(ContractKey),
     Program(ChildFnKey),
@@ -63,8 +59,6 @@ pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
     pub dims: Vec<Dim>,
-    // TODO: This is wrong?
-    pub contracts: Vec<ChildKind>,
 }
 
 impl ProgramFnCall {
@@ -81,14 +75,13 @@ impl ProgramFnCall {
                 .iter()
                 .map(|dim| dim.subst_ty_vars(dim_args))
                 .collect(),
-            contracts: Vec::new(),
         }
     }
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
-    pub func: ChildFnKey,
+    pub func: Child,
     pub args: Vec<Expression>,
 }
 
@@ -156,7 +149,6 @@ pub struct FuncDef {
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,
     pub contracts: IndexVec<ContractKey, Contract>,
-    pub children: IndexVec<ChildKey, ChildKind>,
     pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
     pub children_contract_map: ChildContractMap,
 }

@@ -36,5 +36,5 @@ functions:
             scalar: Unit
             dims: []
     contracts: []
-    children:
-      - Builtin: Print
+    callees: []
+    children_contract_map: []

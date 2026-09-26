@@ -38,8 +38,8 @@ functions:
             scalar: Integral
             dims: []
     contracts: []
-    children:
-      - Builtin: Add
+    callees: []
+    children_contract_map: []
   - is_pure: false
     generics: []
     named_dims: []
@@ -179,34 +179,28 @@ functions:
         ret:
           scalar: Integral
           dims: []
-    children:
-      - Builtin: Print
-      - Program:
-          key: 4
-          generics:
-            - Integral
-          dims:
-            - Constant: 2
-          contracts: []
-      - Builtin: Print
-      - Program:
-          key: 6
-          generics: []
-          dims: []
-          contracts: []
-      - Program:
-          key: 8
-          generics: []
-          dims: []
-          contracts: []
-      - Builtin: Print
-      - Program:
-          key: 8
-          generics: []
-          dims: []
-          contracts: []
-      - Builtin: Print
-      - Builtin: Subtract
+    callees:
+      - key: 4
+        generics:
+          - Integral
+        dims:
+          - Constant: 2
+      - key: 6
+        generics: []
+        dims: []
+      - key: 8
+        generics: []
+        dims: []
+      - key: 8
+        generics: []
+        dims: []
+    children_contract_map:
+      - - 0
+        - 1
+        - 2
+      - []
+      - []
+      - []
   - is_pure: true
     generics:
       - name: T
@@ -280,8 +274,8 @@ functions:
         ret:
           scalar: Unit
           dims: []
-    children:
-      - Contract: 0
+    callees: []
+    children_contract_map: []
   - is_pure: true
     generics: []
     named_dims:
@@ -335,8 +329,8 @@ functions:
             dims:
               - Variable: 0
     contracts: []
-    children:
-      - Builtin: Subtract
+    callees: []
+    children_contract_map: []
   - is_pure: true
     generics:
       - name: T
@@ -449,8 +443,8 @@ functions:
           scalar:
             TyVar: 0
           dims: []
-    children:
-      - Contract: 0
+    callees: []
+    children_contract_map: []
   - is_pure: true
     generics: []
     named_dims:
@@ -712,16 +706,16 @@ functions:
         ret:
           scalar: Rational
           dims: []
-    children:
-      - Builtin: Multiply
-      - Program:
-          key: 4
-          generics:
-            - Rational
-          dims:
-            - Variable: 1
-          contracts: []
-      - Builtin: Add
+    callees:
+      - key: 4
+        generics:
+          - Rational
+        dims:
+          - Variable: 1
+    children_contract_map:
+      - - 0
+        - 1
+        - 2
   - is_pure: false
     generics: []
     named_dims: []
@@ -870,14 +864,12 @@ functions:
                 - Dynamic
           slot: 4
     contracts: []
-    children:
-      - Builtin: Print
-      - Builtin: Print
-      - Program:
-          key: 0
-          generics: []
-          dims: []
-          contracts: []
+    callees:
+      - key: 0
+        generics: []
+        dims: []
+    children_contract_map:
+      - []
   - is_pure: true
     generics: []
     named_dims:
@@ -1183,12 +1175,8 @@ functions:
             dims:
               - Variable: 0
     contracts: []
-    children:
-      - Builtin: Subtract
-      - Builtin: Add
-      - Builtin: Greater
-      - Builtin: Add
-      - Builtin: Add
+    callees: []
+    children_contract_map: []
   - is_pure: true
     generics: []
     named_dims: []
@@ -1245,6 +1233,5 @@ functions:
                   scalar: Boolean
                   dims: []
     contracts: []
-    children:
-      - Builtin: Equal
-      - Builtin: Not
+    callees: []
+    children_contract_map: []
