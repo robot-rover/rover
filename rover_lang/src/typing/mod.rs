@@ -69,7 +69,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         functions: typed_funcs,
     };
 
-    resolve_contracts(&mut tst);
+    resolve_contracts(&mut tst, &ms);
 
     tst
 }

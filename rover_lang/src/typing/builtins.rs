@@ -1,4 +1,3 @@
-use enum_map::Enum;
 use serde::{Deserialize, Serialize};
 
 use crate::typing::{

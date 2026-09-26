@@ -1,16 +1,15 @@
-use index_vec::IndexVec;
+use index_vec::{IndexVec, define_index_type};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    LocalVarKey, VariableRef,
-    parser::ast::{AssignType, Ident},
-    typing::{
-        builtins::Builtin,
-        contract::{Contract, ContractKey},
-        functions::ProgramFnKey,
-        types::{Dim, ResolvedType, Scalar},
+    LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{
+        builtins::Builtin, contract::{ChildContractMap, Contract, ContractKey}, functions::ProgramFnKey, types::{Dim, ResolvedType, Scalar},
     },
 };
+
+define_index_type! {
+    pub struct ChildKey = u32;
+}
 
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -53,10 +52,10 @@ pub enum Index {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
-pub enum FuncKind {
+pub enum ChildKind {
     Builtin(Builtin),
     Contract(ContractKey),
-    Program(ProgramFnCall),
+    Program(ChildFnKey),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -64,7 +63,8 @@ pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
     pub dims: Vec<Dim>,
-    pub contracts: Vec<FuncKind>,
+    // TODO: This is wrong?
+    pub contracts: Vec<ChildKind>,
 }
 
 impl ProgramFnCall {
@@ -156,7 +156,9 @@ pub struct FuncDef {
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,
     pub contracts: IndexVec<ContractKey, Contract>,
-    pub children: IndexVec<ChildFnKey, FuncKind>,
+    pub children: IndexVec<ChildKey, ChildKind>,
+    pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
+    pub children_contract_map: ChildContractMap,
 }
 
 index_vec::define_index_type! {

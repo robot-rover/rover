@@ -5,6 +5,7 @@ expression: typed_tree
 functions:
   - is_pure: false
     generics: []
+    named_dims: []
     args: []
     ret_type:
       scalar: Unit
@@ -35,3 +36,5 @@ functions:
             scalar: Unit
             dims: []
     contracts: []
+    children:
+      - Builtin: Print

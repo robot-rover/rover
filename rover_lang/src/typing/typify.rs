@@ -3,23 +3,19 @@ use std::mem;
 use index_vec::IndexVec;
 
 use crate::{
-    parser::ast::{self, Ident},
-    typing::{
-        contract::Contract,
-        functions::{CallKind, FuncType, ModuleFnKind},
-        scope::{FuncScope, TypeScope},
-        tst::{self, ChildFnKey, FuncKind, ProgramFnCall},
+    parser::ast::{self, Ident}, typing::{
+        contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, ChildFnKey, ChildKind, ProgramFnCall},
     },
 };
 
-type Calls = IndexVec<ChildFnKey, FuncKind>;
+type Calls = IndexVec<ChildFnKey, ChildKind>;
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
     func_type: &FuncType<&'ast str>,
     fs: &mut FuncScope,
 ) -> tst::FuncDef {
-    let mut all_calls = Calls::new();
+    let mut children = Calls::new();
     let args = func
         .args
         .iter()
@@ -56,7 +52,7 @@ pub fn typify_function<'ast>(
     let body = func
         .body
         .iter()
-        .map(|stmt| typify_statement(stmt, fs, &mut all_calls))
+        .map(|stmt| typify_statement(stmt, fs, &mut children))
         .collect();
 
     tst::FuncDef {
@@ -67,7 +63,8 @@ pub fn typify_function<'ast>(
         ret_type: func_type.ret.clone(),
         body,
         contracts,
-        children: all_calls,
+        children,
+        children_contract_map: ChildContractMap::default(),
     }
 }
 
@@ -158,7 +155,7 @@ fn typify_expression(
             let call_key = call.key.get().unwrap();
             let call_kind = fs.calls.get(call_key).unwrap().as_ref().unwrap();
             let func = match call_kind {
-                CallKind::Contract(contract_key) => FuncKind::Contract(*contract_key),
+                CallKind::Contract(contract_key) => ChildKind::Contract(*contract_key),
                 CallKind::ModuleFn {
                     key,
                     generics,
@@ -166,7 +163,7 @@ fn typify_expression(
                 } => {
                     let mfk = &fs.ms.functions[*key].0;
                     match mfk {
-                        ModuleFnKind::Builtin(builtin) => FuncKind::Builtin(*builtin),
+                        ModuleFnKind::Builtin(builtin) => ChildKind::Builtin(*builtin),
                         ModuleFnKind::ProgramFn(prog_func_key) => {
                             let generics = generics
                                 .iter()
@@ -176,12 +173,12 @@ fn typify_expression(
                                 .iter()
                                 .map(|k| fs.vals.context.dim.probe_value(*k))
                                 .collect();
-                            FuncKind::Program(ProgramFnCall {
+                            ProgramFnCall {
                                 key: *prog_func_key,
                                 generics,
                                 dims,
                                 contracts: Vec::new(),
-                            })
+                            }
                         }
                     }
                 }

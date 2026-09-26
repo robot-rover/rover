@@ -5,6 +5,7 @@ expression: typed_tree
 functions:
   - is_pure: true
     generics: []
+    named_dims: []
     args:
       - - name: a
         - scalar: Integral
@@ -37,8 +38,11 @@ functions:
             scalar: Integral
             dims: []
     contracts: []
+    children:
+      - Builtin: Add
   - is_pure: false
     generics: []
+    named_dims: []
     args: []
     ret_type:
       scalar: Unit
@@ -159,10 +163,54 @@ functions:
               scalar: Integral
               dims: []
           slot: 0
-    contracts: []
+    contracts:
+      - name: zero
+        args: []
+        ret:
+          scalar: Integral
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar: Integral
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar: Integral
+          dims: []
+    children:
+      - Builtin: Print
+      - Program:
+          key: 4
+          generics:
+            - Integral
+          dims:
+            - Constant: 2
+          contracts: []
+      - Builtin: Print
+      - Program:
+          key: 6
+          generics: []
+          dims: []
+          contracts: []
+      - Program:
+          key: 8
+          generics: []
+          dims: []
+          contracts: []
+      - Builtin: Print
+      - Program:
+          key: 8
+          generics: []
+          dims: []
+          contracts: []
+      - Builtin: Print
+      - Builtin: Subtract
   - is_pure: true
     generics:
       - name: T
+    named_dims: []
     args:
       - - name: a
         - scalar:
@@ -200,23 +248,44 @@ functions:
             dims: []
     contracts:
       - name: "*"
-        ty:
-          args:
-            - - ~
-              - scalar:
-                  TyVar: 0
-                dims: []
-            - - ~
-              - scalar:
-                  TyVar: 0
-                dims: []
-          generics: []
-          named_dims: []
-          ret:
-            scalar: Unit
+        args:
+          - scalar:
+              TyVar: 0
             dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar: Unit
+          dims: []
+      - name: "*"
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar: Unit
+          dims: []
+      - name: "*"
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar: Unit
+          dims: []
+    children:
+      - Contract: 0
   - is_pure: true
     generics: []
+    named_dims:
+      - name: N
     args:
       - - name: a
         - scalar: Integral
@@ -266,9 +335,13 @@ functions:
             dims:
               - Variable: 0
     contracts: []
+    children:
+      - Builtin: Subtract
   - is_pure: true
     generics:
       - name: T
+    named_dims:
+      - name: N
     args:
       - - name: a
         - scalar:
@@ -359,16 +432,31 @@ functions:
             dims: []
     contracts:
       - name: zero
-        ty:
-          args: []
-          generics: []
-          named_dims: []
-          ret:
-            scalar:
-              TyVar: 0
-            dims: []
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+    children:
+      - Contract: 0
   - is_pure: true
     generics: []
+    named_dims:
+      - name: I
+      - name: J
+      - name: K
     args:
       - - name: a
         - scalar: Rational
@@ -608,9 +696,35 @@ functions:
             dims:
               - Variable: 0
               - Variable: 2
-    contracts: []
+    contracts:
+      - name: zero
+        args: []
+        ret:
+          scalar: Rational
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar: Rational
+          dims: []
+      - name: zero
+        args: []
+        ret:
+          scalar: Rational
+          dims: []
+    children:
+      - Builtin: Multiply
+      - Program:
+          key: 4
+          generics:
+            - Rational
+          dims:
+            - Variable: 1
+          contracts: []
+      - Builtin: Add
   - is_pure: false
     generics: []
+    named_dims: []
     args: []
     ret_type:
       scalar: Unit
@@ -756,8 +870,18 @@ functions:
                 - Dynamic
           slot: 4
     contracts: []
+    children:
+      - Builtin: Print
+      - Builtin: Print
+      - Program:
+          key: 0
+          generics: []
+          dims: []
+          contracts: []
   - is_pure: true
     generics: []
+    named_dims:
+      - name: N
     args:
       - - name: a
         - scalar: Integral
@@ -1059,8 +1183,15 @@ functions:
             dims:
               - Variable: 0
     contracts: []
+    children:
+      - Builtin: Subtract
+      - Builtin: Add
+      - Builtin: Greater
+      - Builtin: Add
+      - Builtin: Add
   - is_pure: true
     generics: []
+    named_dims: []
     args:
       - - name: maybe_tim
         - scalar: String
@@ -1114,3 +1245,6 @@ functions:
                   scalar: Boolean
                   dims: []
     contracts: []
+    children:
+      - Builtin: Equal
+      - Builtin: Not

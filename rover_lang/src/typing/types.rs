@@ -106,7 +106,7 @@ pub struct Type {
     pub dims: Option<Vec<DimKey>>,
 }
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ResolvedType {
     pub scalar: Scalar,
     pub dims: Vec<Dim>,
