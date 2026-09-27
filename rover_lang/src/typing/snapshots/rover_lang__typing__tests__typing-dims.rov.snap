@@ -169,16 +169,6 @@ functions:
         ret:
           scalar: Integral
           dims: []
-      - name: zero
-        args: []
-        ret:
-          scalar: Integral
-          dims: []
-      - name: zero
-        args: []
-        ret:
-          scalar: Integral
-          dims: []
     callees:
       - key: 4
         generics:
@@ -196,8 +186,6 @@ functions:
         dims: []
     children_contract_map:
       - - 0
-        - 1
-        - 2
       - []
       - []
       - []
@@ -241,28 +229,6 @@ functions:
             scalar: Unit
             dims: []
     contracts:
-      - name: "*"
-        args:
-          - scalar:
-              TyVar: 0
-            dims: []
-          - scalar:
-              TyVar: 0
-            dims: []
-        ret:
-          scalar: Unit
-          dims: []
-      - name: "*"
-        args:
-          - scalar:
-              TyVar: 0
-            dims: []
-          - scalar:
-              TyVar: 0
-            dims: []
-        ret:
-          scalar: Unit
-          dims: []
       - name: "*"
         args:
           - scalar:
@@ -425,18 +391,6 @@ functions:
               TyVar: 0
             dims: []
     contracts:
-      - name: zero
-        args: []
-        ret:
-          scalar:
-            TyVar: 0
-          dims: []
-      - name: zero
-        args: []
-        ret:
-          scalar:
-            TyVar: 0
-          dims: []
       - name: zero
         args: []
         ret:
@@ -696,16 +650,6 @@ functions:
         ret:
           scalar: Rational
           dims: []
-      - name: zero
-        args: []
-        ret:
-          scalar: Rational
-          dims: []
-      - name: zero
-        args: []
-        ret:
-          scalar: Rational
-          dims: []
     callees:
       - key: 4
         generics:
@@ -714,8 +658,6 @@ functions:
           - Variable: 1
     children_contract_map:
       - - 0
-        - 1
-        - 2
   - is_pure: false
     generics: []
     named_dims: []

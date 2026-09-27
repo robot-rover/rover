@@ -30,7 +30,7 @@ macro_rules! impl_unify_key {
     };
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Scalar {
     Top,
     Integral,
@@ -66,7 +66,7 @@ impl UnifyValue for Scalar {
 pub struct ScalarKey(u32);
 impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 
-#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Dim {
     Top,
     Constant(usize),
@@ -106,7 +106,7 @@ pub struct Type {
     pub dims: Option<Vec<DimKey>>,
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ResolvedType {
     pub scalar: Scalar,
     pub dims: Vec<Dim>,
@@ -129,6 +129,12 @@ impl ResolvedType {
                 .map(|d| d.subst_ty_vars(dim_args))
                 .collect(),
         }
+    }
+
+    pub fn is_generic(&self) -> bool {
+        let is_scalar_generic = matches!(self.scalar, Scalar::TyVar(_));
+        let is_dims_generic = self.dims.iter().any(|&d| matches!(d, Dim::Variable(_)));
+        is_scalar_generic || is_dims_generic
     }
 }
 

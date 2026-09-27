@@ -47,7 +47,7 @@ pub enum Index {
     Broadcast,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Child {
     Builtin(Builtin),
     Contract(ContractKey),

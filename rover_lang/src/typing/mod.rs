@@ -9,6 +9,7 @@ mod types;
 mod typify;
 mod variable;
 mod visit;
+mod unique_index_vec;
 
 pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;

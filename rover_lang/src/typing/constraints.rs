@@ -229,13 +229,13 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         .zip(func_ty.args.iter().map(|(_name, arg_ty)| arg_ty));
                     let ret_zip = iter::once((ret_ty, &func_ty.ret));
                     let mut dim_deltas = Vec::new();
-                    for (arg_tk, param_ty) in arg_zip.chain(ret_zip) {
+                    for (&arg_tk, param_ty) in arg_zip.chain(ret_zip) {
                         println!(
                             "arg: {:?}, param: {:?}",
-                            ty_scope.render_key(*arg_tk),
+                            ty_scope.render_key(arg_tk),
                             param_ty
                         );
-                        let arg_ty = ty_scope.vals.probe_value(*arg_tk);
+                        let arg_ty = ty_scope.vals.probe_value(arg_tk);
                         if let Some(arg_dims) = &arg_ty.dims {
                             dim_deltas.push(arg_dims.len() as i64 - param_ty.dims.len() as i64);
                         }
