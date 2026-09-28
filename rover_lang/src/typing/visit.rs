@@ -238,11 +238,14 @@ where
             let call_key = bs.fs.calls.push(None);
             assert!(key.replace(Some(call_key)).is_none());
 
-            bs.fs.add_constraint(Constraint::Call(CallConstraint {
-                func: func.name.as_str(),
-                args_ty,
-                ret_ty: ret_tk,
-            }, call_key));
+            bs.fs.add_constraint(Constraint::Call(
+                CallConstraint {
+                    func: func.name.as_str(),
+                    args_ty,
+                    ret_ty: ret_tk,
+                },
+                call_key,
+            ));
 
             ret_tk
         }

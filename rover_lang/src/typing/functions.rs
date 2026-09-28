@@ -2,8 +2,13 @@ use ena::unify::InPlaceUnificationTable;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey, typing::{
-        builtins::Builtin, constraints::CallConstraint, contract::ContractKey, scope::ModuleFnKey, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+    TypeKey,
+    typing::{
+        builtins::Builtin,
+        constraints::CallConstraint,
+        contract::ContractKey,
+        scope::ModuleFnKey,
+        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 

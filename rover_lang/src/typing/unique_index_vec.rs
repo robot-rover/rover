@@ -12,7 +12,10 @@ pub struct UniqueIndexVec<I: Idx, T: Hash + Clone + Eq> {
 
 impl<I: Idx, T: Hash + Clone + Eq> UniqueIndexVec<I, T> {
     pub fn new() -> Self {
-        UniqueIndexVec { index_vec: IndexVec::new(), lookup: HashMap::new() }
+        UniqueIndexVec {
+            index_vec: IndexVec::new(),
+            lookup: HashMap::new(),
+        }
     }
 
     pub fn insert(&mut self, value: T) -> I {
@@ -22,7 +25,7 @@ impl<I: Idx, T: Hash + Clone + Eq> UniqueIndexVec<I, T> {
                 let new_key = self.index_vec.push(vacant.key().clone());
                 vacant.insert(new_key);
                 new_key
-            },
+            }
         }
     }
 

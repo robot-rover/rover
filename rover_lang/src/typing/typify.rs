@@ -3,8 +3,13 @@ use std::mem;
 use index_vec::IndexVec;
 
 use crate::{
-    parser::ast::{self, Ident}, typing::{
-        constraints::CallConstraint, contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, Child, ChildFnKey, ProgramFnCall},
+    parser::ast::{self, Ident},
+    typing::{
+        constraints::CallConstraint,
+        contract::{ChildContractMap, Contract},
+        functions::{CallKind, FuncType, ModuleFnKind},
+        scope::{FuncScope, TypeScope},
+        tst::{self, Child, ChildFnKey, ProgramFnCall},
     },
 };
 
@@ -139,7 +144,11 @@ fn typify_expression(
                 CallKind::Contract(constraint) => {
                     // TODO: can remove this clone if I rework resolve/resolve_key to borrow just `vals`
                     // rather than all of `fs`
-                    let CallConstraint { func, args_ty, ret_ty } = constraint.clone();
+                    let CallConstraint {
+                        func,
+                        args_ty,
+                        ret_ty,
+                    } = constraint.clone();
                     let args = args_ty
                         .iter()
                         .map(|&k| fs.as_scope().resolve_key(k))
@@ -151,7 +160,7 @@ fn typify_expression(
                         ret,
                     };
                     Child::Contract(typed.contracts.push(contract))
-                },
+                }
                 CallKind::ModuleFn {
                     key,
                     generics,

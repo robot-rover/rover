@@ -128,8 +128,7 @@ impl ResolvedType {
     pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
         ResolvedType::new(
             self.scalar.subst_ty_vars(type_args),
-            self
-                .dims
+            self.dims
                 .iter()
                 .map(|d| d.subst_ty_vars(dim_args))
                 .collect(),

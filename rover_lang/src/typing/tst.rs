@@ -2,8 +2,13 @@ use index_vec::{IndexVec, define_index_type};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    LocalVarKey, VariableRef, parser::ast::{AssignType, Ident}, typing::{
-        builtins::Builtin, contract::{ChildContractMap, Contract, ContractKey}, functions::ProgramFnKey, types::{Dim, ResolvedType, Scalar},
+    LocalVarKey, VariableRef,
+    parser::ast::{AssignType, Ident},
+    typing::{
+        builtins::Builtin,
+        contract::{ChildContractMap, Contract, ContractKey},
+        functions::ProgramFnKey,
+        types::{Dim, ResolvedType, Scalar},
     },
 };
 
@@ -156,4 +161,3 @@ pub struct FuncDef {
 index_vec::define_index_type! {
     pub struct ChildFnKey = u32;
 }
-

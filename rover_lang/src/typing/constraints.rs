@@ -4,7 +4,8 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    CallKey, ModScope, MultiMapExt, typing::{
+    CallKey, ModScope, MultiMapExt,
+    typing::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
@@ -222,7 +223,13 @@ pub fn solve_constraints(fs: &mut FuncScope) {
 }
 
 // TODO: This TypeScopeParts could just be a `vals` borrow
-pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeParts<'a, 'ast>, func: &'n str, args_ty: &'a Vec<TypeKey>, ret_ty: &'a TypeKey) -> Result<CallKind<'n>, ()> {
+pub fn solve_call<'a, 'ast, 'n>(
+    ms: &'a ModScope<'ast>,
+    mut ty_scope: TypeScopeParts<'a, 'ast>,
+    func: &'n str,
+    args_ty: &'a Vec<TypeKey>,
+    ret_ty: &'a TypeKey,
+) -> Result<CallKind<'n>, ()> {
     let mut valid_funcs = Vec::new();
     let mut valid_vectored_funcs = Vec::new();
 
@@ -263,9 +270,7 @@ pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeP
                 }
             }),
             &[delta] if delta > 0 => ty_scope.scoped_borrow(|ts| {
-                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize)
-                    .is_ok()
-                {
+                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
                     valid_vectored_funcs.push((func_key, delta as usize));
                 }
             }),
@@ -278,8 +283,7 @@ pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeP
         &[key] => {
             let (_func_kind, only) = &ms.functions[key];
             println!("  unifying with function: {func}{:?}", Types(only));
-            let instance =
-                unify_fn_call(ty_scope, only, args_ty, *ret_ty).unwrap();
+            let instance = unify_fn_call(ty_scope, only, args_ty, *ret_ty).unwrap();
             let call_kind = CallKind::ModuleFn {
                 key,
                 generics: instance.generics,
@@ -301,9 +305,7 @@ pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeP
                 "  solved with vectored function: {func}{:?}{{{delta}}}",
                 Types(only)
             );
-            let instance =
-                unify_vectored_fn_call(ty_scope, only, args_ty, *ret_ty, delta)
-                    .unwrap();
+            let instance = unify_vectored_fn_call(ty_scope, only, args_ty, *ret_ty, delta).unwrap();
             let call_kind = CallKind::ModuleFn {
                 key,
                 generics: instance.generics,
@@ -316,15 +318,18 @@ pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeP
         }
     }
 
-    let constraint_has_ty_var =
-        args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
-            let ty = ty_scope.vals.probe_value(*ty_key);
-            let sc = ty_scope.vals.context.scalar.probe_value(ty.scalar);
-            matches!(sc, Scalar::TyVar(_))
-        });
+    let constraint_has_ty_var = args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
+        let ty = ty_scope.vals.probe_value(*ty_key);
+        let sc = ty_scope.vals.context.scalar.probe_value(ty.scalar);
+        matches!(sc, Scalar::TyVar(_))
+    });
     if constraint_has_ty_var {
         // TODO: don't clone here
-        return Ok(CallKind::Contract(CallConstraint { func, args_ty: args_ty.to_owned(), ret_ty: ret_ty.to_owned() }));
+        return Ok(CallKind::Contract(CallConstraint {
+            func,
+            args_ty: args_ty.to_owned(),
+            ret_ty: ret_ty.to_owned(),
+        }));
     } else {
         panic!("No matching function found for call to {}", func);
     }

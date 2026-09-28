@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::typing::{
-    functions::FuncType, scope::{TypeEnvironment, TypeScope}, types::{ResolvedType, Scalar},
+    functions::FuncType,
+    scope::{TypeEnvironment, TypeScope},
+    types::{ResolvedType, Scalar},
 };
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -46,7 +48,7 @@ impl Builtin {
                 generics: vec!["T"],
                 named_dims: Vec::new(),
                 ret: ResolvedType::scalar(Scalar::Unit),
-            }
+            },
         ));
 
         for sc in [Scalar::Integral, Scalar::Rational] {
