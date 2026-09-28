@@ -1,6 +1,4 @@
-use std::mem::take;
-
-use hashbrown::{HashMap, HashSet, hash_map::Entry};
+use hashbrown::HashSet;
 use index_vec::{IndexVec, index_vec};
 use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
@@ -10,7 +8,7 @@ use crate::{
     typing::{
         constraints::solve_call,
         functions::{CallKind, ModuleFnKind},
-        scope::{TypeEnvironment, TypeScope, TypeScopeParts},
+        scope::{TypeEnvironment, TypeScope},
         tst::{Child, ChildFnKey, Program, ProgramFnCall},
         types::{Dim, ResolvedType, Scalar},
         unique_index_vec::UniqueIndexVec,
@@ -44,7 +42,7 @@ impl PartialChildContractMap {
         Self(index_vec![None; num_children])
     }
 
-    pub fn init_child(
+    fn init_child(
         &mut self,
         child: ChildFnKey,
         child_map: IndexVec<ContractKey, ParentContractKey>,

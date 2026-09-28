@@ -17,6 +17,7 @@ multimap = "0.10.0"
 index_vec = { version = "0.1.4", features = ["serde"] }
 petgraph = "0.8.3"
 enum-map = "2.7.3"
+cranelift = { version = "0.136.1", features = ["jit", "module", "native", "object"] }
 # strum_macros = "0.26.4"
 # hashbrown = "0.14.5"
 # pad-adapter = "0.1"

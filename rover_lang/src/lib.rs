@@ -1,3 +1,4 @@
+mod codegen;
 mod lexer;
 mod multi;
 mod parser;
