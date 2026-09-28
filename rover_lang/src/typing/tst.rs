@@ -1,4 +1,4 @@
-use index_vec::{IndexVec, define_index_type};
+use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{

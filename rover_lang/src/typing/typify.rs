@@ -1,5 +1,3 @@
-use std::mem;
-
 use index_vec::IndexVec;
 
 use crate::{
@@ -9,7 +7,7 @@ use crate::{
         contract::{ChildContractMap, Contract},
         functions::{CallKind, FuncType, ModuleFnKind},
         scope::{FuncScope, TypeScope},
-        tst::{self, Child, ChildFnKey, ProgramFnCall},
+        tst::{self, Child, ProgramFnCall},
     },
 };
 

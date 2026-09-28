@@ -6,7 +6,6 @@ use crate::{
     typing::{
         builtins::Builtin,
         constraints::CallConstraint,
-        contract::ContractKey,
         scope::ModuleFnKey,
         types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },

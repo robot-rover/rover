@@ -33,7 +33,7 @@ enum ParentContractKey {
 #[derive(Default, Debug, Serialize, Deserialize, Clone)]
 pub struct ChildContractMap(pub IndexVec<ChildFnKey, IndexVec<ContractKey, Child>>);
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct PartialChildContractMap(
+struct PartialChildContractMap(
     pub IndexVec<ChildFnKey, Option<IndexVec<ContractKey, ParentContractKey>>>,
 );
 
@@ -130,7 +130,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
         let contracts = func.contracts.clone();
         let num_callees = func.callees.len();
 
-        let mut resolver = Resolver::new(program, module, &mut resolved, contracts, num_callees);
+        let mut resolver = Resolver::new(program, &mut resolved, contracts, num_callees);
 
         resolver.add_child_contracts(func_key, &args, &dims, 0);
 
@@ -161,11 +161,11 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                 .callees
                 .iter_enumerated()
                 .filter(|&(_key, pfk)| pfk.key == func_key);
-            for (cfk, pfc) in caller_calls_me {
+            for (cfk, _pfc) in caller_calls_me {
                 let contract_map = func
                     .contracts
                     .iter()
-                    .map(|my_contract| {
+                    .map(|_my_contract| {
                         // TODO: Slow linear search... maybe contracts should be a hash map?
                         // Maybe Just during resolution?
                         // TODO: subst'ing every contract is really slow
@@ -279,9 +279,8 @@ impl CallGraph {
     }
 }
 
-struct Resolver<'a, 'ast> {
+struct Resolver<'a> {
     program: &'a Program,
-    module: &'a ModScope<'ast>,
     resolved: &'a IndexVec<ProgramFnKey, bool>,
     // TODO: Avoid cloning contracts
     contracts: UniqueIndexVec<ContractKey, Contract>,
@@ -292,7 +291,7 @@ struct Resolver<'a, 'ast> {
 
 const RESOLVER_DEPTH_LIMIT: usize = 20;
 
-impl<'a, 'ast> Resolver<'a, 'ast> {
+impl<'a> Resolver<'a> {
     fn append_contract(&mut self, contract: Contract) -> ParentContractKey {
         if contract.is_generic() {
             ParentContractKey::Inherited(self.contracts.insert(contract))
@@ -356,14 +355,12 @@ impl<'a, 'ast> Resolver<'a, 'ast> {
 
     fn new(
         program: &'a mut Program,
-        module: &'a ModScope<'ast>,
         resolved: &'a mut IndexVec<ProgramFnKey, bool>,
         initial_contracts: IndexVec<ContractKey, Contract>,
         num_callees: usize,
     ) -> Self {
         let mut result = Self {
             program,
-            module,
             resolved,
             resolved_contracts: UniqueIndexVec::new(),
             contracts: UniqueIndexVec::new(),
