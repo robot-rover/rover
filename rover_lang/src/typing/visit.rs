@@ -242,8 +242,7 @@ where
                 func: func.name.as_str(),
                 args_ty,
                 ret_ty: ret_tk,
-                call_key,
-            }));
+            }, call_key));
 
             ret_tk
         }

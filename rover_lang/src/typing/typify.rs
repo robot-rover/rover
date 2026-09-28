@@ -4,18 +4,15 @@ use index_vec::IndexVec;
 
 use crate::{
     parser::ast::{self, Ident}, typing::{
-        contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, ChildFnKey, Child, ProgramFnCall},
+        constraints::CallConstraint, contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, Child, ChildFnKey, ProgramFnCall},
     },
 };
-
-type Calls = IndexVec<ChildFnKey, ProgramFnCall>;
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
     func_type: &FuncType<&'ast str>,
     fs: &mut FuncScope,
 ) -> tst::FuncDef {
-    let mut callees = Calls::new();
     let args = func
         .args
         .iter()
@@ -31,61 +28,45 @@ pub fn typify_function<'ast>(
         })
         .collect();
 
-    let contracts = mem::take(&mut fs.contracts)
-        .clone()
-        .iter()
-        .map(|cc| {
-            let args = cc
-                .args_ty
-                .iter()
-                .map(|&k| fs.as_scope().resolve_key(k))
-                .collect::<Vec<_>>();
-            let ret = fs.as_scope().resolve_key(cc.ret_ty);
-            Contract {
-                name: cc.func.to_string(),
-                args,
-                ret,
-            }
-        })
-        .collect();
-
-    let body = func
-        .body
-        .iter()
-        .map(|stmt| typify_statement(stmt, fs, &mut callees))
-        .collect();
-
-    tst::FuncDef {
+    let mut result = tst::FuncDef {
         is_pure: func.is_pure,
         generics: func.generics.clone(),
         named_dims,
         args,
         ret_type: func_type.ret.clone(),
-        body,
-        contracts,
+        body: Vec::new(),
+        contracts: IndexVec::new(),
         children_contract_map: ChildContractMap::default(),
-        callees,
-    }
+        callees: IndexVec::new(),
+    };
+
+    result.body = func
+        .body
+        .iter()
+        .map(|stmt| typify_statement(stmt, fs, &mut result))
+        .collect();
+
+    result
 }
 
 fn typify_statement(
     stmt: &ast::Statement,
     fs: &mut FuncScope,
-    all_calls: &mut Calls,
+    typed: &mut tst::FuncDef,
 ) -> tst::Statement {
     println!("statement: {:?}", stmt);
     match stmt {
         ast::Statement::Void(expression) => {
-            tst::Statement::Void(Box::new(typify_expression(expression, fs, all_calls)))
+            tst::Statement::Void(Box::new(typify_expression(expression, fs, typed)))
         }
         ast::Statement::VarDef(var_def) => tst::Statement::VarDef(tst::VarDef {
             is_val: var_def.is_val,
-            value: Box::new(typify_expression(&var_def.value, fs, all_calls)),
+            value: Box::new(typify_expression(&var_def.value, fs, typed)),
             slot: var_def.var_key.get().unwrap(),
         }),
         ast::Statement::Assign(assign) => {
-            let target = Box::new(typify_expression(&assign.target, fs, all_calls));
-            let value = Box::new(typify_expression(&assign.value, fs, all_calls));
+            let target = Box::new(typify_expression(&assign.target, fs, typed));
+            let value = Box::new(typify_expression(&assign.value, fs, typed));
             tst::Statement::Assign(tst::Assign {
                 target,
                 value,
@@ -94,34 +75,34 @@ fn typify_statement(
         }
         ast::Statement::ForLoop(for_loop) => {
             let var = for_loop.var_key.get().unwrap();
-            let range = Box::new(typify_expression(&for_loop.range, fs, all_calls));
+            let range = Box::new(typify_expression(&for_loop.range, fs, typed));
             let body = for_loop
                 .body
                 .iter()
-                .map(|stmt| typify_statement(stmt, fs, all_calls))
+                .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
             tst::Statement::ForLoop(tst::ForLoop { var, range, body })
         }
         ast::Statement::WhileLoop(while_loop) => {
-            let cond = Box::new(typify_expression(&while_loop.cond, fs, all_calls));
+            let cond = Box::new(typify_expression(&while_loop.cond, fs, typed));
             let body = while_loop
                 .body
                 .iter()
-                .map(|stmt| typify_statement(stmt, fs, all_calls))
+                .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
             tst::Statement::WhileLoop(tst::WhileLoop { cond, body })
         }
         ast::Statement::IfStmt(if_stmt) => {
-            let cond = Box::new(typify_expression(&if_stmt.cond, fs, all_calls));
+            let cond = Box::new(typify_expression(&if_stmt.cond, fs, typed));
             let body = if_stmt
                 .body
                 .iter()
-                .map(|stmt| typify_statement(stmt, fs, all_calls))
+                .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
             let else_body = if_stmt
                 .else_body
                 .iter()
-                .map(|stmt| typify_statement(stmt, fs, all_calls))
+                .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
             tst::Statement::IfStmt(tst::IfStmt {
                 cond,
@@ -130,7 +111,7 @@ fn typify_statement(
             })
         }
         ast::Statement::Ret(expression) => {
-            tst::Statement::Ret(Box::new(typify_expression(expression, fs, all_calls)))
+            tst::Statement::Ret(Box::new(typify_expression(expression, fs, typed)))
         }
         ast::Statement::Empty => tst::Statement::Empty,
     }
@@ -139,14 +120,14 @@ fn typify_statement(
 fn typify_expression(
     expr: &ast::Expression,
     fs: &mut FuncScope,
-    all_calls: &mut Calls,
+    typed: &mut tst::FuncDef,
 ) -> tst::Expression {
     let body = match &expr.body {
         ast::ExpressionBody::Literal(literal) => {
-            tst::ExpressionBody::Literal(typify_literal(literal, fs, all_calls))
+            tst::ExpressionBody::Literal(typify_literal(literal, fs, typed))
         }
         ast::ExpressionBody::Indexed(indexed) => {
-            tst::ExpressionBody::Indexed(typify_indexed(indexed, fs, all_calls))
+            tst::ExpressionBody::Indexed(typify_indexed(indexed, fs, typed))
         }
         ast::ExpressionBody::Ident(ident_ref) => {
             tst::ExpressionBody::Ident(ident_ref.var_key.get().unwrap())
@@ -155,7 +136,22 @@ fn typify_expression(
             let call_key = call.key.get().unwrap();
             let call_kind = fs.calls.get(call_key).unwrap().as_ref().unwrap();
             let child = match call_kind {
-                CallKind::Contract(contract_key) => Child::Contract(*contract_key),
+                CallKind::Contract(constraint) => {
+                    // TODO: can remove this clone if I rework resolve/resolve_key to borrow just `vals`
+                    // rather than all of `fs`
+                    let CallConstraint { func, args_ty, ret_ty } = constraint.clone();
+                    let args = args_ty
+                        .iter()
+                        .map(|&k| fs.as_scope().resolve_key(k))
+                        .collect::<Vec<_>>();
+                    let ret = fs.as_scope().resolve_key(ret_ty);
+                    let contract = Contract {
+                        name: func.to_string(),
+                        args,
+                        ret,
+                    };
+                    Child::Contract(typed.contracts.push(contract))
+                },
                 CallKind::ModuleFn {
                     key,
                     generics,
@@ -173,7 +169,7 @@ fn typify_expression(
                                 .iter()
                                 .map(|k| fs.vals.context.dim.probe_value(*k))
                                 .collect();
-                            Child::Program(all_calls.push(ProgramFnCall {
+                            Child::Program(typed.callees.push(ProgramFnCall {
                                 key: *prog_func_key,
                                 generics,
                                 dims,
@@ -185,14 +181,14 @@ fn typify_expression(
             let args = call
                 .args
                 .iter()
-                .map(|arg| typify_expression(arg, fs, all_calls))
+                .map(|arg| typify_expression(arg, fs, typed))
                 .collect();
             // TODO this should be an index vec
             tst::ExpressionBody::Call(tst::Call { func: child, args })
         }
         ast::ExpressionBody::Range(start, end) => {
-            let start = Box::new(typify_expression(start, fs, all_calls));
-            let end = Box::new(typify_expression(end, fs, all_calls));
+            let start = Box::new(typify_expression(start, fs, typed));
+            let end = Box::new(typify_expression(end, fs, typed));
             tst::ExpressionBody::Range(start, end)
         }
     };
@@ -208,7 +204,7 @@ fn typify_expression(
 fn typify_literal(
     literal: &ast::Literal,
     fs: &mut FuncScope,
-    all_calls: &mut Calls,
+    typed: &mut tst::FuncDef,
 ) -> tst::Literal {
     match literal {
         ast::Literal::Int(i) => tst::Literal::Int(*i),
@@ -218,7 +214,7 @@ fn typify_literal(
         ast::Literal::Array(expressions) => tst::Literal::Array(
             expressions
                 .iter()
-                .map(|e| typify_expression(e, fs, all_calls))
+                .map(|e| typify_expression(e, fs, typed))
                 .collect(),
         ),
     }
@@ -227,23 +223,23 @@ fn typify_literal(
 fn typify_indexed(
     indexed: &ast::Indexed,
     fs: &mut FuncScope,
-    all_calls: &mut Calls,
+    typed: &mut tst::FuncDef,
 ) -> tst::Indexed {
-    let array = Box::new(typify_expression(&indexed.array, fs, all_calls));
+    let array = Box::new(typify_expression(&indexed.array, fs, typed));
     let indicies = indexed
         .indicies
         .iter()
         .map(|index| match index {
             ast::Index::Single(expression) => {
-                tst::Index::Single(Box::new(typify_expression(expression, fs, all_calls)))
+                tst::Index::Single(Box::new(typify_expression(expression, fs, typed)))
             }
             ast::Index::Sliced(start, end) => {
                 let start = start
                     .as_ref()
-                    .map(|e| Box::new(typify_expression(e, fs, all_calls)));
+                    .map(|e| Box::new(typify_expression(e, fs, typed)));
                 let end = end
                     .as_ref()
-                    .map(|e| Box::new(typify_expression(e, fs, all_calls)));
+                    .map(|e| Box::new(typify_expression(e, fs, typed)));
 
                 tst::Index::Sliced(start, end)
             }

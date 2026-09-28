@@ -4,8 +4,7 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    CallKey, MultiMapExt,
-    typing::{
+    CallKey, ModScope, MultiMapExt, typing::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
@@ -23,7 +22,6 @@ pub struct CallConstraint<'ast> {
     pub func: &'ast str,
     pub args_ty: Vec<TypeKey>,
     pub ret_ty: TypeKey,
-    pub call_key: CallKey,
 }
 
 #[derive(Clone, Debug)]
@@ -38,7 +36,7 @@ pub enum Constraint<'ast> {
         ret_ty: TypeKey,
         index: Vec<IndexKind>,
     },
-    Call(CallConstraint<'ast>),
+    Call(CallConstraint<'ast>, CallKey),
 }
 
 fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
@@ -197,12 +195,11 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     fs.constraints.push_back(constraint);
                 }
             }
-            Constraint::Call(call_constraint) => {
+            Constraint::Call(call_constraint, call_key) => {
                 let CallConstraint {
                     func,
                     args_ty,
                     ret_ty,
-                    call_key,
                 } = call_constraint;
                 let ms = fs.ms;
                 let mut ty_scope = fs.as_scope();
@@ -213,126 +210,123 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     ret: *ret_ty,
                 });
                 println!("Solving call constraint for {}{:?}", func, inst);
-                let mut valid_funcs = Vec::new();
-                let mut valid_vectored_funcs = Vec::new();
-
-                for &func_key in ms.function_vis.get_iter(func) {
-                    let (_func_kind, func_ty) = &ms.functions[func_key];
-                    let mut ty_scope = fs.as_scope();
-                    println!("  trying {func}{:?}", Types(func_ty));
-                    if func_ty.args.len() != args_ty.len() {
-                        continue;
-                    }
-
-                    let arg_zip = args_ty
-                        .iter()
-                        .zip(func_ty.args.iter().map(|(_name, arg_ty)| arg_ty));
-                    let ret_zip = iter::once((ret_ty, &func_ty.ret));
-                    let mut dim_deltas = Vec::new();
-                    for (&arg_tk, param_ty) in arg_zip.chain(ret_zip) {
-                        println!(
-                            "arg: {:?}, param: {:?}",
-                            ty_scope.render_key(arg_tk),
-                            param_ty
-                        );
-                        let arg_ty = ty_scope.vals.probe_value(arg_tk);
-                        if let Some(arg_dims) = &arg_ty.dims {
-                            dim_deltas.push(arg_dims.len() as i64 - param_ty.dims.len() as i64);
-                        }
-                    }
-                    dim_deltas.sort();
-
-                    match dim_deltas
-                        .into_iter()
-                        .dedup()
-                        .collect::<Vec<_>>()
-                        .as_slice()
-                    {
-                        [] | [0] => fs.as_scope().scoped_borrow(|ts| {
-                            if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_ok() {
-                                valid_funcs.push(func_key);
-                            }
-                        }),
-                        &[delta] if delta > 0 => fs.as_scope().scoped_borrow(|ts| {
-                            if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize)
-                                .is_ok()
-                            {
-                                valid_vectored_funcs.push((func_key, delta as usize));
-                            }
-                        }),
-                        _ => {}
-                    }
-                }
-
-                match valid_funcs.as_slice() {
-                    &[] => {}
-                    &[key] => {
-                        let (_func_kind, only) = &ms.functions[key];
-                        println!("  unifying with function: {func}{:?}", Types(only));
-                        let instance =
-                            unify_fn_call(fs.as_scope(), only, args_ty, *ret_ty).unwrap();
-                        let call_kind = CallKind::ModuleFn {
-                            key,
-                            generics: instance.generics,
-                            dims: instance.dims,
-                        };
-                        assert!(mem::replace(&mut fs.calls[*call_key], Some(call_kind)).is_none());
-                        println!("  solved");
-                        continue;
-                    }
-                    _ => {
-                        fs.constraints.push_back(constraint);
-                        continue;
-                    }
-                }
-
-                match valid_vectored_funcs.as_slice() {
-                    &[] => {}
-                    &[(key, delta)] => {
-                        let (_func_kind, only) = &ms.functions[key];
-                        println!(
-                            "  solved with vectored function: {func}{:?}{{{delta}}}",
-                            Types(only)
-                        );
-                        let instance =
-                            unify_vectored_fn_call(fs.as_scope(), only, args_ty, *ret_ty, delta)
-                                .unwrap();
-                        let call_kind = CallKind::ModuleFn {
-                            key,
-                            generics: instance.generics,
-                            dims: instance.dims,
-                        };
-                        assert!(mem::replace(&mut fs.calls[*call_key], Some(call_kind)).is_none());
-                        println!("  solved");
-                        continue;
-                    }
-                    _ => {
-                        fs.constraints.push_back(constraint);
-                        continue;
-                    }
-                }
-
-                let constraint_has_ty_var =
-                    args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
-                        let ty = fs.vals.probe_value(*ty_key);
-                        let sc = fs.vals.context.scalar.probe_value(ty.scalar);
-                        matches!(sc, Scalar::TyVar(_))
-                    });
-                if constraint_has_ty_var {
-                    // TODO: don't clone here
-                    let contract_key = fs.contracts.push(call_constraint.clone());
-                    assert!(
-                        mem::replace(
-                            &mut fs.calls[*call_key],
-                            Some(CallKind::Contract(contract_key))
-                        )
-                        .is_none()
-                    );
+                if let Ok(call_kind) = solve_call(ms, fs.as_scope(), func, args_ty, ret_ty) {
+                    assert!(mem::replace(&mut fs.calls[*call_key], Some(call_kind)).is_none());
+                    println!("  solved");
                 } else {
-                    panic!("No matching function found for call to {}", func);
+                    fs.constraints.push_back(constraint);
                 }
             }
         }
+    }
+}
+
+// TODO: This TypeScopeParts could just be a `vals` borrow
+pub fn solve_call<'a, 'ast, 'n>(ms: &'a ModScope<'ast>, mut ty_scope: TypeScopeParts<'a, 'ast>, func: &'n str, args_ty: &'a Vec<TypeKey>, ret_ty: &'a TypeKey) -> Result<CallKind<'n>, ()> {
+    let mut valid_funcs = Vec::new();
+    let mut valid_vectored_funcs = Vec::new();
+
+    for &func_key in ms.function_vis.get_iter(func) {
+        let (_func_kind, func_ty) = &ms.functions[func_key];
+        println!("  trying {func}{:?}", Types(func_ty));
+        if func_ty.args.len() != args_ty.len() {
+            continue;
+        }
+
+        let arg_zip = args_ty
+            .iter()
+            .zip(func_ty.args.iter().map(|(_name, arg_ty)| arg_ty));
+        let ret_zip = iter::once((ret_ty, &func_ty.ret));
+        let mut dim_deltas = Vec::new();
+        for (&arg_tk, param_ty) in arg_zip.chain(ret_zip) {
+            println!(
+                "arg: {:?}, param: {:?}",
+                ty_scope.render_key(arg_tk),
+                param_ty
+            );
+            let arg_ty = ty_scope.vals.probe_value(arg_tk);
+            if let Some(arg_dims) = &arg_ty.dims {
+                dim_deltas.push(arg_dims.len() as i64 - param_ty.dims.len() as i64);
+            }
+        }
+        dim_deltas.sort();
+
+        match dim_deltas
+            .into_iter()
+            .dedup()
+            .collect::<Vec<_>>()
+            .as_slice()
+        {
+            [] | [0] => ty_scope.scoped_borrow(|ts| {
+                if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_ok() {
+                    valid_funcs.push(func_key);
+                }
+            }),
+            &[delta] if delta > 0 => ty_scope.scoped_borrow(|ts| {
+                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize)
+                    .is_ok()
+                {
+                    valid_vectored_funcs.push((func_key, delta as usize));
+                }
+            }),
+            _ => {}
+        }
+    }
+
+    match valid_funcs.as_slice() {
+        &[] => {}
+        &[key] => {
+            let (_func_kind, only) = &ms.functions[key];
+            println!("  unifying with function: {func}{:?}", Types(only));
+            let instance =
+                unify_fn_call(ty_scope, only, args_ty, *ret_ty).unwrap();
+            let call_kind = CallKind::ModuleFn {
+                key,
+                generics: instance.generics,
+                dims: instance.dims,
+            };
+
+            return Ok(call_kind);
+        }
+        _ => {
+            return Err(());
+        }
+    }
+
+    match valid_vectored_funcs.as_slice() {
+        &[] => {}
+        &[(key, delta)] => {
+            let (_func_kind, only) = &ms.functions[key];
+            println!(
+                "  solved with vectored function: {func}{:?}{{{delta}}}",
+                Types(only)
+            );
+            let instance =
+                unify_vectored_fn_call(ty_scope, only, args_ty, *ret_ty, delta)
+                    .unwrap();
+            let call_kind = CallKind::ModuleFn {
+                key,
+                generics: instance.generics,
+                dims: instance.dims,
+            };
+            return Ok(call_kind);
+        }
+        _ => {
+            return Err(());
+        }
+    }
+
+    let constraint_has_ty_var =
+        args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
+            let ty = ty_scope.vals.probe_value(*ty_key);
+            let sc = ty_scope.vals.context.scalar.probe_value(ty.scalar);
+            matches!(sc, Scalar::TyVar(_))
+        });
+    if constraint_has_ty_var {
+        // TODO: don't clone here
+        return Ok(CallKind::Contract(CallConstraint { func, args_ty: args_ty.to_owned(), ret_ty: ret_ty.to_owned() }));
+    } else {
+        panic!("No matching function found for call to {}", func);
     }
 }
 

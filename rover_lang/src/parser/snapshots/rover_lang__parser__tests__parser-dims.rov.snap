@@ -216,6 +216,34 @@ functions:
                 name: c
   - is_pure: true
     name:
+      name: zero
+    generics: []
+    args: []
+    ret_type:
+      scalar:
+        name: int
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 0
+  - is_pure: true
+    name:
+      name: zero
+    generics: []
+    args: []
+    ret_type:
+      scalar:
+        name: float
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Float: 0
+  - is_pure: true
+    name:
       name: sum
     generics:
       - name: T

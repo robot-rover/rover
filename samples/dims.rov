@@ -28,6 +28,12 @@ func sub_vec(a: int[N], b: int[N]) -> int[N]:
   val c: int[N] = a - b
   ret c
 
+func zero() -> int:
+  ret 0
+
+func zero() -> float:
+  ret 0.0
+
 func sum<T>(a: T[N]) -> T:
   var s: T = zero()
   for i in 0..N:

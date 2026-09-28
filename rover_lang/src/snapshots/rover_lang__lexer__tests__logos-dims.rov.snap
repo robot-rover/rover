@@ -183,6 +183,38 @@ expression: Logos test for dims.rov
 - NewlineIndent: 0
 - Func
 - Whitespace
+- Ident: zero
+- OpenParen
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- IntLiteral: 0
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: zero
+- OpenParen
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: float
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- FloatLiteral: 0
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
 - Ident: sum
 - LessThan
 - Ident: T

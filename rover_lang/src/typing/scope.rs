@@ -9,8 +9,6 @@ use crate::{
     VariableRef,
     parser::ast::*,
     typing::{
-        constraints::CallConstraint,
-        contract::ContractKey,
         format::{RenderedFunc, RenderedType},
         functions::{CallKey, CallKind, FuncInstance, FuncType, ModuleFnKind},
         types::ResolvedType,
@@ -132,6 +130,8 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             .expect(&scalar.name);
         let dims: Vec<Dim> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
 
+        // Don't use the resolved type constructor as type sigs are allowed to have Top in them
+        // for Elided dims
         ResolvedType { scalar, dims }
     }
 
@@ -249,7 +249,6 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
 
     pub fn resolve(&mut self, ty: Type) -> ResolvedType {
         let scalar = self.vals.context.scalar.probe_value(ty.scalar);
-        assert_ne!(scalar, Scalar::Top);
         let dims = ty
             .dims
             .as_ref()
@@ -257,12 +256,11 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             .iter()
             .map(|&dim| {
                 let res_dim = self.vals.context.dim.probe_value(dim);
-                assert_ne!(res_dim, Dim::Top);
                 res_dim
             })
             .collect();
 
-        ResolvedType { scalar, dims }
+        ResolvedType::new(scalar, dims)
     }
     pub fn resolve_key(&mut self, key: TypeKey) -> ResolvedType {
         let ty = self.vals.probe_value(key);
@@ -302,8 +300,7 @@ pub struct FuncScope<'ast, 'm> {
     pub ret_key: TypeKey,
 
     pub constraints: VecDeque<Constraint<'ast>>,
-    pub calls: IndexVec<CallKey, Option<CallKind>>,
-    pub contracts: IndexVec<ContractKey, CallConstraint<'ast>>,
+    pub calls: IndexVec<CallKey, Option<CallKind<'ast>>>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
@@ -323,7 +320,6 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             vals,
             locals: IndexVec::new(),
             constraints: VecDeque::new(),
-            contracts: IndexVec::new(),
             calls: IndexVec::new(),
         }
     }

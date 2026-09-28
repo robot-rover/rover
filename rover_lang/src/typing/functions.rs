@@ -2,12 +2,8 @@ use ena::unify::InPlaceUnificationTable;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey,
-    typing::{
-        builtins::Builtin,
-        contract::ContractKey,
-        scope::ModuleFnKey,
-        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+    TypeKey, typing::{
+        builtins::Builtin, constraints::CallConstraint, contract::ContractKey, scope::ModuleFnKey, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
@@ -19,8 +15,8 @@ index_vec::define_index_type! {
     pub struct CallKey = u32;
 }
 #[derive(Debug, Clone)]
-pub enum CallKind {
-    Contract(ContractKey),
+pub enum CallKind<'ast> {
+    Contract(CallConstraint<'ast>),
     ModuleFn {
         key: ModuleFnKey,
         generics: Vec<ScalarKey>,

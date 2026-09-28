@@ -163,29 +163,27 @@ functions:
               scalar: Integral
               dims: []
           slot: 0
-    contracts:
-      - name: zero
-        args: []
-        ret:
-          scalar: Integral
-          dims: []
+    contracts: []
     callees:
-      - key: 4
+      - key: 6
         generics:
           - Integral
         dims:
           - Constant: 2
-      - key: 6
-        generics: []
-        dims: []
       - key: 8
         generics: []
         dims: []
-      - key: 8
+      - key: 10
+        generics: []
+        dims: []
+      - key: 10
+        generics: []
+        dims: []
+      - key: 4
         generics: []
         dims: []
     children_contract_map:
-      - - 0
+      - - Program: 4
       - []
       - []
       - []
@@ -294,6 +292,42 @@ functions:
             scalar: Integral
             dims:
               - Variable: 0
+    contracts: []
+    callees: []
+    children_contract_map: []
+  - is_pure: true
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Integral
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 0
+          typ:
+            scalar: Integral
+            dims: []
+    contracts: []
+    callees: []
+    children_contract_map: []
+  - is_pure: true
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Rational
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Float: 0
+          typ:
+            scalar: Rational
+            dims: []
     contracts: []
     callees: []
     children_contract_map: []
@@ -644,20 +678,18 @@ functions:
             dims:
               - Variable: 0
               - Variable: 2
-    contracts:
-      - name: zero
-        args: []
-        ret:
-          scalar: Rational
-          dims: []
+    contracts: []
     callees:
-      - key: 4
+      - key: 6
         generics:
           - Rational
         dims:
           - Variable: 1
+      - key: 5
+        generics: []
+        dims: []
     children_contract_map:
-      - - 0
+      - - Program: 1
   - is_pure: false
     generics: []
     named_dims: []

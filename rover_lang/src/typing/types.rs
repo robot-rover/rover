@@ -113,22 +113,27 @@ pub struct ResolvedType {
 }
 
 impl ResolvedType {
-    pub fn scalar(sc: Scalar) -> Self {
-        ResolvedType {
-            scalar: sc,
-            dims: Vec::new(),
+    pub fn new(scalar: Scalar, dims: Vec<Dim>) -> Self {
+        assert_ne!(scalar, Scalar::Top);
+        for &dim in &dims {
+            assert_ne!(dim, Dim::Top);
         }
+        ResolvedType { scalar, dims }
+    }
+
+    pub fn scalar(sc: Scalar) -> Self {
+        Self::new(sc, Vec::new())
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
-        ResolvedType {
-            scalar: self.scalar.subst_ty_vars(type_args),
-            dims: self
+        ResolvedType::new(
+            self.scalar.subst_ty_vars(type_args),
+            self
                 .dims
                 .iter()
                 .map(|d| d.subst_ty_vars(dim_args))
                 .collect(),
-        }
+        )
     }
 
     pub fn is_generic(&self) -> bool {

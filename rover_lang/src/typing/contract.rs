@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ModScope, ProgramFnKey, typing::{
-        tst::{Child, ChildFnKey, Program, ProgramFnCall}, types::{Dim, ResolvedType, Scalar}, unique_index_vec::UniqueIndexVec,
+        constraints::solve_call, functions::{CallKind, ModuleFnKind}, scope::{TypeEnvironment, TypeScope, TypeScopeParts}, tst::{Child, ChildFnKey, Program, ProgramFnCall}, types::{Dim, ResolvedType, Scalar}, unique_index_vec::UniqueIndexVec,
     }
 };
 
@@ -151,7 +151,38 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
     }
 
     for ((func_key, op), resolved_contracts) in child_contract_map.into_iter_enumerated().zip(resolved_contracts_map) {
-        program.functions[func_key].children_contract_map = op.unwrap().finalize(todo!());
+        let resolved_contracts = resolved_contracts.unwrap().finish().into_iter().map(|contract| {
+            // TODO: this shouldn't be needed
+            let mut ty_env = TypeEnvironment::default();
+            let mut ty_scope = ty_env.as_scope();
+            let args_ty = contract.args.iter().map(|arg| ty_scope.resolved_key(arg)).collect();
+            let ret_ty = ty_scope.resolved_key(&contract.ret);
+            let resolved_call = solve_call(
+                module,
+                ty_scope,
+                &contract.name,
+                &args_ty,
+                &ret_ty,
+            );
+            let ty_scope = ty_env.as_scope(); // reborrow
+            match resolved_call {
+                Ok(CallKind::ModuleFn { key, generics, dims }) => {
+                     match module.functions[key].0 {
+                        ModuleFnKind::Builtin(builtin) => Child::Builtin(builtin),
+                        ModuleFnKind::ProgramFn(key) => {
+                            let generics = generics.into_iter().map(|sk| ty_scope.vals.context.scalar.probe_value(sk)).collect();
+                            let dims = dims.into_iter().map(|dk| ty_scope.vals.context.dim.probe_value(dk)).collect();
+                            let cfk = program.functions[func_key].callees.push(ProgramFnCall {
+                                key, generics, dims });
+                            Child::Program(cfk)
+                        },
+                    }
+                },
+                Ok(CallKind::Contract(_)) => unreachable!(),
+                Err(()) => todo!(),
+            }
+        }).collect();
+        program.functions[func_key].children_contract_map = op.unwrap().finalize(&resolved_contracts);
     }
 }
 

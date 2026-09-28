@@ -141,6 +141,32 @@ expression: lexer test for dims.rov
 - Newline
 - CloseBlock
 - Func
+- Ident: zero
+- OpenParen
+- CloseParen
+- Returns
+- Ident: int
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- IntLiteral: 0
+- Newline
+- CloseBlock
+- Func
+- Ident: zero
+- OpenParen
+- CloseParen
+- Returns
+- Ident: float
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- FloatLiteral: 0
+- Newline
+- CloseBlock
+- Func
 - Ident: sum
 - LessThan
 - Ident: T
