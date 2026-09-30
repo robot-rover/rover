@@ -31,6 +31,9 @@ pub fn typify_function<'ast>(
         })
         .collect();
 
+    // TODO: don't clone here when resolve and friends can be called on just `vals`
+    let locals = fs.locals.clone().into_iter().map(|tk| fs.as_scope().resolve_key(tk)).collect();
+
     let mut result = tst::FuncDef {
         is_pure: func.is_pure,
         generics: func.generics.clone(),
@@ -41,6 +44,7 @@ pub fn typify_function<'ast>(
         contracts: IndexVec::new(),
         children_contract_map: ChildContractMap::default(),
         callees: IndexVec::new(),
+        locals,
     };
 
     result.body = func

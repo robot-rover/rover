@@ -38,3 +38,6 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar: Integral
+        dims: []

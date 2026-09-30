@@ -156,6 +156,7 @@ pub struct FuncDef {
     pub contracts: IndexVec<ContractKey, Contract>,
     pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
     pub children_contract_map: ChildContractMap,
+    pub locals: IndexVec<LocalVarKey, ResolvedType>,
 }
 
 index_vec::define_index_type! {

@@ -1,10 +1,10 @@
-mod builtins;
+pub mod builtins;
 mod constraints;
 mod contract;
 mod format;
 mod functions;
 mod scope;
-mod tst;
+pub mod tst;
 mod types;
 mod typify;
 mod unique_index_vec;
@@ -15,7 +15,7 @@ pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
-pub use types::TypeKey;
+pub use types::{TypeKey, ResolvedType, Scalar, Dim};
 pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 
 use crate::{

@@ -40,6 +40,11 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
   - is_pure: false
     generics: []
     named_dims: []
@@ -187,6 +192,9 @@ functions:
       - []
       - []
       - []
+    locals:
+      - scalar: Integral
+        dims: []
   - is_pure: true
     generics:
       - name: T
@@ -240,6 +248,13 @@ functions:
           dims: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar:
+          TyVar: 0
+        dims: []
   - is_pure: true
     generics: []
     named_dims:
@@ -295,6 +310,16 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar: Integral
+        dims:
+          - Variable: 0
+      - scalar: Integral
+        dims:
+          - Variable: 0
+      - scalar: Integral
+        dims:
+          - Variable: 0
   - is_pure: true
     generics: []
     named_dims: []
@@ -313,6 +338,7 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals: []
   - is_pure: true
     generics: []
     named_dims: []
@@ -331,6 +357,7 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals: []
   - is_pure: true
     generics:
       - name: T
@@ -433,6 +460,16 @@ functions:
           dims: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar:
+          TyVar: 0
+        dims:
+          - Variable: 0
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar: Integral
+        dims: []
   - is_pure: true
     generics: []
     named_dims:
@@ -690,6 +727,25 @@ functions:
         dims: []
     children_contract_map:
       - - Program: 1
+    locals:
+      - scalar: Rational
+        dims:
+          - Variable: 0
+          - Variable: 1
+      - scalar: Rational
+        dims:
+          - Variable: 1
+          - Variable: 2
+      - scalar: Rational
+        dims:
+          - Variable: 0
+          - Variable: 2
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Rational
+        dims: []
   - is_pure: false
     generics: []
     named_dims: []
@@ -844,6 +900,21 @@ functions:
         dims: []
     children_contract_map:
       - []
+    locals:
+      - scalar: Integral
+        dims:
+          - Constant: 10
+      - scalar: Integral
+        dims:
+          - Dynamic
+      - scalar: Integral
+        dims:
+          - Dynamic
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims:
+          - Dynamic
   - is_pure: true
     generics: []
     named_dims:
@@ -1151,6 +1222,16 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar: Integral
+        dims:
+          - Variable: 0
+      - scalar: Boolean
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
   - is_pure: true
     generics: []
     named_dims: []
@@ -1209,3 +1290,6 @@ functions:
     contracts: []
     callees: []
     children_contract_map: []
+    locals:
+      - scalar: String
+        dims: []
