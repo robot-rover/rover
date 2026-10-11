@@ -1,4 +1,5 @@
 use cranelift::{codegen::{ir::{AbiParam, FuncRef, Signature, Type}, isa::CallConv}, module::{FuncId, Linkage, Module}};
+use enum_map::{Enum, EnumMap, enum_map};
 
 // TODO: I need a better way of determining this if we aren't
 // compiling for the host
@@ -10,30 +11,50 @@ fn c_pointer(module: &impl Module) -> Type {
     module.target_config().pointer_type()
 }
 
-#[derive(Default)]
-pub struct Runtime {
-    puts_ref: Option<FuncId>,
+#[derive(Copy, Clone, Debug, Enum)]
+pub enum RuntimeFn {
+    Puts
 }
 
-const PUTS: &str = "puts";
+impl RuntimeFn {
+    const fn name(&self) -> &'static str {
+        match self {
+            RuntimeFn::Puts => "puts",
+        }
+    }
+}
+
+pub struct Runtime {
+    fn_ptrs: EnumMap<RuntimeFn, *const u8>,
+}
 
 impl Runtime {
-    pub fn puts(&mut self, module: &mut impl Module) -> FuncId {
-        *self.puts_ref.get_or_insert_with(|| {
-            let mut signature = module.make_signature();
-            signature.params = vec![AbiParam::new(c_pointer(module))];
-            signature.returns = vec![AbiParam::new(c_int())];
-            let id = module.declare_function(PUTS, Linkage::Import, &signature).unwrap();
+    pub fn new() -> Self {
+        let fn_ptrs = enum_map! {
+            RuntimeFn::Puts => libc::puts as *const u8,
+        };
 
-            id
+        Runtime { fn_ptrs }
+    }
+
+    pub fn symbols(&self) -> impl Iterator<Item=(&'static str, *const u8)> {
+        self.fn_ptrs.iter().map(|(rf, &ptr)| {
+            (rf.name(), ptr)
         })
     }
 }
 
-pub fn symbols() -> Vec<(&'static str, *const u8)> {
-    vec![
-        // (PUTS, libc::puts as *const u8),
-        (PUTS, libc::puts as *const u8),
-    ]
-}
+pub type RuntimeCache<T> = EnumMap<RuntimeFn, Option<T>>;
 
+const PUTS: &str = "puts";
+
+pub fn declare_builtin(rf: RuntimeFn, module: &mut impl Module) -> FuncId {
+    match rf {
+        RuntimeFn::Puts => {
+            let mut signature = module.make_signature();
+            signature.params = vec![AbiParam::new(c_pointer(module))];
+            signature.returns = vec![AbiParam::new(c_int())];
+            module.declare_function(PUTS, Linkage::Import, &signature).unwrap()
+        }
+    }
+}

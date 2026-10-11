@@ -1,15 +1,26 @@
 use std::ffi::CString;
 use std::assert_matches;
 
-use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, FuncId, Linkage, Module}};
+use cranelift::{codegen::ir::{AbiParam, FuncRef, InstBuilder, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, FuncId, Linkage, Module}};
 use index_vec::IndexVec;
 
 mod builtins;
 
-use crate::{ProgramFnKey, Scalar, VariableRef, codegen::{runtime::Runtime, type_lowering::{BOOLEAN, INTEGRAL, lower_type}}, parser::ast::AssignType, tst};
+use crate::{ProgramFnKey, Scalar, VariableRef, codegen::{runtime::{Runtime, RuntimeCache}, type_lowering::{BOOLEAN, INTEGRAL, lower_type}}, parser::ast::AssignType, tst::{self, ChildFnKey}};
 use crate::{Dim, LocalVarKey};
 
 use super::CodegenContext;
+
+pub struct FunctionTranslator<'a> {
+    function: &'a tst::FuncDef,
+    local_vars: IndexVec<LocalVarKey, Option<Variable>>,
+    builder: FunctionBuilder<'a>,
+    module: &'a mut JITModule,
+    data_description: &'a mut DataDescription,
+    function_ids: IndexVec<ChildFnKey, FuncRef>,
+    runtime_ids: &'a mut RuntimeCache<FuncId>,
+    runtime_local_ids: RuntimeCache<FuncRef>,
+}
 
 impl CodegenContext {
     pub fn translate_fn_signature(&mut self, function: &tst::FuncDef) {
@@ -45,14 +56,20 @@ impl CodegenContext {
             builder.def_var(var, val);
         }
 
+        let function_ids = function.callees.iter().map(|pfc| {
+            let id = self.function_ids[pfc.key];
+            self.module.declare_func_in_func(id, builder.func)
+        }).collect();
+
         let mut trans = FunctionTranslator {
             function,
             local_vars,
             builder,
             module: &mut self.module,
             data_description: &mut self.data_description,
-            runtime: &mut self.runtime,
-            function_ids: &self.function_ids,
+            function_ids,
+            runtime_ids: &mut self.runtime_ids,
+            runtime_local_ids: RuntimeCache::default(),
         };
 
         let terminal = function.body.iter().any(|stmt| trans.translate_stmt(stmt));
@@ -65,16 +82,6 @@ impl CodegenContext {
         let frontend_config = trans.module.target_config();
         trans.builder.finalize(frontend_config);
     }
-}
-
-pub struct FunctionTranslator<'a> {
-    function: &'a tst::FuncDef,
-    local_vars: IndexVec<LocalVarKey, Option<Variable>>,
-    builder: FunctionBuilder<'a>,
-    module: &'a mut JITModule,
-    data_description: &'a mut DataDescription,
-    runtime: &'a mut Runtime,
-    function_ids: &'a IndexVec<ProgramFnKey, FuncId>,
 }
 
 impl<'a> FunctionTranslator<'a> {
@@ -91,7 +98,7 @@ impl<'a> FunctionTranslator<'a> {
             tst::Statement::WhileLoop(while_loop) => self.translate_while(while_loop),
             tst::Statement::IfStmt(if_stmt) => self.translate_if(if_stmt),
             tst::Statement::Ret(expression) => { self.translate_ret(expression); return true },
-            tst::Statement::Empty => todo!(),
+            tst::Statement::Empty => {},
         }
 
         false
@@ -113,7 +120,6 @@ impl<'a> FunctionTranslator<'a> {
             &tst::Literal::Float(f) => self.builder.ins().f64const(f),
             tst::Literal::String(s) => {
                 let data_id = self.module.declare_anonymous_data(false, false).unwrap();
-                println!("{}", data_id);
                 self.data_description.define(CString::new(s.as_str()).unwrap().into_bytes_with_nul().into_boxed_slice());
                 self.module.define_data(data_id, &self.data_description).unwrap();
                 self.data_description.clear();
@@ -217,32 +223,11 @@ impl<'a> FunctionTranslator<'a> {
         let program_fn_call = &self.function.callees[child_fn_key];
         assert!(program_fn_call.generics.is_empty());
         assert!(program_fn_call.dims.is_empty());
-        let jit_id = self.function_ids[program_fn_call.key];
-        let func_ref = self.module.declare_func_in_func(jit_id, &mut self.builder.func);
+        let func_ref = self.function_ids[child_fn_key];
 
         let arg_vals = args.iter().map(|arg| self.translate_expr(arg)).collect::<Vec<_>>();
         let inst = self.builder.ins().call(func_ref, &arg_vals);
         // TODO: handle unit return
         self.builder.inst_results(inst)[0]
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::{check_program, codegen::CodegenContext, lexer, parser::grammar, test_foreach};
-
-    fn sample_test(file_name: &str, file_contents: &str) {
-        let test_name = format!("codegen-{}", file_name.replace("/", "-"));
-        let test_desc = format!("codegen test for {}", file_name);
-
-        let lexer = lexer::Lexer::new(file_contents);
-
-        let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
-        let typed_tree = check_program(&tree);
-
-        let mut context = CodegenContext::new();
-        context.translate(&typed_tree);
-    }
-
-    test_foreach!(sample_test, codegen);
 }

@@ -1,6 +1,6 @@
-use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value, condcodes::{FloatCC, IntCC}}, frontend::FuncInstBuilder, module::{Linkage, Module}};
+use cranelift::{codegen::ir::{AbiParam, FuncRef, InstBuilder, Value, condcodes::{FloatCC, IntCC}}, frontend::FuncInstBuilder, module::{Linkage, Module}};
 
-use crate::{Scalar, builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::translate::FunctionTranslator, tst};
+use crate::{Scalar, builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{runtime::{RuntimeFn, declare_builtin}, translate::FunctionTranslator}, tst};
 
 impl<'a> FunctionTranslator<'a> {
     pub fn translate_builtin(&mut self, builtin: Builtin, args: &[tst::Expression]) -> Value {
@@ -14,12 +14,9 @@ impl<'a> FunctionTranslator<'a> {
                         sig.params.push(AbiParam::new(pointer));
                         sig.returns.push(AbiParam::new(pointer));
 
-                        // TODO: should only call this once per function
-                        let callee = self.runtime.puts(&mut self.module);
-                        let local_callee = self.module.declare_func_in_func(callee, self.builder.func);
-
                         let arg_vals = vec![self.translate_expr(arg)];
-                        let call = self.builder.ins().call(local_callee, &arg_vals);
+                        let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
+                        let call = self.builder.ins().call(fn_ref, &arg_vals);
                         self.builder.inst_results(call)[0]
                     },
                     _ => unimplemented!("write is only implemented for string"),
@@ -81,5 +78,12 @@ impl<'a> FunctionTranslator<'a> {
             },
             Builtin::StringEqual { negate } => unimplemented!(),
         }
+    }
+
+    fn get_runtime_fn_ref(&mut self, runtime_fn: RuntimeFn) -> FuncRef {
+        *self.runtime_local_ids[runtime_fn].get_or_insert_with(||{
+            let id = *self.runtime_ids[runtime_fn].get_or_insert_with(|| declare_builtin(runtime_fn, self.module));
+            self.module.declare_func_in_func(id, &mut self.builder.func)
+        })
     }
 }

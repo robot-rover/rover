@@ -27,5 +27,6 @@ fn main() {
 
     let typed_tree = typing::check_program(&tree);
     let mut context = CodegenContext::new();
-    context.translate(&typed_tree);
+    let f = context.translate(&typed_tree);
+    f();
 }
