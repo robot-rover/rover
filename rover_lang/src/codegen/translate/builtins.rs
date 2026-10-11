@@ -1,47 +1,85 @@
-use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value}, module::{Linkage, Module}};
+use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value, condcodes::{FloatCC, IntCC}}, frontend::FuncInstBuilder, module::{Linkage, Module}};
 
-use crate::{Scalar, builtins::Builtin, codegen::translate::FunctionTranslator, tst};
+use crate::{Scalar, builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::translate::FunctionTranslator, tst};
 
 impl<'a> FunctionTranslator<'a> {
     pub fn translate_builtin(&mut self, builtin: Builtin, args: &[tst::Expression]) -> Value {
-        let arg_vals = args.iter().map(|arg| self.translate_expr(arg)).collect::<Vec<_>>();
-
         match builtin {
             Builtin::Print => {
                 let [arg] = args else { panic!() };
-                assert_eq!(arg.typ.dims.len(), 0);
                 match arg.typ.scalar {
-                    Scalar::Top => todo!(),
-                    Scalar::Integral => todo!(),
-                    Scalar::Rational => todo!(),
                     Scalar::String => {
                         let mut sig = self.module.make_signature();
                         let pointer = self.module.target_config().pointer_type();
                         sig.params.push(AbiParam::new(pointer));
                         sig.returns.push(AbiParam::new(pointer));
 
-                        let callee = self.module.declare_function("puts", Linkage::Import, &sig).unwrap();
+                        // TODO: should only call this once per function
+                        let callee = self.runtime.puts(&mut self.module);
                         let local_callee = self.module.declare_func_in_func(callee, self.builder.func);
 
+                        let arg_vals = vec![self.translate_expr(arg)];
                         let call = self.builder.ins().call(local_callee, &arg_vals);
                         self.builder.inst_results(call)[0]
                     },
-                    Scalar::Boolean => todo!(),
-                    Scalar::TyVar(_) => todo!(),
-                    Scalar::Unit => todo!(),
+                    _ => unimplemented!("write is only implemented for string"),
+                }
+            }
+            Builtin::BinaryNumeric { kind, integral } => {
+                let [lhs_expr, rhs_expr] = args else { panic!() };
+                let lhs = self.translate_expr(lhs_expr);
+                let rhs = self.translate_expr(rhs_expr);
+
+                // TODO: handle overflow
+                let ins = self.builder.ins();
+                match (kind, integral) {
+                    (BinaryNumeric::Add, true) => ins.iadd(lhs, rhs),
+                    (BinaryNumeric::Add, false) => ins.fadd(lhs, rhs),
+                    (BinaryNumeric::Subtract, true) => ins.isub(lhs, rhs),
+                    (BinaryNumeric::Subtract, false) => ins.fsub(lhs, rhs),
+                    (BinaryNumeric::Multiply, true) => ins.imul(lhs, rhs),
+                    (BinaryNumeric::Multiply, false) => ins.fmul(lhs, rhs),
+                    (BinaryNumeric::Divide, true) => ins.sdiv(lhs, rhs),
+                    (BinaryNumeric::Divide, false) => ins.fdiv(lhs, rhs),
+                    (BinaryNumeric::Compare { kind, invert }, true) => {
+                        let cond = match (kind, invert) {
+                            (CompareKind::Less, false) => IntCC::SignedLessThan,
+                            (CompareKind::Less, true) => IntCC::SignedGreaterThanOrEqual,
+                            (CompareKind::Greater, false) => IntCC::SignedGreaterThan,
+                            (CompareKind::Greater, true) => IntCC::SignedLessThanOrEqual,
+                            (CompareKind::Equal, false) => IntCC::Equal,
+                            (CompareKind::Equal, true) => IntCC::NotEqual,
+                        };
+                        ins.icmp(cond, lhs, rhs)
+                    },
+                    (BinaryNumeric::Compare { kind, invert }, false) => {
+                        let cond = match (kind, invert) {
+                            (CompareKind::Less, false) => FloatCC::LessThan,
+                            (CompareKind::Less, true) => FloatCC::GreaterThanOrEqual,
+                            (CompareKind::Greater, false) => FloatCC::GreaterThan,
+                            (CompareKind::Greater, true) => FloatCC::LessThanOrEqual,
+                            (CompareKind::Equal, false) => FloatCC::Equal,
+                            (CompareKind::Equal, true) => FloatCC::OrderedNotEqual,
+                        };
+                        ins.fcmp(cond, lhs, rhs)
+                    },
                 }
             },
-            Builtin::Add => todo!(),
-            Builtin::Subtract => todo!(),
-            Builtin::Multiply => todo!(),
-            Builtin::Divide => todo!(),
-            Builtin::Equal => todo!(),
-            Builtin::NotEqual => todo!(),
-            Builtin::Less => todo!(),
-            Builtin::Greater => todo!(),
-            Builtin::LessEqual => todo!(),
-            Builtin::GreaterEqual => todo!(),
-            Builtin::Not => todo!(),
+            Builtin::UnaryNumeric { kind, integral } => {
+                let [arg] = args else { panic!() };
+                let val = self.translate_expr(arg);
+                match (kind, integral) {
+                    (UnaryNumeric::Identity, _) => val,
+                    (UnaryNumeric::Negate, true) => self.builder.ins().ineg(val),
+                    (UnaryNumeric::Negate, false) => self.builder.ins().fneg(val),
+                }
+            },
+            Builtin::Not => {
+                let [arg] = args else { panic!() };
+                let val = self.translate_expr(arg);
+                self.builder.ins().bnot(val)
+            },
+            Builtin::StringEqual { negate } => unimplemented!(),
         }
     }
 }

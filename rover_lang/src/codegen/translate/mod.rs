@@ -1,35 +1,33 @@
-use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, Linkage, Module}};
+use std::ffi::CString;
+use std::assert_matches;
+
+use cranelift::{codegen::ir::{AbiParam, InstBuilder, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, FuncId, Linkage, Module}};
 use index_vec::IndexVec;
 
 mod builtins;
 
-use crate::{VariableRef, codegen::type_lowering::{BOOLEAN, INTEGRAL, lower_type}, tst};
+use crate::{ProgramFnKey, Scalar, VariableRef, codegen::{runtime::Runtime, type_lowering::{BOOLEAN, INTEGRAL, lower_type}}, parser::ast::AssignType, tst};
 use crate::{Dim, LocalVarKey};
 
 use super::CodegenContext;
 
 impl CodegenContext {
-    fn translate(&mut self, program: &tst::Program) {
-        for function in &program.functions {
-            self.translate_fn(function);
-        }
+    pub fn translate_fn_signature(&mut self, function: &tst::FuncDef) {
+        self.module.clear_signature(&mut self.ctx.func.signature);
 
-        let id = self.module.declare_function("main", Linkage::Export, &self.ctx.func.signature).unwrap();
+        // TODO: switch calling conv to fast?
 
-        self.module.define_function(id, &mut self.ctx).unwrap();
-        self.module.clear_context(&mut self.ctx);
-        self.module.finalize_definitions().unwrap();
-        let code_ptr = self.module.get_finalized_function(id);
-        let code_fn = unsafe { std::mem::transmute::<_, fn() -> ()>(code_ptr) };
-        code_fn();
-    }
-
-    fn translate_fn(&mut self, function: &tst::FuncDef) {
         let arg_abi_ty = function.args.iter().map(|(_name, arg_ty)| lower_type(arg_ty).map(AbiParam::new)).collect::<Vec<_>>();
         self.ctx.func.signature.params.extend(arg_abi_ty.iter().flatten());
         if let Some(ty) = lower_type(&function.ret_type) {
             self.ctx.func.signature.returns.push(AbiParam::new(ty));
         }
+    }
+
+    pub fn translate_fn(&mut self, function: &tst::FuncDef) {
+        self.module.clear_context(&mut self.ctx);
+
+        self.translate_fn_signature(function);
         let mut builder = FunctionBuilder::new(&mut self.ctx.func, &mut self.builder_context);
         let entry_block = builder.create_block();
         builder.append_block_params_for_function_params(entry_block);
@@ -48,47 +46,58 @@ impl CodegenContext {
         }
 
         let mut trans = FunctionTranslator {
+            function,
             local_vars,
             builder,
             module: &mut self.module,
             data_description: &mut self.data_description,
+            runtime: &mut self.runtime,
+            function_ids: &self.function_ids,
         };
 
-        for stmt in &function.body {
-            trans.translate_stmt(stmt);
-        }
+        let terminal = function.body.iter().any(|stmt| trans.translate_stmt(stmt));
 
-        trans.builder.ins().return_(&[]);
+        // TODO: better checking of return validity in tst
+        if !terminal {
+            trans.builder.ins().return_(&[]);
+        }
 
         let frontend_config = trans.module.target_config();
         trans.builder.finalize(frontend_config);
-
-        // todo!("Return")
     }
 }
 
 pub struct FunctionTranslator<'a> {
+    function: &'a tst::FuncDef,
     local_vars: IndexVec<LocalVarKey, Option<Variable>>,
     builder: FunctionBuilder<'a>,
     module: &'a mut JITModule,
     data_description: &'a mut DataDescription,
+    runtime: &'a mut Runtime,
+    function_ids: &'a IndexVec<ProgramFnKey, FuncId>,
 }
 
 impl<'a> FunctionTranslator<'a> {
-    pub fn translate_stmt(&mut self, stmt: &tst::Statement) {
-        match stmt {
-            tst::Statement::Void(expr) => { self.translate_expr(expr); },
-            tst::Statement::VarDef(var_def) => todo!(),
-            tst::Statement::Assign(assign) => todo!(),
-            tst::Statement::ForLoop(for_loop) => todo!(),
-            tst::Statement::WhileLoop(while_loop) => todo!(),
-            tst::Statement::IfStmt(if_stmt) => todo!(),
-            tst::Statement::Ret(expression) => todo!(),
-            tst::Statement::Empty => todo!(),
-        }
+    pub fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
+        stmts.iter().any(|stmt| self.translate_stmt(stmt))
     }
 
-    pub fn translate_expr(&mut self, expr: &tst::Expression) -> Value {
+    fn translate_stmt(&mut self, stmt: &tst::Statement) -> bool {
+        match stmt {
+            tst::Statement::Void(expr) => { self.translate_expr(expr); },
+            tst::Statement::VarDef(var_def) => self.translate_var_def(var_def),
+            tst::Statement::Assign(assign) => self.translate_assign(assign),
+            tst::Statement::ForLoop(for_loop) => todo!(),
+            tst::Statement::WhileLoop(while_loop) => self.translate_while(while_loop),
+            tst::Statement::IfStmt(if_stmt) => self.translate_if(if_stmt),
+            tst::Statement::Ret(expression) => { self.translate_ret(expression); return true },
+            tst::Statement::Empty => todo!(),
+        }
+
+        false
+    }
+
+    fn translate_expr(&mut self, expr: &tst::Expression) -> Value {
         match &expr.body {
             tst::ExpressionBody::Literal(literal) => self.translate_lit(literal),
             tst::ExpressionBody::Indexed(indexed) => todo!(),
@@ -103,9 +112,11 @@ impl<'a> FunctionTranslator<'a> {
             &tst::Literal::Int(i) => self.builder.ins().iconst(INTEGRAL, i),
             &tst::Literal::Float(f) => self.builder.ins().f64const(f),
             tst::Literal::String(s) => {
-                let data_id = self.module.declare_data("StringLiteral", Linkage::Local, false, false).unwrap();
-                self.data_description.define(s.clone().into_bytes().into_boxed_slice());
+                let data_id = self.module.declare_anonymous_data(false, false).unwrap();
+                println!("{}", data_id);
+                self.data_description.define(CString::new(s.as_str()).unwrap().into_bytes_with_nul().into_boxed_slice());
                 self.module.define_data(data_id, &self.data_description).unwrap();
+                self.data_description.clear();
                 let global = self.module.declare_data_in_func(data_id, &mut self.builder.func);
                 let pointer = self.module.target_config().pointer_type();
                 self.builder.ins().symbol_value(pointer, global)
@@ -127,11 +138,92 @@ impl<'a> FunctionTranslator<'a> {
     }
 
     fn translate_call(&mut self, call: &tst::Call) -> Value {
-        match &call.func {
-            tst::Child::Builtin(builtin) => self.translate_builtin(*builtin, &call.args),
+        match call.func {
+            tst::Child::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
             tst::Child::Contract(contract_key) => todo!(),
-            tst::Child::Program(child_fn_key) => todo!(),
+            tst::Child::Program(child_fn_key) => self.translate_local_call(child_fn_key, &call.args),
         }
+    }
+
+    fn translate_var_def(&mut self, var_def: &tst::VarDef) {
+        let var = self.local_vars[var_def.slot].unwrap();
+        let val = self.translate_expr(&var_def.value);
+        self.builder.def_var(var, val);
+    }
+
+    fn translate_assign(&mut self, assign: &tst::Assign) {
+        let val = self.translate_expr(&assign.value);
+
+        assert_matches!(assign.typ, AssignType::Assign);
+        if let &tst::ExpressionBody::Ident(VariableRef::Local(key)) = &assign.target.body {
+            self.builder.def_var(self.local_vars[key].unwrap(), val)
+        } else {
+            unimplemented!("Only simple assignment is implemented");
+        }
+    }
+
+    fn translate_if(&mut self, if_stmt: &tst::IfStmt) {
+        let then_block = self.builder.create_block();
+        let else_block = self.builder.create_block();
+        let merge_block = self.builder.create_block();
+
+        let cond_val = self.translate_expr(&if_stmt.cond);
+        self.builder.ins().brif(cond_val, then_block, &[], else_block, &[]);
+
+        self.builder.switch_to_block(then_block);
+        self.builder.seal_block(then_block);
+        if !self.translate_stmts(&if_stmt.body) {
+            self.builder.ins().jump(merge_block, &[]);
+        }
+
+        self.builder.switch_to_block(else_block);
+        self.builder.seal_block(else_block);
+        if !self.translate_stmts(&if_stmt.else_body) {
+            self.builder.ins().jump(merge_block, &[]);
+        }
+
+        self.builder.switch_to_block(merge_block);
+        self.builder.seal_block(merge_block)
+    }
+
+    fn translate_while(&mut self, while_loop: &tst::WhileLoop) {
+        let header_block = self.builder.create_block();
+        let body_block = self.builder.create_block();
+        let end_block = self.builder.create_block();
+
+        self.builder.ins().jump(header_block, &[]);
+        self.builder.switch_to_block(header_block);
+
+        let cond_val = self.translate_expr(&while_loop.cond);
+        self.builder.ins().brif(cond_val, body_block, &[], end_block, &[]);
+
+        self.builder.switch_to_block(body_block);
+        self.builder.seal_block(body_block);
+        if !self.translate_stmts(&while_loop.body) {
+            self.builder.ins().jump(header_block, &[]);
+        }
+        self.builder.switch_to_block(end_block);
+
+        self.builder.seal_block(header_block);
+        self.builder.seal_block(end_block);
+    }
+
+    fn translate_ret(&mut self, expression: &tst::Expression) {
+        let val = self.translate_expr(expression);
+        self.builder.ins().return_(&[val]);
+    }
+
+    fn translate_local_call(&mut self, child_fn_key: tst::ChildFnKey, args: &[tst::Expression]) -> Value {
+        let program_fn_call = &self.function.callees[child_fn_key];
+        assert!(program_fn_call.generics.is_empty());
+        assert!(program_fn_call.dims.is_empty());
+        let jit_id = self.function_ids[program_fn_call.key];
+        let func_ref = self.module.declare_func_in_func(jit_id, &mut self.builder.func);
+
+        let arg_vals = args.iter().map(|arg| self.translate_expr(arg)).collect::<Vec<_>>();
+        let inst = self.builder.ins().call(func_ref, &arg_vals);
+        // TODO: handle unit return
+        self.builder.inst_results(inst)[0]
     }
 }
 

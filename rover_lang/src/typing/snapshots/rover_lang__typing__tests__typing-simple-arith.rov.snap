@@ -1,0 +1,434 @@
+---
+source: rover_lang/src/typing/mod.rs
+expression: typed_tree
+---
+functions:
+  - name: fib
+    is_pure: true
+    generics: []
+    named_dims: []
+    args:
+      - - name: i
+        - scalar: Integral
+          dims: []
+    ret_type:
+      scalar: Integral
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Literal:
+                        Int: 0
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Ret:
+                body:
+                  Literal:
+                    Int: 0
+                typ:
+                  scalar: Integral
+                  dims: []
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Literal:
+                        Int: 1
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Ret:
+                body:
+                  Literal:
+                    Int: 1
+                typ:
+                  scalar: Integral
+                  dims: []
+          else_body: []
+      - Ret:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Call:
+                              func: "#"
+                              args:
+                                - body:
+                                    Ident:
+                                      Local: 0
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                                - body:
+                                    Literal:
+                                      Int: 1
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                          typ:
+                            scalar: Integral
+                            dims: []
+                  typ:
+                    scalar: Integral
+                    dims: []
+                - body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Call:
+                              func: "#"
+                              args:
+                                - body:
+                                    Ident:
+                                      Local: 0
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                                - body:
+                                    Literal:
+                                      Int: 2
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                          typ:
+                            scalar: Integral
+                            dims: []
+                  typ:
+                    scalar: Integral
+                    dims: []
+          typ:
+            scalar: Integral
+            dims: []
+    contracts: []
+    callees:
+      - key: 0
+        generics: []
+        dims: []
+      - key: 0
+        generics: []
+        dims: []
+    children_contract_map:
+      - []
+      - []
+    locals:
+      - scalar: Integral
+        dims: []
+  - name: main
+    is_pure: false
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Literal:
+                Int: 2
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 0
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Literal:
+                Int: 2
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 1
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Ident:
+                        Local: 1
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"Yes!\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+          else_body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"No!\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Literal:
+                Int: 0
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 2
+      - WhileLoop:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 2
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Literal:
+                        Int: 10
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"#\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      Local: 2
+                  typ:
+                    scalar: Integral
+                    dims: []
+                typ: Assign
+                value:
+                  body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Ident:
+                              Local: 2
+                          typ:
+                            scalar: Integral
+                            dims: []
+                        - body:
+                            Literal:
+                              Int: 1
+                          typ:
+                            scalar: Integral
+                            dims: []
+                  typ:
+                    scalar: Integral
+                    dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args:
+                - body:
+                    Literal:
+                      String: "\" \""
+                  typ:
+                    scalar: String
+                    dims: []
+          typ:
+            scalar: Unit
+            dims: []
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Literal:
+                        Int: 4
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Integral
+              dims: []
+          slot: 3
+      - Assign:
+          target:
+            body:
+              Ident:
+                Local: 2
+            typ:
+              scalar: Integral
+              dims: []
+          typ: Assign
+          value:
+            body:
+              Literal:
+                Int: 0
+            typ:
+              scalar: Integral
+              dims: []
+      - WhileLoop:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 2
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Ident:
+                        Local: 3
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"f\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      Local: 2
+                  typ:
+                    scalar: Integral
+                    dims: []
+                typ: Assign
+                value:
+                  body:
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Ident:
+                              Local: 2
+                          typ:
+                            scalar: Integral
+                            dims: []
+                        - body:
+                            Literal:
+                              Int: 1
+                          typ:
+                            scalar: Integral
+                            dims: []
+                  typ:
+                    scalar: Integral
+                    dims: []
+    contracts: []
+    callees:
+      - key: 0
+        generics: []
+        dims: []
+    children_contract_map:
+      - []
+    locals:
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []

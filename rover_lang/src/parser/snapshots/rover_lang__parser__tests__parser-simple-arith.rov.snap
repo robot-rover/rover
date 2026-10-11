@@ -1,0 +1,309 @@
+---
+source: rover_lang/src/parser/mod.rs
+expression: parser test for simple/arith.rov
+---
+functions:
+  - is_pure: true
+    name:
+      name: fib
+    generics: []
+    args:
+      - - name: i
+        - scalar:
+            name: int
+          dims: []
+    ret_type:
+      scalar:
+        name: int
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "<"
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: i
+                  - body:
+                      Literal:
+                        Int: 0
+                key: ~
+          body:
+            - Ret:
+                body:
+                  Literal:
+                    Int: 0
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "=="
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: i
+                  - body:
+                      Literal:
+                        Int: 1
+                key: ~
+          body:
+            - Ret:
+                body:
+                  Literal:
+                    Int: 1
+          else_body: []
+      - Ret:
+          body:
+            Call:
+              func:
+                name: +
+              args:
+                - body:
+                    Call:
+                      func:
+                        name: fib
+                      args:
+                        - body:
+                            Call:
+                              func:
+                                name: "-"
+                              args:
+                                - body:
+                                    Ident:
+                                      ident:
+                                        name: i
+                                - body:
+                                    Literal:
+                                      Int: 1
+                              key: ~
+                      key: ~
+                - body:
+                    Call:
+                      func:
+                        name: fib
+                      args:
+                        - body:
+                            Call:
+                              func:
+                                name: "-"
+                              args:
+                                - body:
+                                    Ident:
+                                      ident:
+                                        name: i
+                                - body:
+                                    Literal:
+                                      Int: 2
+                              key: ~
+                      key: ~
+              key: ~
+  - is_pure: false
+    name:
+      name: main
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - VarDef:
+          is_val: true
+          name:
+            name: a
+          typ: ~
+          value:
+            body:
+              Literal:
+                Int: 2
+      - VarDef:
+          is_val: true
+          name:
+            name: b
+          typ: ~
+          value:
+            body:
+              Literal:
+                Int: 2
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "=="
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: a
+                  - body:
+                      Ident:
+                        ident:
+                          name: b
+                key: ~
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"Yes!\""
+                    key: ~
+          else_body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"No!\""
+                    key: ~
+      - VarDef:
+          is_val: false
+          name:
+            name: i
+          typ: ~
+          value:
+            body:
+              Literal:
+                Int: 0
+      - WhileLoop:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "<"
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: i
+                  - body:
+                      Literal:
+                        Int: 10
+                key: ~
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"#\""
+                    key: ~
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      ident:
+                        name: i
+                typ: Assign
+                value:
+                  body:
+                    Call:
+                      func:
+                        name: +
+                      args:
+                        - body:
+                            Ident:
+                              ident:
+                                name: i
+                        - body:
+                            Literal:
+                              Int: 1
+                      key: ~
+      - Void:
+          body:
+            Call:
+              func:
+                name: print
+              args:
+                - body:
+                    Literal:
+                      String: "\" \""
+              key: ~
+      - VarDef:
+          is_val: true
+          name:
+            name: fib4
+          typ: ~
+          value:
+            body:
+              Call:
+                func:
+                  name: fib
+                args:
+                  - body:
+                      Literal:
+                        Int: 4
+                key: ~
+      - Assign:
+          target:
+            body:
+              Ident:
+                ident:
+                  name: i
+          typ: Assign
+          value:
+            body:
+              Literal:
+                Int: 0
+      - WhileLoop:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "<"
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: i
+                  - body:
+                      Ident:
+                        ident:
+                          name: fib4
+                key: ~
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"f\""
+                    key: ~
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      ident:
+                        name: i
+                typ: Assign
+                value:
+                  body:
+                    Call:
+                      func:
+                        name: +
+                      args:
+                        - body:
+                            Ident:
+                              ident:
+                                name: i
+                        - body:
+                            Literal:
+                              Int: 1
+                      key: ~

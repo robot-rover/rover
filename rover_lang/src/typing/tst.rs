@@ -147,6 +147,7 @@ pub struct Program {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct FuncDef {
+    pub name: String,
     pub is_pure: bool,
     pub generics: Vec<Ident>,
     pub named_dims: Vec<Ident>,

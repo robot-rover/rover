@@ -9,16 +9,9 @@ expression: Logos test for simple/nofunc.rov
 - CloseParen
 - Colon
 - NewlineIndent: 2
-- Val
-- Whitespace
-- Ident: i
-- Whitespace
-- Assign
-- Whitespace
-- IntLiteral: 1
 - NewlineIndent: 2
 - Ident: print
 - OpenParen
-- Ident: i
+- StringLiteral: "\"Greta loves Sam\""
 - CloseParen
 - NewlineIndent: 0

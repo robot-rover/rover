@@ -1,7 +1,10 @@
+
 #[macro_export]
 macro_rules! test_foreach {
-    ($func:tt, $mod:ident) => {
-#[rustfmt::skip]
+  ($func:tt, $mod:ident) => {
+
+
+    #[rustfmt::skip]
     mod $mod {
       use super::$func;
 
@@ -24,9 +27,16 @@ macro_rules! test_foreach {
           $func(NOFUNC_PATH, NOFUNC_CONTENTS);
         }
 
+
+        #[test]
+        fn test_arith() {
+          $func(ARITH_PATH, ARITH_CONTENTS);
+        }
+
       }
     }
-    };
+
+  };
 }
 #[rustfmt::skip]
 
@@ -39,6 +49,10 @@ pub mod data {
 
     pub const NOFUNC_PATH: &str = "simple/nofunc.rov";
     pub const NOFUNC_CONTENTS: &str = include_str!("../../samples/simple/nofunc.rov");
+
+
+    pub const ARITH_PATH: &str = "simple/arith.rov";
+    pub const ARITH_CONTENTS: &str = include_str!("../../samples/simple/arith.rov");
 
   }
 }

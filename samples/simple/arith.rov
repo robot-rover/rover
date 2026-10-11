@@ -1,0 +1,26 @@
+func fib(i: int) -> int:
+  if i < 0:
+    ret 0
+  if i == 1:
+    ret 1
+  ret fib(i - 1) + fib(i - 2)
+
+proc main():
+  val a = 2
+  val b = 2
+  if a == b:
+    print("Yes!")
+  else:
+    print("No!")
+
+  var i = 0
+  while i < 10:
+    print("#")
+    i = i + 1
+
+  print(" ")
+  val fib4 = fib(4)
+  i = 0
+  while i < fib4:
+    print("f")
+    i = i + 1

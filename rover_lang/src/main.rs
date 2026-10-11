@@ -2,11 +2,14 @@ mod lexer;
 mod multi;
 mod parser;
 mod typing;
+mod codegen;
 
 pub use lexer::Lexer;
 pub use multi::MultiMapExt;
 pub use parser::grammar::ProgramParser;
 pub use typing::*;
+
+use crate::codegen::CodegenContext;
 
 #[cfg(test)]
 #[macro_use]
@@ -22,5 +25,7 @@ fn main() {
 
     let tree = ProgramParser::new().parse(lexer).unwrap();
 
-    typing::check_program(&tree);
+    let typed_tree = typing::check_program(&tree);
+    let mut context = CodegenContext::new();
+    context.translate(&typed_tree);
 }

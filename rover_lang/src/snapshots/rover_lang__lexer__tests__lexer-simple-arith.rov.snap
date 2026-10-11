@@ -1,0 +1,155 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/arith.rov
+---
+- Func
+- Ident: fib
+- OpenParen
+- Ident: i
+- Colon
+- Ident: int
+- CloseParen
+- Returns
+- Ident: int
+- Colon
+- Newline
+- OpenBlock
+- If
+- Ident: i
+- LessThan
+- IntLiteral: 0
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- IntLiteral: 0
+- Newline
+- CloseBlock
+- If
+- Ident: i
+- Equals
+- IntLiteral: 1
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- IntLiteral: 1
+- Newline
+- CloseBlock
+- Ret
+- Ident: fib
+- OpenParen
+- Ident: i
+- Subtract
+- IntLiteral: 1
+- CloseParen
+- Add
+- Ident: fib
+- OpenParen
+- Ident: i
+- Subtract
+- IntLiteral: 2
+- CloseParen
+- Newline
+- CloseBlock
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- Val
+- Ident: a
+- Assign
+- IntLiteral: 2
+- Newline
+- Val
+- Ident: b
+- Assign
+- IntLiteral: 2
+- Newline
+- If
+- Ident: a
+- Equals
+- Ident: b
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"Yes!\""
+- CloseParen
+- Newline
+- CloseBlock
+- Else
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"No!\""
+- CloseParen
+- Newline
+- CloseBlock
+- Var
+- Ident: i
+- Assign
+- IntLiteral: 0
+- Newline
+- While
+- Ident: i
+- LessThan
+- IntLiteral: 10
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"#\""
+- CloseParen
+- Newline
+- Ident: i
+- Assign
+- Ident: i
+- Add
+- IntLiteral: 1
+- Newline
+- CloseBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\" \""
+- CloseParen
+- Newline
+- Val
+- Ident: fib4
+- Assign
+- Ident: fib
+- OpenParen
+- IntLiteral: 4
+- CloseParen
+- Newline
+- Ident: i
+- Assign
+- IntLiteral: 0
+- Newline
+- While
+- Ident: i
+- LessThan
+- Ident: fib4
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"f\""
+- CloseParen
+- Newline
+- Ident: i
+- Assign
+- Ident: i
+- Add
+- IntLiteral: 1
+- Newline
+- CloseBlock
+- CloseBlock

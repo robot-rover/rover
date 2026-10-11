@@ -35,6 +35,7 @@ pub fn typify_function<'ast>(
     let locals = fs.locals.clone().into_iter().map(|tk| fs.as_scope().resolve_key(tk)).collect();
 
     let mut result = tst::FuncDef {
+        name: func.name.name.clone(),
         is_pure: func.is_pure,
         generics: func.generics.clone(),
         named_dims,

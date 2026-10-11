@@ -10,15 +10,6 @@ functions:
     args: []
     ret_type: ~
     body:
-      - VarDef:
-          is_val: true
-          name:
-            name: i
-          typ: ~
-          value:
-            body:
-              Literal:
-                Int: 1
       - Void:
           body:
             Call:
@@ -26,7 +17,6 @@ functions:
                 name: print
               args:
                 - body:
-                    Ident:
-                      ident:
-                        name: i
+                    Literal:
+                      String: "\"Greta loves Sam\""
               key: ~

@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 logos = "0.14"
-serde = { version = "1.0", features = ["derive"] }
+serde = { version = "1.0", features = ["derive", "std"] }
 ariadne = "0.5.1"
 thiserror = "2.0.12"
 lalrpop-util = "0.22.1"
@@ -18,6 +18,7 @@ index_vec = { version = "0.1.4", features = ["serde"] }
 petgraph = "0.8.3"
 enum-map = "2.7.3"
 cranelift = { version = "0.136.1", features = ["jit", "module", "native"] }
+libc = "0.2.190"
 # strum_macros = "0.26.4"
 # hashbrown = "0.14.5"
 # pad-adapter = "0.1"

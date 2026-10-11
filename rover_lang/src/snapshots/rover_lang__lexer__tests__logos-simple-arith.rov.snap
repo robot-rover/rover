@@ -1,0 +1,193 @@
+---
+source: rover_lang/src/lexer.rs
+expression: Logos test for simple/arith.rov
+---
+- Func
+- Whitespace
+- Ident: fib
+- OpenParen
+- Ident: i
+- Colon
+- Whitespace
+- Ident: int
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- Colon
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: i
+- Whitespace
+- LessThan
+- Whitespace
+- IntLiteral: 0
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- IntLiteral: 0
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: i
+- Whitespace
+- Equals
+- Whitespace
+- IntLiteral: 1
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- Ident: fib
+- OpenParen
+- Ident: i
+- Whitespace
+- Subtract
+- Whitespace
+- IntLiteral: 1
+- CloseParen
+- Whitespace
+- Add
+- Whitespace
+- Ident: fib
+- OpenParen
+- Ident: i
+- Whitespace
+- Subtract
+- Whitespace
+- IntLiteral: 2
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Proc
+- Whitespace
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: a
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 2
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: b
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 2
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: a
+- Whitespace
+- Equals
+- Whitespace
+- Ident: b
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"Yes!\""
+- CloseParen
+- NewlineIndent: 2
+- Else
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"No!\""
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 2
+- Var
+- Whitespace
+- Ident: i
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- NewlineIndent: 2
+- While
+- Whitespace
+- Ident: i
+- Whitespace
+- LessThan
+- Whitespace
+- IntLiteral: 10
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"#\""
+- CloseParen
+- NewlineIndent: 4
+- Ident: i
+- Whitespace
+- Assign
+- Whitespace
+- Ident: i
+- Whitespace
+- Add
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 0
+- NewlineIndent: 2
+- Ident: print
+- OpenParen
+- StringLiteral: "\" \""
+- CloseParen
+- NewlineIndent: 2
+- Val
+- Whitespace
+- Ident: fib4
+- Whitespace
+- Assign
+- Whitespace
+- Ident: fib
+- OpenParen
+- IntLiteral: 4
+- CloseParen
+- NewlineIndent: 2
+- Ident: i
+- Whitespace
+- Assign
+- Whitespace
+- IntLiteral: 0
+- NewlineIndent: 2
+- While
+- Whitespace
+- Ident: i
+- Whitespace
+- LessThan
+- Whitespace
+- Ident: fib4
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"f\""
+- CloseParen
+- NewlineIndent: 4
+- Ident: i
+- Whitespace
+- Assign
+- Whitespace
+- Ident: i
+- Whitespace
+- Add
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 0
