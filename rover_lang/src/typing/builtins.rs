@@ -1,5 +1,3 @@
-use std::cmp::Ordering;
-
 use serde::{Deserialize, Serialize};
 
 use crate::typing::{
@@ -11,14 +9,8 @@ use crate::typing::{
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Builtin {
     Print,
-    BinaryNumeric {
-        kind: BinaryNumeric,
-        integral: bool,
-    },
-    UnaryNumeric {
-        kind: UnaryNumeric,
-        integral: bool,
-    },
+    BinaryNumeric { kind: BinaryNumeric, integral: bool },
+    UnaryNumeric { kind: UnaryNumeric, integral: bool },
     Not,
     StringEqual { negate: bool },
 }
@@ -29,15 +21,14 @@ pub enum BinaryNumeric {
     Subtract,
     Multiply,
     Divide,
-    Compare {
-        kind: CompareKind,
-        invert: bool
-    }
+    Compare { kind: CompareKind, invert: bool },
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum CompareKind {
-    Less, Greater, Equal
+    Less,
+    Greater,
+    Equal,
 }
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -45,7 +36,6 @@ pub enum UnaryNumeric {
     Identity,
     Negate,
 }
-
 
 impl Builtin {
     pub fn get_types<'ast>() -> TypeEnvironment<'ast> {
@@ -78,18 +68,61 @@ impl Builtin {
 
         for (integral, sc) in [(true, Scalar::Integral), (false, Scalar::Rational)] {
             let binary_arith = FuncType::new_simple(vec![sc; 2], sc);
-            funcs.push((Builtin::BinaryNumeric { kind: BinaryNumeric::Add, integral }, "+", binary_arith.clone()));
-            funcs.push((Builtin::BinaryNumeric { kind: BinaryNumeric::Subtract, integral }, "-", binary_arith.clone()));
-            funcs.push((Builtin::BinaryNumeric { kind: BinaryNumeric::Multiply, integral }, "*", binary_arith.clone()));
-            funcs.push((Builtin::BinaryNumeric { kind: BinaryNumeric::Divide, integral }, "/", binary_arith));
+            funcs.push((
+                Builtin::BinaryNumeric {
+                    kind: BinaryNumeric::Add,
+                    integral,
+                },
+                "+",
+                binary_arith.clone(),
+            ));
+            funcs.push((
+                Builtin::BinaryNumeric {
+                    kind: BinaryNumeric::Subtract,
+                    integral,
+                },
+                "-",
+                binary_arith.clone(),
+            ));
+            funcs.push((
+                Builtin::BinaryNumeric {
+                    kind: BinaryNumeric::Multiply,
+                    integral,
+                },
+                "*",
+                binary_arith.clone(),
+            ));
+            funcs.push((
+                Builtin::BinaryNumeric {
+                    kind: BinaryNumeric::Divide,
+                    integral,
+                },
+                "/",
+                binary_arith,
+            ));
 
             let unary_arith = FuncType::new_simple(vec![sc], sc);
-            funcs.push((Builtin::UnaryNumeric { kind: UnaryNumeric::Identity, integral }, "+", unary_arith.clone()));
-            funcs.push((Builtin::UnaryNumeric { kind: UnaryNumeric::Negate, integral }, "-", unary_arith));
+            funcs.push((
+                Builtin::UnaryNumeric {
+                    kind: UnaryNumeric::Identity,
+                    integral,
+                },
+                "+",
+                unary_arith.clone(),
+            ));
+            funcs.push((
+                Builtin::UnaryNumeric {
+                    kind: UnaryNumeric::Negate,
+                    integral,
+                },
+                "-",
+                unary_arith,
+            ));
 
             let binary_logical = FuncType::new_simple(vec![sc; 2], Scalar::Boolean);
-            let bl = |kind, invert| {
-                Builtin::BinaryNumeric { kind: BinaryNumeric::Compare { kind, invert }, integral }
+            let bl = |kind, invert| Builtin::BinaryNumeric {
+                kind: BinaryNumeric::Compare { kind, invert },
+                integral,
             };
             funcs.push((bl(CompareKind::Equal, false), "==", binary_logical.clone()));
             funcs.push((bl(CompareKind::Equal, true), "!=", binary_logical.clone()));
@@ -106,7 +139,11 @@ impl Builtin {
         ));
 
         let string_logical = FuncType::new_simple(vec![Scalar::String; 2], Scalar::Boolean);
-        funcs.push((Builtin::StringEqual { negate: false }, "==", string_logical.clone()));
+        funcs.push((
+            Builtin::StringEqual { negate: false },
+            "==",
+            string_logical.clone(),
+        ));
         funcs.push((Builtin::StringEqual { negate: true }, "!=", string_logical));
 
         funcs

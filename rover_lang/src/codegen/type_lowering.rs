@@ -1,4 +1,4 @@
-use cranelift::codegen::ir::{AbiParam, Type, types};
+use cranelift::codegen::ir::{Type, types};
 
 use crate::{ResolvedType, Scalar};
 

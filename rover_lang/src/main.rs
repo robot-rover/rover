@@ -1,8 +1,8 @@
+mod codegen;
 mod lexer;
 mod multi;
 mod parser;
 mod typing;
-mod codegen;
 
 pub use lexer::Lexer;
 pub use multi::MultiMapExt;

@@ -4,6 +4,7 @@ mod multi;
 mod parser;
 mod typing;
 
+pub use codegen::CodegenContext;
 pub use lexer::Lexer;
 pub use multi::MultiMapExt;
 pub use parser::grammar::ProgramParser;

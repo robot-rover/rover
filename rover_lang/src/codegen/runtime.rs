@@ -1,4 +1,7 @@
-use cranelift::{codegen::{ir::{AbiParam, FuncRef, Signature, Type}, isa::CallConv}, module::{FuncId, Linkage, Module}};
+use cranelift::{
+    codegen::ir::{AbiParam, Type},
+    module::{FuncId, Linkage, Module},
+};
 use enum_map::{Enum, EnumMap, enum_map};
 
 // TODO: I need a better way of determining this if we aren't
@@ -13,7 +16,7 @@ fn c_pointer(module: &impl Module) -> Type {
 
 #[derive(Copy, Clone, Debug, Enum)]
 pub enum RuntimeFn {
-    Puts
+    Puts,
 }
 
 impl RuntimeFn {
@@ -37,10 +40,8 @@ impl Runtime {
         Runtime { fn_ptrs }
     }
 
-    pub fn symbols(&self) -> impl Iterator<Item=(&'static str, *const u8)> {
-        self.fn_ptrs.iter().map(|(rf, &ptr)| {
-            (rf.name(), ptr)
-        })
+    pub fn symbols(&self) -> impl Iterator<Item = (&'static str, *const u8)> {
+        self.fn_ptrs.iter().map(|(rf, &ptr)| (rf.name(), ptr))
     }
 }
 
@@ -54,7 +55,9 @@ pub fn declare_builtin(rf: RuntimeFn, module: &mut impl Module) -> FuncId {
             let mut signature = module.make_signature();
             signature.params = vec![AbiParam::new(c_pointer(module))];
             signature.returns = vec![AbiParam::new(c_int())];
-            module.declare_function(PUTS, Linkage::Import, &signature).unwrap()
+            module
+                .declare_function(PUTS, Linkage::Import, &signature)
+                .unwrap()
         }
     }
 }

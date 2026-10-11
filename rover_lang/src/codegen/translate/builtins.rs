@@ -1,6 +1,20 @@
-use cranelift::{codegen::ir::{AbiParam, FuncRef, InstBuilder, Value, condcodes::{FloatCC, IntCC}}, frontend::FuncInstBuilder, module::{Linkage, Module}};
+use cranelift::{
+    codegen::ir::{
+        AbiParam, FuncRef, InstBuilder, Value,
+        condcodes::{FloatCC, IntCC},
+    },
+    module::Module,
+};
 
-use crate::{Scalar, builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{runtime::{RuntimeFn, declare_builtin}, translate::FunctionTranslator}, tst};
+use crate::{
+    Scalar,
+    builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric},
+    codegen::{
+        runtime::{RuntimeFn, declare_builtin},
+        translate::FunctionTranslator,
+    },
+    tst,
+};
 
 impl<'a> FunctionTranslator<'a> {
     pub fn translate_builtin(&mut self, builtin: Builtin, args: &[tst::Expression]) -> Value {
@@ -18,7 +32,7 @@ impl<'a> FunctionTranslator<'a> {
                         let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
                         let call = self.builder.ins().call(fn_ref, &arg_vals);
                         self.builder.inst_results(call)[0]
-                    },
+                    }
                     _ => unimplemented!("write is only implemented for string"),
                 }
             }
@@ -48,7 +62,7 @@ impl<'a> FunctionTranslator<'a> {
                             (CompareKind::Equal, true) => IntCC::NotEqual,
                         };
                         ins.icmp(cond, lhs, rhs)
-                    },
+                    }
                     (BinaryNumeric::Compare { kind, invert }, false) => {
                         let cond = match (kind, invert) {
                             (CompareKind::Less, false) => FloatCC::LessThan,
@@ -59,9 +73,9 @@ impl<'a> FunctionTranslator<'a> {
                             (CompareKind::Equal, true) => FloatCC::OrderedNotEqual,
                         };
                         ins.fcmp(cond, lhs, rhs)
-                    },
+                    }
                 }
-            },
+            }
             Builtin::UnaryNumeric { kind, integral } => {
                 let [arg] = args else { panic!() };
                 let val = self.translate_expr(arg);
@@ -70,19 +84,20 @@ impl<'a> FunctionTranslator<'a> {
                     (UnaryNumeric::Negate, true) => self.builder.ins().ineg(val),
                     (UnaryNumeric::Negate, false) => self.builder.ins().fneg(val),
                 }
-            },
+            }
             Builtin::Not => {
                 let [arg] = args else { panic!() };
                 let val = self.translate_expr(arg);
                 self.builder.ins().bnot(val)
-            },
-            Builtin::StringEqual { negate } => unimplemented!(),
+            }
+            Builtin::StringEqual { negate: _ } => unimplemented!(),
         }
     }
 
     fn get_runtime_fn_ref(&mut self, runtime_fn: RuntimeFn) -> FuncRef {
-        *self.runtime_local_ids[runtime_fn].get_or_insert_with(||{
-            let id = *self.runtime_ids[runtime_fn].get_or_insert_with(|| declare_builtin(runtime_fn, self.module));
+        *self.runtime_local_ids[runtime_fn].get_or_insert_with(|| {
+            let id = *self.runtime_ids[runtime_fn]
+                .get_or_insert_with(|| declare_builtin(runtime_fn, self.module));
             self.module.declare_func_in_func(id, &mut self.builder.func)
         })
     }

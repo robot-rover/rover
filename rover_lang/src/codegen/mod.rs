@@ -1,11 +1,19 @@
-use cranelift::{jit::{JITBuilder, JITModule}, module::{DataDescription, FuncId, Linkage, Module}, prelude::*};
+use cranelift::{
+    jit::{JITBuilder, JITModule},
+    module::{DataDescription, FuncId, Linkage, Module},
+    prelude::*,
+};
 use index_vec::IndexVec;
 
-use crate::{ProgramFnKey, VariableRef, codegen::runtime::{Runtime, RuntimeCache}, tst};
+use crate::{
+    ProgramFnKey,
+    codegen::runtime::{Runtime, RuntimeCache},
+    tst,
+};
 
+mod runtime;
 mod translate;
 mod type_lowering;
-mod runtime;
 
 pub struct CodegenContext {
     builder_context: FunctionBuilderContext,
@@ -44,23 +52,34 @@ impl CodegenContext {
 
     pub fn translate(&mut self, program: &tst::Program) -> fn() {
         let mut main_id = None;
-        self.function_ids = program.functions.iter().map(|f| {
-            let is_main = &f.name == "main";
-            let linkage = if is_main {
-                Linkage::Export
-            } else {
-                Linkage::Local
-            };
-            self.translate_fn_signature(f);
-            let id = self.module.declare_function(f.name.as_str(), linkage, &self.ctx.func.signature).unwrap();
-            if is_main { main_id = Some(id) }
-            id
-        }).collect();
+        self.function_ids = program
+            .functions
+            .iter()
+            .map(|f| {
+                let is_main = &f.name == "main";
+                let linkage = if is_main {
+                    Linkage::Export
+                } else {
+                    Linkage::Local
+                };
+                self.translate_fn_signature(f);
+                let id = self
+                    .module
+                    .declare_function(f.name.as_str(), linkage, &self.ctx.func.signature)
+                    .unwrap();
+                if is_main {
+                    main_id = Some(id)
+                }
+                id
+            })
+            .collect();
 
         for (func_id, function) in program.functions.iter_enumerated() {
             self.translate_fn(function);
             println!("{}", self.ctx.func.display());
-            self.module.define_function(self.function_ids[func_id], &mut self.ctx).unwrap();
+            self.module
+                .define_function(self.function_ids[func_id], &mut self.ctx)
+                .unwrap();
         }
 
         self.module.clear_context(&mut self.ctx);
@@ -70,7 +89,6 @@ impl CodegenContext {
         let code_fn = unsafe { std::mem::transmute::<_, fn() -> ()>(code_ptr) };
         code_fn
     }
-
 }
 
 #[cfg(test)]

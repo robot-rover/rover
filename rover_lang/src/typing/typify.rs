@@ -32,7 +32,12 @@ pub fn typify_function<'ast>(
         .collect();
 
     // TODO: don't clone here when resolve and friends can be called on just `vals`
-    let locals = fs.locals.clone().into_iter().map(|tk| fs.as_scope().resolve_key(tk)).collect();
+    let locals = fs
+        .locals
+        .clone()
+        .into_iter()
+        .map(|tk| fs.as_scope().resolve_key(tk))
+        .collect();
 
     let mut result = tst::FuncDef {
         name: func.name.name.clone(),

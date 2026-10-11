@@ -15,7 +15,7 @@ pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
-pub use types::{TypeKey, ResolvedType, Scalar, Dim};
+pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
 
 use crate::{
