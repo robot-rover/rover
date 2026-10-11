@@ -935,6 +935,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "rover_cli"
+version = "0.1.0"
+dependencies = [
+ "rover_lang",
+]
+
+[[package]]
 name = "rover_lang"
 version = "0.1.0"
 dependencies = [
