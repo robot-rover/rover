@@ -8,7 +8,8 @@ fn main() {
     let tree = ProgramParser::new().parse(lexer).unwrap();
 
     let typed_tree = check_program(&tree);
-    let mut context = CodegenContext::new(Runtime::new());
-    let f = context.translate(&typed_tree);
+    let mut context = CodegenContext::new(Runtime::new(), &typed_tree);
+    let main_key = typed_tree.functions.iter_enumerated().filter(|(k,f)| &f.name == "main" ).next().unwrap().0;
+    let f = context.translate(main_key);
     unsafe { f() };
 }

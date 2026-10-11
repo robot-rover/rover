@@ -187,6 +187,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
         .into_iter_enumerated()
         .zip(resolved_contracts_map)
     {
+        let mut pccm = op.unwrap();
         let resolved_contracts = resolved_contracts
             .unwrap()
             .finish()
@@ -211,6 +212,9 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                     }) => match module.functions[key].0 {
                         ModuleFnKind::Builtin(builtin) => Child::Builtin(builtin),
                         ModuleFnKind::ProgramFn(key) => {
+                            // TODO: it should be fine for the resolution function to have contracts
+                            // as long as they can be immediately resolved here
+                            assert!(program.functions[key].contracts.is_empty());
                             let generics = generics
                                 .into_iter()
                                 .map(|sk| ty_scope.vals.context.scalar.probe_value(sk))
@@ -224,6 +228,8 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                                 generics,
                                 dims,
                             });
+                            // Add an entry for the resolver
+                            pccm.0.push(Some(IndexVec::new()));
                             Child::Program(cfk)
                         }
                     },
@@ -233,7 +239,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
             })
             .collect();
         program.functions[func_key].children_contract_map =
-            op.unwrap().finalize(&resolved_contracts);
+            pccm.finalize(&resolved_contracts);
     }
 }
 

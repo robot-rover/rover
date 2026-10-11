@@ -194,6 +194,7 @@ functions:
       - []
       - []
       - []
+      - []
     locals:
       - scalar: Integral
         dims: []
@@ -735,6 +736,7 @@ functions:
         dims: []
     children_contract_map:
       - - Program: 1
+      - []
     locals:
       - scalar: Rational
         dims:

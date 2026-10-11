@@ -2,16 +2,13 @@ use std::assert_matches;
 use std::ffi::CString;
 
 use cranelift::{
-    codegen::ir::{AbiParam, FuncRef, InstBuilder, Value},
-    frontend::{FunctionBuilder, Variable},
-    jit::JITModule,
-    module::{DataDescription, FuncId, Module},
+    codegen::ir::{AbiParam, FuncRef, InstBuilder, Signature, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, FuncId, Module},
 };
 use index_vec::IndexVec;
 
 mod builtins;
 
-use crate::LocalVarKey;
+use crate::{LocalVarKey, ProgramFnKey, codegen::{MonoCall, MonoContract}, tst::ProgramFnCall};
 use crate::{
     VariableRef,
     codegen::{
@@ -33,33 +30,65 @@ pub struct FunctionTranslator<'a> {
     function_ids: IndexVec<ChildFnKey, FuncRef>,
     runtime_ids: &'a mut RuntimeCache<FuncId>,
     runtime_local_ids: RuntimeCache<FuncRef>,
+    mono_call: &'a MonoCall,
+}
+pub fn translate_fn_signature(program: &tst::Program, module: &mut impl Module, func_call: &ProgramFnCall) -> Signature {
+    // TODO: switch this back to using a shared signature?
+    let function = &program.functions[func_call.key];
+    let mut signature = module.make_signature();
+
+    // TODO: switch calling conv to fast?
+
+    signature.params = function
+        .args
+        .iter()
+        .map(|(_name, arg_ty)| lower_type(arg_ty, func_call).map(AbiParam::new))
+        .flatten()
+        .collect();
+    signature.returns = lower_type(&function.ret_type, func_call).into_iter().map(AbiParam::new).collect();
+
+    signature
 }
 
-impl CodegenContext {
-    pub fn translate_fn_signature(&mut self, function: &tst::FuncDef) {
-        self.module.clear_signature(&mut self.ctx.func.signature);
 
-        // TODO: switch calling conv to fast?
-
-        let arg_abi_ty = function
-            .args
-            .iter()
-            .map(|(_name, arg_ty)| lower_type(arg_ty).map(AbiParam::new))
-            .collect::<Vec<_>>();
-        self.ctx
-            .func
-            .signature
-            .params
-            .extend(arg_abi_ty.iter().flatten());
-        if let Some(ty) = lower_type(&function.ret_type) {
-            self.ctx.func.signature.returns.push(AbiParam::new(ty));
-        }
-    }
-
-    pub fn translate_fn(&mut self, function: &tst::FuncDef) {
+impl<'a> CodegenContext<'a> {
+    pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FuncId) {
         self.module.clear_context(&mut self.ctx);
 
-        self.translate_fn_signature(function);
+        self.ctx.func.signature = translate_fn_signature(self.program, &mut self.module, &mono_call.pfc);
+
+        let function = &self.program.functions[mono_call.pfc.key];
+        println!("callees: {:#?}, ccm: {:#?}", function.callees, function.children_contract_map);
+        let function_ids = function
+            .callees
+            .iter_enumerated()
+            .map(|(cfk, pfc)| {
+                // TODO: don't clone here!
+                let pfc = pfc.clone();
+                let function = &self.program.functions[mono_call.pfc.key];
+                let contracts = function.children_contract_map.0[cfk].iter().map(|&c| {
+                    match c {
+                        tst::Child::Builtin(builtin) => MonoContract::Builtin(builtin),
+                        tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
+                        tst::Child::Program(child_fn_key) => {
+                            let pfc = function.callees[child_fn_key].clone();
+                            let contracts = IndexVec::new();
+
+                            // TODO: assuming fulfilling functions have no contracts of their own
+                            assert!(self.program.functions[pfc.key].contracts.is_empty());
+
+                            let func_id = self.get_fn_id(&MonoCall { pfc, contracts });
+                            let func_ref = self.module.declare_func_in_func(func_id, &mut self.ctx.func);
+                            MonoContract::FuncRef(func_ref)
+                        },
+                    }
+                }).collect();
+                let id = self.get_fn_id(&MonoCall { pfc, contracts });
+                // TODO: deduplicate these
+                self.module.declare_func_in_func(id, &mut self.ctx.func)
+            })
+            .collect();
+
         let mut builder = FunctionBuilder::new(&mut self.ctx.func, &mut self.builder_context);
         let entry_block = builder.create_block();
         builder.append_block_params_for_function_params(entry_block);
@@ -69,7 +98,7 @@ impl CodegenContext {
         let local_vars = function
             .locals
             .iter()
-            .map(|ty| lower_type(ty).map(|ty| builder.declare_var(ty)))
+            .map(|ty| lower_type(ty, &mono_call.pfc).map(|ty| builder.declare_var(ty)))
             .collect::<IndexVec<_, _>>();
 
         // Assign the block parameters to the variables
@@ -78,15 +107,6 @@ impl CodegenContext {
             let val = builder.block_params(entry_block)[arg_idx];
             builder.def_var(var, val);
         }
-
-        let function_ids = function
-            .callees
-            .iter()
-            .map(|pfc| {
-                let id = self.function_ids[pfc.key];
-                self.module.declare_func_in_func(id, builder.func)
-            })
-            .collect();
 
         let mut trans = FunctionTranslator {
             function,
@@ -97,6 +117,7 @@ impl CodegenContext {
             function_ids,
             runtime_ids: &mut self.runtime_ids,
             runtime_local_ids: RuntimeCache::default(),
+            mono_call: &mono_call,
         };
 
         let terminal = function.body.iter().any(|stmt| trans.translate_stmt(stmt));
@@ -108,6 +129,10 @@ impl CodegenContext {
 
         let frontend_config = trans.module.target_config();
         trans.builder.finalize(frontend_config);
+
+        self.module
+            .define_function(func_id, &mut self.ctx)
+            .unwrap();
     }
 }
 
@@ -125,7 +150,7 @@ impl<'a> FunctionTranslator<'a> {
             tst::Statement::Assign(assign) => self.translate_assign(assign),
             tst::Statement::ForLoop(_for_loop) => todo!(),
             tst::Statement::WhileLoop(while_loop) => self.translate_while(while_loop),
-            tst::Statement::IfStmt(if_stmt) => self.translate_if(if_stmt),
+            tst::Statement::IfStmt(if_stmt) => return self.translate_if(if_stmt),
             tst::Statement::Ret(expression) => {
                 self.translate_ret(expression);
                 return true;
@@ -187,9 +212,17 @@ impl<'a> FunctionTranslator<'a> {
     fn translate_call(&mut self, call: &tst::Call) -> Value {
         match call.func {
             tst::Child::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
-            tst::Child::Contract(_contract_key) => todo!(),
+            tst::Child::Contract(contract_key) => {
+                match self.mono_call.contracts[contract_key] {
+                    MonoContract::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
+                    MonoContract::FuncRef(func_ref) => {
+                        self.translate_call_inst(func_ref, &call.args)
+                    }
+                }
+            },
             tst::Child::Program(child_fn_key) => {
-                self.translate_local_call(child_fn_key, &call.args)
+                let func_ref = self.function_ids[child_fn_key];
+                self.translate_call_inst(func_ref, &call.args)
             }
         }
     }
@@ -211,7 +244,7 @@ impl<'a> FunctionTranslator<'a> {
         }
     }
 
-    fn translate_if(&mut self, if_stmt: &tst::IfStmt) {
+    fn translate_if(&mut self, if_stmt: &tst::IfStmt) -> bool {
         let then_block = self.builder.create_block();
         let else_block = self.builder.create_block();
         let merge_block = self.builder.create_block();
@@ -223,18 +256,25 @@ impl<'a> FunctionTranslator<'a> {
 
         self.builder.switch_to_block(then_block);
         self.builder.seal_block(then_block);
-        if !self.translate_stmts(&if_stmt.body) {
+        let body_terminal = self.translate_stmts(&if_stmt.body);
+        if !body_terminal {
             self.builder.ins().jump(merge_block, &[]);
         }
 
         self.builder.switch_to_block(else_block);
         self.builder.seal_block(else_block);
-        if !self.translate_stmts(&if_stmt.else_body) {
+        let else_terminal = self.translate_stmts(&if_stmt.else_body);
+        if !else_terminal {
             self.builder.ins().jump(merge_block, &[]);
         }
 
-        self.builder.switch_to_block(merge_block);
-        self.builder.seal_block(merge_block)
+        if body_terminal && else_terminal {
+            true
+        } else {
+            self.builder.switch_to_block(merge_block);
+            self.builder.seal_block(merge_block);
+            false
+        }
     }
 
     fn translate_while(&mut self, while_loop: &tst::WhileLoop) {
@@ -266,16 +306,11 @@ impl<'a> FunctionTranslator<'a> {
         self.builder.ins().return_(&[val]);
     }
 
-    fn translate_local_call(
+    fn translate_call_inst(
         &mut self,
-        child_fn_key: tst::ChildFnKey,
+        func_ref: FuncRef,
         args: &[tst::Expression],
     ) -> Value {
-        let program_fn_call = &self.function.callees[child_fn_key];
-        assert!(program_fn_call.generics.is_empty());
-        assert!(program_fn_call.dims.is_empty());
-        let func_ref = self.function_ids[child_fn_key];
-
         let arg_vals = args
             .iter()
             .map(|arg| self.translate_expr(arg))

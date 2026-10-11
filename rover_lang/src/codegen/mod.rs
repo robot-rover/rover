@@ -1,31 +1,42 @@
 use cranelift::{
-    jit::{JITBuilder, JITModule},
-    module::{DataDescription, FuncId, Linkage, Module},
-    prelude::*,
+    codegen::ir::FuncRef, jit::{JITBuilder, JITModule}, module::{DataDescription, FuncId, Linkage, Module}, prelude::*,
 };
+use hashbrown::HashMap;
 use index_vec::IndexVec;
+use serde::{Deserialize, Serialize};
 
 use crate::{
-    ProgramFnKey,
-    codegen::runtime::{Runtime, RuntimeCache},
-    tst,
+    ContractKey, ProgramFnKey, builtins::Builtin, codegen::{runtime::{Runtime, RuntimeCache}, translate::translate_fn_signature}, tst::{self, ProgramFnCall},
 };
 
 pub mod runtime;
 mod translate;
 mod type_lowering;
 
-pub struct CodegenContext {
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum MonoContract {
+    Builtin(Builtin),
+    FuncRef(FuncRef),
+}
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct MonoCall {
+    pfc: ProgramFnCall,
+    contracts: IndexVec<ContractKey, MonoContract>,
+}
+
+pub struct CodegenContext<'a> {
     builder_context: FunctionBuilderContext,
     ctx: codegen::Context,
     data_description: DataDescription,
     module: JITModule,
-    function_ids: IndexVec<ProgramFnKey, FuncId>,
+    function_ids: HashMap<MonoCall, FuncId>,
     runtime_ids: RuntimeCache<FuncId>,
+    compilation_queue: Vec<(MonoCall, FuncId)>,
+    program: &'a tst::Program,
 }
 
-impl CodegenContext {
-    pub fn new(runtime: Runtime) -> Self {
+impl<'a> CodegenContext<'a> {
+    pub fn new(runtime: Runtime, program: &'a tst::Program) -> Self {
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -43,49 +54,39 @@ impl CodegenContext {
             ctx: module.make_context(),
             data_description: DataDescription::new(),
             module,
-            function_ids: IndexVec::new(),
+            function_ids: HashMap::new(),
             runtime_ids: RuntimeCache::default(),
+            compilation_queue: Vec::new(),
+            program,
         }
     }
 
-    pub fn translate(&mut self, program: &tst::Program) -> unsafe fn() {
-        let mut main_id = None;
-        self.function_ids = program
-            .functions
-            .iter()
-            .map(|f| {
-                let is_main = &f.name == "main";
-                let linkage = if is_main {
-                    Linkage::Export
-                } else {
-                    Linkage::Local
-                };
-                self.translate_fn_signature(f);
-                let id = self
-                    .module
-                    .declare_function(f.name.as_str(), linkage, &self.ctx.func.signature)
-                    .unwrap();
-                if is_main {
-                    main_id = Some(id)
-                }
-                id
-            })
-            .collect();
+    pub fn translate(&mut self,  main_id: ProgramFnKey) -> unsafe fn() {
+        let main_pfc = ProgramFnCall { key: main_id, generics: Vec::new(), dims: Vec::new() };
+        let main_mono = MonoCall { pfc: main_pfc, contracts: IndexVec::new() };
+        let main_func_id = self.get_fn_id(&main_mono);
 
-        for (func_id, function) in program.functions.iter_enumerated() {
-            self.translate_fn(function);
-            println!("{}", self.ctx.func.display());
-            self.module
-                .define_function(self.function_ids[func_id], &mut self.ctx)
-                .unwrap();
+        while let Some((mono, func_id)) = self.compilation_queue.pop() {
+            self.translate_fn(mono, func_id);
         }
 
         self.module.clear_context(&mut self.ctx);
         self.module.finalize_definitions().unwrap();
 
-        let code_ptr = self.module.get_finalized_function(main_id.unwrap());
+        let code_ptr = self.module.get_finalized_function(main_func_id);
         let code_fn = unsafe { std::mem::transmute::<_, unsafe fn() -> ()>(code_ptr) };
         code_fn
+    }
+
+    pub fn get_fn_id(&mut self, mono: &MonoCall) -> FuncId {
+        let entry = self.function_ids.entry_ref(mono);
+        *entry.or_insert_with(|| {
+            let f = &self.program.functions[mono.pfc.key];
+            let signature = translate_fn_signature(self.program, &mut self.module, &mono.pfc);
+            let id = self.module.declare_function(f.name.as_str(), Linkage::Local, &signature).unwrap();
+            self.compilation_queue.push((mono.clone(), id));
+            id
+        })
     }
 }
 
@@ -117,8 +118,9 @@ mod tests {
 
         let mut runtime = Runtime::new();
         runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
-        let mut context = CodegenContext::new(runtime);
-        let f = context.translate(&typed_tree);
+        let mut context = CodegenContext::new(runtime, &typed_tree);
+        let main_key = typed_tree.functions.iter_enumerated().filter(|(k,f)| &f.name == "main" ).next().unwrap().0;
+        let f = context.translate(main_key);
         TEST_STDOUT.lock().unwrap().clear();
         unsafe { f() };
         let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());

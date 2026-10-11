@@ -3,7 +3,7 @@ source: rover_lang/src/lexer.rs
 expression: lexer test for simple/generics.rov
 ---
 - Func
-- Ident: max
+- Ident: cmp
 - LessThan
 - Ident: T
 - GreaterThan
@@ -23,14 +23,16 @@ expression: lexer test for simple/generics.rov
 - OpenBlock
 - If
 - Ident: l
-- GreaterThan
-- Assign
+- LessThan
 - Ident: r
 - Colon
 - Newline
 - OpenBlock
 - Ret
-- Ident: l
+- Subtract
+- Ident: one
+- OpenParen
+- CloseParen
 - Newline
 - CloseBlock
 - Else
@@ -38,9 +40,41 @@ expression: lexer test for simple/generics.rov
 - Newline
 - OpenBlock
 - Ret
-- Ident: r
+- Ident: one
+- OpenParen
+- CloseParen
 - Newline
 - CloseBlock
+- Ident: zero
+- OpenParen
+- CloseParen
+- Newline
+- CloseBlock
+- Func
+- Ident: one
+- OpenParen
+- CloseParen
+- Returns
+- Ident: int
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- IntLiteral: 1
+- Newline
+- CloseBlock
+- Func
+- Ident: zero
+- OpenParen
+- CloseParen
+- Returns
+- Ident: int
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- IntLiteral: 0
+- Newline
 - CloseBlock
 - Proc
 - Ident: main
@@ -50,14 +84,15 @@ expression: lexer test for simple/generics.rov
 - Newline
 - OpenBlock
 - If
-- Ident: max
+- Ident: cmp
 - OpenParen
 - IntLiteral: 1
 - Comma
 - IntLiteral: 3
 - CloseParen
 - Equals
-- IntLiteral: 3
+- Subtract
+- IntLiteral: 1
 - Colon
 - Newline
 - OpenBlock

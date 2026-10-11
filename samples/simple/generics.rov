@@ -1,11 +1,18 @@
-func max<T>(l: T, r: T) -> T:
-  if l >= r:
-    ret l
+func cmp<T>(l: T, r: T) -> T:
+  if l < r:
+    ret -one()
   else:
-    ret r
+    ret one()
+  zero()
+
+func one() -> int:
+  ret 1
+
+func zero() -> int:
+  ret 0
 
 proc main():
-  if max(1, 3) == 3:
+  if cmp(1, 3) == -1:
     print("Yes!")
   else:
     print("No!")

@@ -3,7 +3,7 @@ source: rover_lang/src/typing/mod.rs
 expression: typed_tree
 ---
 functions:
-  - name: max
+  - name: cmp
     is_pure: true
     generics:
       - name: T
@@ -48,8 +48,16 @@ functions:
           body:
             - Ret:
                 body:
-                  Ident:
-                    Local: 0
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Call:
+                            func: "#"
+                            args: []
+                        typ:
+                          scalar: Integral
+                          dims: []
                 typ:
                   scalar:
                     TyVar: 0
@@ -57,14 +65,23 @@ functions:
           else_body:
             - Ret:
                 body:
-                  Ident:
-                    Local: 1
+                  Call:
+                    func: "#"
+                    args: []
                 typ:
                   scalar:
                     TyVar: 0
                   dims: []
+      - Void:
+          body:
+            Call:
+              func: "#"
+              args: []
+          typ:
+            scalar: Integral
+            dims: []
     contracts:
-      - name: ">="
+      - name: "<"
         args:
           - scalar:
               TyVar: 0
@@ -75,8 +92,30 @@ functions:
         ret:
           scalar: Boolean
           dims: []
-    callees: []
-    children_contract_map: []
+      - name: "-"
+        args:
+          - scalar: Integral
+            dims: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+      - name: one
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+    callees:
+      - key: 1
+        generics: []
+        dims: []
+      - key: 2
+        generics: []
+        dims: []
+    children_contract_map:
+      - []
+      - []
     locals:
       - scalar:
           TyVar: 0
@@ -84,6 +123,46 @@ functions:
       - scalar:
           TyVar: 0
         dims: []
+  - name: one
+    is_pure: true
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Integral
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 1
+          typ:
+            scalar: Integral
+            dims: []
+    contracts: []
+    callees: []
+    children_contract_map: []
+    locals: []
+  - name: zero
+    is_pure: true
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Integral
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 0
+          typ:
+            scalar: Integral
+            dims: []
+    contracts: []
+    callees: []
+    children_contract_map: []
+    locals: []
   - name: main
     is_pure: false
     generics: []
@@ -119,8 +198,15 @@ functions:
                       scalar: Integral
                       dims: []
                   - body:
-                      Literal:
-                        Int: 3
+                      Call:
+                        func: "#"
+                        args:
+                          - body:
+                              Literal:
+                                Int: 1
+                            typ:
+                              scalar: Integral
+                              dims: []
                     typ:
                       scalar: Integral
                       dims: []
@@ -163,12 +249,21 @@ functions:
         generics:
           - Integral
         dims: []
+      - key: 1
+        generics: []
+        dims: []
     children_contract_map:
       - - Builtin:
             BinaryNumeric:
               kind:
                 Compare:
                   kind: Less
-                  invert: true
+                  invert: false
               integral: true
+        - Builtin:
+            UnaryNumeric:
+              kind: Negate
+              integral: true
+        - Program: 1
+      - []
     locals: []

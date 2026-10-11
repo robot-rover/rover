@@ -1,0 +1,5 @@
+---
+source: rover_lang/src/codegen/mod.rs
+expression: codegen test for simple/generics.rov
+---
+"Yes!"

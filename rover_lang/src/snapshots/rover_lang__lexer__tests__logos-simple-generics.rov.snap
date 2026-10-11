@@ -4,7 +4,7 @@ expression: Logos test for simple/generics.rov
 ---
 - Func
 - Whitespace
-- Ident: max
+- Ident: cmp
 - LessThan
 - Ident: T
 - GreaterThan
@@ -30,22 +30,62 @@ expression: Logos test for simple/generics.rov
 - Whitespace
 - Ident: l
 - Whitespace
-- GreaterThan
-- Assign
+- LessThan
 - Whitespace
 - Ident: r
 - Colon
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: l
+- Subtract
+- Ident: one
+- OpenParen
+- CloseParen
 - NewlineIndent: 2
 - Else
 - Colon
 - NewlineIndent: 4
 - Ret
 - Whitespace
-- Ident: r
+- Ident: one
+- OpenParen
+- CloseParen
+- NewlineIndent: 2
+- Ident: zero
+- OpenParen
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: one
+- OpenParen
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- IntLiteral: 1
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Func
+- Whitespace
+- Ident: zero
+- OpenParen
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: int
+- Colon
+- NewlineIndent: 2
+- Ret
+- Whitespace
+- IntLiteral: 0
 - NewlineIndent: 0
 - NewlineIndent: 0
 - Proc
@@ -57,7 +97,7 @@ expression: Logos test for simple/generics.rov
 - NewlineIndent: 2
 - If
 - Whitespace
-- Ident: max
+- Ident: cmp
 - OpenParen
 - IntLiteral: 1
 - Comma
@@ -67,7 +107,8 @@ expression: Logos test for simple/generics.rov
 - Whitespace
 - Equals
 - Whitespace
-- IntLiteral: 3
+- Subtract
+- IntLiteral: 1
 - Colon
 - NewlineIndent: 4
 - Ident: print

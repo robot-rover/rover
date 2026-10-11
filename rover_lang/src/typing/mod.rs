@@ -17,6 +17,7 @@ use multimap::MultiMap;
 pub use scope::ModScope;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
+pub use contract::ContractKey;
 
 use crate::{
     parser::ast,

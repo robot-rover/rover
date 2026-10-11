@@ -5,7 +5,7 @@ expression: parser test for simple/generics.rov
 functions:
   - is_pure: true
     name:
-      name: max
+      name: cmp
     generics:
       - name: T
     args:
@@ -27,7 +27,7 @@ functions:
             body:
               Call:
                 func:
-                  name: ">="
+                  name: "<"
                 args:
                   - body:
                       Ident:
@@ -41,15 +41,60 @@ functions:
           body:
             - Ret:
                 body:
-                  Ident:
-                    ident:
-                      name: l
+                  Call:
+                    func:
+                      name: "-"
+                    args:
+                      - body:
+                          Call:
+                            func:
+                              name: one
+                            args: []
+                            key: ~
+                    key: ~
           else_body:
             - Ret:
                 body:
-                  Ident:
-                    ident:
-                      name: r
+                  Call:
+                    func:
+                      name: one
+                    args: []
+                    key: ~
+      - Void:
+          body:
+            Call:
+              func:
+                name: zero
+              args: []
+              key: ~
+  - is_pure: true
+    name:
+      name: one
+    generics: []
+    args: []
+    ret_type:
+      scalar:
+        name: int
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 1
+  - is_pure: true
+    name:
+      name: zero
+    generics: []
+    args: []
+    ret_type:
+      scalar:
+        name: int
+      dims: []
+    body:
+      - Ret:
+          body:
+            Literal:
+              Int: 0
   - is_pure: false
     name:
       name: main
@@ -67,7 +112,7 @@ functions:
                   - body:
                       Call:
                         func:
-                          name: max
+                          name: cmp
                         args:
                           - body:
                               Literal:
@@ -77,8 +122,14 @@ functions:
                                 Int: 3
                         key: ~
                   - body:
-                      Literal:
-                        Int: 3
+                      Call:
+                        func:
+                          name: "-"
+                        args:
+                          - body:
+                              Literal:
+                                Int: 1
+                        key: ~
                 key: ~
           body:
             - Void:
