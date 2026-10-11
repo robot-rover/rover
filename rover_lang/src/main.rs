@@ -9,7 +9,7 @@ pub use multi::MultiMapExt;
 pub use parser::grammar::ProgramParser;
 pub use typing::*;
 
-use crate::codegen::CodegenContext;
+use crate::codegen::{CodegenContext, runtime::Runtime};
 
 #[cfg(test)]
 #[macro_use]
@@ -26,7 +26,7 @@ fn main() {
     let tree = ProgramParser::new().parse(lexer).unwrap();
 
     let typed_tree = typing::check_program(&tree);
-    let mut context = CodegenContext::new();
+    let mut context = CodegenContext::new(Runtime::new());
     let f = context.translate(&typed_tree);
-    f();
+    unsafe { f() };
 }

@@ -28,7 +28,7 @@ impl RuntimeFn {
 }
 
 pub struct Runtime {
-    fn_ptrs: EnumMap<RuntimeFn, *const u8>,
+    pub fn_ptrs: EnumMap<RuntimeFn, *const u8>,
 }
 
 impl Runtime {

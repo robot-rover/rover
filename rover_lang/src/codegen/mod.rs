@@ -11,7 +11,7 @@ use crate::{
     tst,
 };
 
-mod runtime;
+pub mod runtime;
 mod translate;
 mod type_lowering;
 
@@ -25,7 +25,7 @@ pub struct CodegenContext {
 }
 
 impl CodegenContext {
-    pub fn new() -> Self {
+    pub fn new(runtime: Runtime) -> Self {
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -36,9 +36,7 @@ impl CodegenContext {
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
         let mut builder = JITBuilder::with_isa(isa, cranelift::module::default_libcall_names());
-        let runtime = Runtime::new();
         builder.symbols(runtime.symbols());
-
         let module = JITModule::new(builder);
         Self {
             builder_context: FunctionBuilderContext::new(),
@@ -50,7 +48,7 @@ impl CodegenContext {
         }
     }
 
-    pub fn translate(&mut self, program: &tst::Program) -> fn() {
+    pub fn translate(&mut self, program: &tst::Program) -> unsafe fn() {
         let mut main_id = None;
         self.function_ids = program
             .functions
@@ -86,14 +84,27 @@ impl CodegenContext {
         self.module.finalize_definitions().unwrap();
 
         let code_ptr = self.module.get_finalized_function(main_id.unwrap());
-        let code_fn = unsafe { std::mem::transmute::<_, fn() -> ()>(code_ptr) };
+        let code_fn = unsafe { std::mem::transmute::<_, unsafe fn() -> ()>(code_ptr) };
         code_fn
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{check_program, codegen::CodegenContext, lexer, parser::grammar, test_foreach};
+    use std::{ffi::{CStr, c_char, c_int}, sync::Mutex};
+
+    use crate::{check_program, codegen::{CodegenContext, runtime::{Runtime, RuntimeFn}}, lexer, parser::grammar, test_foreach};
+
+    static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+    extern "C" fn test_puts(s: *const c_char) -> c_int {
+        let mut stdout = TEST_STDOUT.lock().unwrap();
+        let c_string = unsafe { CStr::from_ptr(s) };
+        stdout.extend_from_slice(c_string.to_bytes());
+        stdout.push(b'\n');
+
+        0
+    }
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = format!("codegen-{}", file_name.replace("/", "-"));
@@ -104,8 +115,17 @@ mod tests {
         let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
         let typed_tree = check_program(&tree);
 
-        let mut context = CodegenContext::new();
-        context.translate(&typed_tree);
+        let mut runtime = Runtime::new();
+        runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
+        let mut context = CodegenContext::new(runtime);
+        let f = context.translate(&typed_tree);
+        TEST_STDOUT.lock().unwrap().clear();
+        unsafe { f() };
+        let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
+
+        let result_string = String::from_utf8(result).unwrap();
+
+        insta::assert_snapshot!(test_name, result_string, &test_desc);
     }
 
     test_foreach!(sample_test, codegen);
