@@ -191,3 +191,25 @@ expression: Logos test for simple/arith.rov
 - Whitespace
 - IntLiteral: 1
 - NewlineIndent: 0
+- NewlineIndent: 2
+- If
+- Whitespace
+- BoolLiteral: true
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"true\""
+- CloseParen
+- NewlineIndent: 0
+- NewlineIndent: 2
+- If
+- Whitespace
+- BoolLiteral: false
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"false\""
+- CloseParen
+- NewlineIndent: 0

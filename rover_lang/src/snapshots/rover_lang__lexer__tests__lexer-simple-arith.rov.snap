@@ -152,4 +152,26 @@ expression: lexer test for simple/arith.rov
 - IntLiteral: 1
 - Newline
 - CloseBlock
+- If
+- BoolLiteral: true
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"true\""
+- CloseParen
+- Newline
+- CloseBlock
+- If
+- BoolLiteral: false
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"false\""
+- CloseParen
+- Newline
+- CloseBlock
 - CloseBlock

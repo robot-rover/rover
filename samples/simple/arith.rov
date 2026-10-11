@@ -24,3 +24,9 @@ proc main():
   while i < fib4:
     print("f")
     i = i + 1
+
+  if true:
+    print("true")
+
+  if false:
+    print("false")

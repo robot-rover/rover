@@ -86,6 +86,10 @@ Expression: Expression = {
     => Expression::new(ExpressionBody::Call(Call::binop("<", <>))),
   <lhs: Expression> ">" <rhs: Expression>
     => Expression::new(ExpressionBody::Call(Call::binop(">", <>))),
+  <lhs: Expression> "<" "=" <rhs: Expression>
+    => Expression::new(ExpressionBody::Call(Call::binop("<=", <>))),
+  <lhs: Expression> ">" "=" <rhs: Expression>
+    => Expression::new(ExpressionBody::Call(Call::binop(">=", <>))),
 
   #[precedence(level="7")] #[assoc(side="left")]
   <lhs: Expression> "==" <rhs: Expression>

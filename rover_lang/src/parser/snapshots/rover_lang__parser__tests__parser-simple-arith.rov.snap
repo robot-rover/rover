@@ -307,3 +307,37 @@ functions:
                             Literal:
                               Int: 1
                       key: ~
+      - IfStmt:
+          cond:
+            body:
+              Literal:
+                Boolean: true
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"true\""
+                    key: ~
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Literal:
+                Boolean: false
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"false\""
+                    key: ~
+          else_body: []

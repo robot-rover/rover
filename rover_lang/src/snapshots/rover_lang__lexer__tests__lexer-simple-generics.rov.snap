@@ -1,0 +1,80 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/generics.rov
+---
+- Func
+- Ident: max
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: l
+- Colon
+- Ident: T
+- Comma
+- Ident: r
+- Colon
+- Ident: T
+- CloseParen
+- Returns
+- Ident: T
+- Colon
+- Newline
+- OpenBlock
+- If
+- Ident: l
+- GreaterThan
+- Assign
+- Ident: r
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- Ident: l
+- Newline
+- CloseBlock
+- Else
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- Ident: r
+- Newline
+- CloseBlock
+- CloseBlock
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- If
+- Ident: max
+- OpenParen
+- IntLiteral: 1
+- Comma
+- IntLiteral: 3
+- CloseParen
+- Equals
+- IntLiteral: 3
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"Yes!\""
+- CloseParen
+- Newline
+- CloseBlock
+- Else
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"No!\""
+- CloseParen
+- Newline
+- CloseBlock
+- CloseBlock

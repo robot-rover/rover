@@ -1,0 +1,174 @@
+---
+source: rover_lang/src/typing/mod.rs
+expression: typed_tree
+---
+functions:
+  - name: max
+    is_pure: true
+    generics:
+      - name: T
+    named_dims: []
+    args:
+      - - name: l
+        - scalar:
+            TyVar: 0
+          dims: []
+      - - name: r
+        - scalar:
+            TyVar: 0
+          dims: []
+    ret_type:
+      scalar:
+        TyVar: 0
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+                  - body:
+                      Ident:
+                        Local: 1
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Ret:
+                body:
+                  Ident:
+                    Local: 0
+                typ:
+                  scalar:
+                    TyVar: 0
+                  dims: []
+          else_body:
+            - Ret:
+                body:
+                  Ident:
+                    Local: 1
+                typ:
+                  scalar:
+                    TyVar: 0
+                  dims: []
+    contracts:
+      - name: ">="
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar: Boolean
+          dims: []
+    callees: []
+    children_contract_map: []
+    locals:
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar:
+          TyVar: 0
+        dims: []
+  - name: main
+    is_pure: false
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Call:
+                        func: "#"
+                        args:
+                          - body:
+                              Literal:
+                                Int: 1
+                            typ:
+                              scalar: Integral
+                              dims: []
+                          - body:
+                              Literal:
+                                Int: 3
+                            typ:
+                              scalar: Integral
+                              dims: []
+                    typ:
+                      scalar: Integral
+                      dims: []
+                  - body:
+                      Literal:
+                        Int: 3
+                    typ:
+                      scalar: Integral
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"Yes!\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+          else_body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"No!\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+    contracts: []
+    callees:
+      - key: 0
+        generics:
+          - Integral
+        dims: []
+    children_contract_map:
+      - - Builtin:
+            BinaryNumeric:
+              kind:
+                Compare:
+                  kind: Less
+                  invert: true
+              integral: true
+    locals: []

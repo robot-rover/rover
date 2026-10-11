@@ -1,0 +1,104 @@
+---
+source: rover_lang/src/parser/mod.rs
+expression: parser test for simple/generics.rov
+---
+functions:
+  - is_pure: true
+    name:
+      name: max
+    generics:
+      - name: T
+    args:
+      - - name: l
+        - scalar:
+            name: T
+          dims: []
+      - - name: r
+        - scalar:
+            name: T
+          dims: []
+    ret_type:
+      scalar:
+        name: T
+      dims: []
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: ">="
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: l
+                  - body:
+                      Ident:
+                        ident:
+                          name: r
+                key: ~
+          body:
+            - Ret:
+                body:
+                  Ident:
+                    ident:
+                      name: l
+          else_body:
+            - Ret:
+                body:
+                  Ident:
+                    ident:
+                      name: r
+  - is_pure: false
+    name:
+      name: main
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: "=="
+                args:
+                  - body:
+                      Call:
+                        func:
+                          name: max
+                        args:
+                          - body:
+                              Literal:
+                                Int: 1
+                          - body:
+                              Literal:
+                                Int: 3
+                        key: ~
+                  - body:
+                      Literal:
+                        Int: 3
+                key: ~
+          body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"Yes!\""
+                    key: ~
+          else_body:
+            - Void:
+                body:
+                  Call:
+                    func:
+                      name: print
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"No!\""
+                    key: ~

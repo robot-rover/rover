@@ -1,0 +1,85 @@
+---
+source: rover_lang/src/lexer.rs
+expression: Logos test for simple/generics.rov
+---
+- Func
+- Whitespace
+- Ident: max
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: l
+- Colon
+- Whitespace
+- Ident: T
+- Comma
+- Whitespace
+- Ident: r
+- Colon
+- Whitespace
+- Ident: T
+- CloseParen
+- Whitespace
+- Returns
+- Whitespace
+- Ident: T
+- Colon
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: l
+- Whitespace
+- GreaterThan
+- Assign
+- Whitespace
+- Ident: r
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- Ident: l
+- NewlineIndent: 2
+- Else
+- Colon
+- NewlineIndent: 4
+- Ret
+- Whitespace
+- Ident: r
+- NewlineIndent: 0
+- NewlineIndent: 0
+- Proc
+- Whitespace
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- NewlineIndent: 2
+- If
+- Whitespace
+- Ident: max
+- OpenParen
+- IntLiteral: 1
+- Comma
+- Whitespace
+- IntLiteral: 3
+- CloseParen
+- Whitespace
+- Equals
+- Whitespace
+- IntLiteral: 3
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"Yes!\""
+- CloseParen
+- NewlineIndent: 2
+- Else
+- Colon
+- NewlineIndent: 4
+- Ident: print
+- OpenParen
+- StringLiteral: "\"No!\""
+- CloseParen
+- NewlineIndent: 0

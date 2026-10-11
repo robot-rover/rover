@@ -416,6 +416,54 @@ functions:
                   typ:
                     scalar: Integral
                     dims: []
+      - IfStmt:
+          cond:
+            body:
+              Literal:
+                Boolean: true
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"true\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Literal:
+                Boolean: false
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
+            - Void:
+                body:
+                  Call:
+                    func: "#"
+                    args:
+                      - body:
+                          Literal:
+                            String: "\"false\""
+                        typ:
+                          scalar: String
+                          dims: []
+                typ:
+                  scalar: Unit
+                  dims: []
+          else_body: []
     contracts: []
     callees:
       - key: 0
