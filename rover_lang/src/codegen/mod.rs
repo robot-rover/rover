@@ -1,12 +1,21 @@
 use cranelift::{
-    codegen::ir::FuncRef, jit::{JITBuilder, JITModule}, module::{DataDescription, FuncId, Linkage, Module}, prelude::*,
+    codegen::ir::FuncRef,
+    jit::{JITBuilder, JITModule},
+    module::{DataDescription, FuncId, Linkage, Module},
+    prelude::*,
 };
 use hashbrown::HashMap;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ContractKey, ProgramFnKey, builtins::Builtin, codegen::{runtime::{Runtime, RuntimeCache}, translate::translate_fn_signature}, tst::{self, ProgramFnCall},
+    ContractKey, ProgramFnKey,
+    builtins::Builtin,
+    codegen::{
+        runtime::{Runtime, RuntimeCache},
+        translate::translate_fn_signature,
+    },
+    tst::{self, ProgramFnCall},
 };
 
 pub mod runtime;
@@ -61,9 +70,16 @@ impl<'a> CodegenContext<'a> {
         }
     }
 
-    pub fn translate(&mut self,  main_id: ProgramFnKey) -> unsafe fn() {
-        let main_pfc = ProgramFnCall { key: main_id, generics: Vec::new(), dims: Vec::new() };
-        let main_mono = MonoCall { pfc: main_pfc, contracts: IndexVec::new() };
+    pub fn translate(&mut self, main_id: ProgramFnKey) -> unsafe fn() {
+        let main_pfc = ProgramFnCall {
+            key: main_id,
+            generics: Vec::new(),
+            dims: Vec::new(),
+        };
+        let main_mono = MonoCall {
+            pfc: main_pfc,
+            contracts: IndexVec::new(),
+        };
         let main_func_id = self.get_fn_id(&main_mono);
 
         while let Some((mono, func_id)) = self.compilation_queue.pop() {
@@ -83,7 +99,10 @@ impl<'a> CodegenContext<'a> {
         *entry.or_insert_with(|| {
             let f = &self.program.functions[mono.pfc.key];
             let signature = translate_fn_signature(self.program, &mut self.module, &mono.pfc);
-            let id = self.module.declare_function(f.name.as_str(), Linkage::Local, &signature).unwrap();
+            let id = self
+                .module
+                .declare_function(f.name.as_str(), Linkage::Local, &signature)
+                .unwrap();
             self.compilation_queue.push((mono.clone(), id));
             id
         })
@@ -92,9 +111,21 @@ impl<'a> CodegenContext<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::{ffi::{CStr, c_char, c_int}, sync::Mutex};
+    use std::{
+        ffi::{CStr, c_char, c_int},
+        sync::Mutex,
+    };
 
-    use crate::{check_program, codegen::{CodegenContext, runtime::{Runtime, RuntimeFn}}, lexer, parser::grammar, test_foreach};
+    use crate::{
+        check_program,
+        codegen::{
+            CodegenContext,
+            runtime::{Runtime, RuntimeFn},
+        },
+        lexer,
+        parser::grammar,
+        test_foreach,
+    };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
@@ -119,7 +150,13 @@ mod tests {
         let mut runtime = Runtime::new();
         runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
         let mut context = CodegenContext::new(runtime, &typed_tree);
-        let main_key = typed_tree.functions.iter_enumerated().filter(|(k,f)| &f.name == "main" ).next().unwrap().0;
+        let main_key = typed_tree
+            .functions
+            .iter_enumerated()
+            .filter(|(k, f)| &f.name == "main")
+            .next()
+            .unwrap()
+            .0;
         let f = context.translate(main_key);
         TEST_STDOUT.lock().unwrap().clear();
         unsafe { f() };

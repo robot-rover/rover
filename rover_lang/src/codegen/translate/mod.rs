@@ -2,13 +2,20 @@ use std::assert_matches;
 use std::ffi::CString;
 
 use cranelift::{
-    codegen::ir::{AbiParam, FuncRef, InstBuilder, Signature, Value}, frontend::{FunctionBuilder, Variable}, jit::JITModule, module::{DataDescription, FuncId, Module},
+    codegen::ir::{AbiParam, FuncRef, InstBuilder, Signature, Value},
+    frontend::{FunctionBuilder, Variable},
+    jit::JITModule,
+    module::{DataDescription, FuncId, Module},
 };
 use index_vec::IndexVec;
 
 mod builtins;
 
-use crate::{LocalVarKey, ProgramFnKey, codegen::{MonoCall, MonoContract}, tst::ProgramFnCall};
+use crate::{
+    LocalVarKey, ProgramFnKey,
+    codegen::{MonoCall, MonoContract},
+    tst::ProgramFnCall,
+};
 use crate::{
     VariableRef,
     codegen::{
@@ -32,7 +39,11 @@ pub struct FunctionTranslator<'a> {
     runtime_local_ids: RuntimeCache<FuncRef>,
     mono_call: &'a MonoCall,
 }
-pub fn translate_fn_signature(program: &tst::Program, module: &mut impl Module, func_call: &ProgramFnCall) -> Signature {
+pub fn translate_fn_signature(
+    program: &tst::Program,
+    module: &mut impl Module,
+    func_call: &ProgramFnCall,
+) -> Signature {
     // TODO: switch this back to using a shared signature?
     let function = &program.functions[func_call.key];
     let mut signature = module.make_signature();
@@ -45,20 +56,26 @@ pub fn translate_fn_signature(program: &tst::Program, module: &mut impl Module, 
         .map(|(_name, arg_ty)| lower_type(arg_ty, func_call).map(AbiParam::new))
         .flatten()
         .collect();
-    signature.returns = lower_type(&function.ret_type, func_call).into_iter().map(AbiParam::new).collect();
+    signature.returns = lower_type(&function.ret_type, func_call)
+        .into_iter()
+        .map(AbiParam::new)
+        .collect();
 
     signature
 }
-
 
 impl<'a> CodegenContext<'a> {
     pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FuncId) {
         self.module.clear_context(&mut self.ctx);
 
-        self.ctx.func.signature = translate_fn_signature(self.program, &mut self.module, &mono_call.pfc);
+        self.ctx.func.signature =
+            translate_fn_signature(self.program, &mut self.module, &mono_call.pfc);
 
         let function = &self.program.functions[mono_call.pfc.key];
-        println!("callees: {:#?}, ccm: {:#?}", function.callees, function.children_contract_map);
+        println!(
+            "callees: {:#?}, ccm: {:#?}",
+            function.callees, function.children_contract_map
+        );
         let function_ids = function
             .callees
             .iter_enumerated()
@@ -66,23 +83,28 @@ impl<'a> CodegenContext<'a> {
                 // TODO: don't clone here!
                 let pfc = pfc.clone();
                 let function = &self.program.functions[mono_call.pfc.key];
-                let contracts = function.children_contract_map.0[cfk].iter().map(|&c| {
-                    match c {
-                        tst::Child::Builtin(builtin) => MonoContract::Builtin(builtin),
-                        tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
-                        tst::Child::Program(child_fn_key) => {
-                            let pfc = function.callees[child_fn_key].clone();
-                            let contracts = IndexVec::new();
+                let contracts = function.children_contract_map.0[cfk]
+                    .iter()
+                    .map(|&c| {
+                        match c {
+                            tst::Child::Builtin(builtin) => MonoContract::Builtin(builtin),
+                            tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
+                            tst::Child::Program(child_fn_key) => {
+                                let pfc = function.callees[child_fn_key].clone();
+                                let contracts = IndexVec::new();
 
-                            // TODO: assuming fulfilling functions have no contracts of their own
-                            assert!(self.program.functions[pfc.key].contracts.is_empty());
+                                // TODO: assuming fulfilling functions have no contracts of their own
+                                assert!(self.program.functions[pfc.key].contracts.is_empty());
 
-                            let func_id = self.get_fn_id(&MonoCall { pfc, contracts });
-                            let func_ref = self.module.declare_func_in_func(func_id, &mut self.ctx.func);
-                            MonoContract::FuncRef(func_ref)
-                        },
-                    }
-                }).collect();
+                                let func_id = self.get_fn_id(&MonoCall { pfc, contracts });
+                                let func_ref = self
+                                    .module
+                                    .declare_func_in_func(func_id, &mut self.ctx.func);
+                                MonoContract::FuncRef(func_ref)
+                            }
+                        }
+                    })
+                    .collect();
                 let id = self.get_fn_id(&MonoCall { pfc, contracts });
                 // TODO: deduplicate these
                 self.module.declare_func_in_func(id, &mut self.ctx.func)
@@ -130,9 +152,7 @@ impl<'a> CodegenContext<'a> {
         let frontend_config = trans.module.target_config();
         trans.builder.finalize(frontend_config);
 
-        self.module
-            .define_function(func_id, &mut self.ctx)
-            .unwrap();
+        self.module.define_function(func_id, &mut self.ctx).unwrap();
     }
 }
 
@@ -212,13 +232,9 @@ impl<'a> FunctionTranslator<'a> {
     fn translate_call(&mut self, call: &tst::Call) -> Value {
         match call.func {
             tst::Child::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
-            tst::Child::Contract(contract_key) => {
-                match self.mono_call.contracts[contract_key] {
-                    MonoContract::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
-                    MonoContract::FuncRef(func_ref) => {
-                        self.translate_call_inst(func_ref, &call.args)
-                    }
-                }
+            tst::Child::Contract(contract_key) => match self.mono_call.contracts[contract_key] {
+                MonoContract::Builtin(builtin) => self.translate_builtin(builtin, &call.args),
+                MonoContract::FuncRef(func_ref) => self.translate_call_inst(func_ref, &call.args),
             },
             tst::Child::Program(child_fn_key) => {
                 let func_ref = self.function_ids[child_fn_key];
@@ -306,11 +322,7 @@ impl<'a> FunctionTranslator<'a> {
         self.builder.ins().return_(&[val]);
     }
 
-    fn translate_call_inst(
-        &mut self,
-        func_ref: FuncRef,
-        args: &[tst::Expression],
-    ) -> Value {
+    fn translate_call_inst(&mut self, func_ref: FuncRef, args: &[tst::Expression]) -> Value {
         let arg_vals = args
             .iter()
             .map(|arg| self.translate_expr(arg))

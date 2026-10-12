@@ -238,8 +238,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                 }
             })
             .collect();
-        program.functions[func_key].children_contract_map =
-            pccm.finalize(&resolved_contracts);
+        program.functions[func_key].children_contract_map = pccm.finalize(&resolved_contracts);
     }
 }
 
