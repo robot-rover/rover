@@ -50,14 +50,8 @@ pub const BOOLEAN: Type = types::I32;
 pub const FALSE: i32 = 0;
 pub const TRUE: i32 = 1;
 
-pub fn lower_type(ty: &ResolvedType, pfk: &ProgramFnCall) -> RtType {
-    let concrete_ty = if let Scalar::TyVar(i) = ty.scalar {
-        pfk.generics[i as usize]
-    } else {
-        ty.scalar
-    };
-
-    let scalar = match concrete_ty {
+pub fn lower_type(ty: &ResolvedType) -> RtType {
+    let scalar = match ty.scalar {
         Scalar::Top | Scalar::TyVar(_) => panic!(),
         Scalar::Integral => INTEGRAL,
         Scalar::Rational => RATIONAL,

@@ -9,10 +9,7 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ContractKey, ProgramFnKey,
-    builtins::Builtin,
-    codegen::runtime::{Runtime, RuntimeCache},
-    tst::{self, ProgramFnCall},
+    ContractKey, ProgramFnKey, builtins::Builtin, codegen::{runtime::{Runtime, RuntimeCache}, type_lowering::lower_type}, tst::{self, ProgramFnCall},
 };
 
 mod ir;
@@ -35,14 +32,13 @@ pub struct CodegenContext<'a> {
     ctx: codegen::Context,
     data_description: DataDescription,
     module: JITModule,
-    function_ids: HashMap<MonoCall, FuncId>,
+    function_ids: IndexVec<ir::FunctionKey, FuncId>,
     runtime_ids: RuntimeCache<FuncId>,
-    compilation_queue: Vec<(MonoCall, FuncId)>,
-    program: &'a tst::Program,
+    program: &'a ir::Program,
 }
 
 impl<'a> CodegenContext<'a> {
-    pub fn new(runtime: Runtime, program: &'a tst::Program) -> Self {
+    pub fn new(runtime: Runtime, program: &'a ir::Program) -> Self {
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
@@ -55,55 +51,58 @@ impl<'a> CodegenContext<'a> {
         let mut builder = JITBuilder::with_isa(isa, cranelift::module::default_libcall_names());
         builder.symbols(runtime.symbols());
         let module = JITModule::new(builder);
+
+        let function_ids = program.functions.iter().map(|f| {
+            let signature = translate_fn_signature(f, &mut module);
+             self.module
+                .declare_function(f.name.as_str(), Linkage::Local, &signature)
+                .unwrap()
+        }).collect();
+
         Self {
             builder_context: FunctionBuilderContext::new(),
             ctx: module.make_context(),
             data_description: DataDescription::new(),
             module,
-            function_ids: HashMap::new(),
             runtime_ids: RuntimeCache::default(),
-            compilation_queue: Vec::new(),
             program,
+            function_ids,
         }
     }
 
-    pub fn translate(&mut self, main_id: ProgramFnKey) -> unsafe fn() {
-        let main_pfc = ProgramFnCall {
-            key: main_id,
-            generics: Vec::new(),
-            dims: Vec::new(),
-        };
-        let main_mono = MonoCall {
-            pfc: main_pfc,
-            contracts: IndexVec::new(),
-        };
-        let main_func_id = self.get_fn_id(&main_mono);
-
-        while let Some((mono, func_id)) = self.compilation_queue.pop() {
-            todo!(); // self.translate_fn(mono, func_id);
-        }
+    pub fn translate(&mut self, main_id: ir::FunctionKey) -> unsafe fn() {
+        let main_cl_id = todo!();
 
         self.module.clear_context(&mut self.ctx);
         self.module.finalize_definitions().unwrap();
 
-        let code_ptr = self.module.get_finalized_function(main_func_id);
+        let code_ptr = self.module.get_finalized_function(main_cl_id);
         let code_fn = unsafe { std::mem::transmute::<_, unsafe fn() -> ()>(code_ptr) };
         code_fn
     }
+}
 
-    pub fn get_fn_id(&mut self, mono: &MonoCall) -> FuncId {
-        let entry = self.function_ids.entry_ref(mono);
-        *entry.or_insert_with(|| {
-            let f = &self.program.functions[mono.pfc.key];
-            let signature = todo!(); // translate_fn_signature(self.program, &mut self.module, &mono.pfc);
-            let id = self
-                .module
-                .declare_function(f.name.as_str(), Linkage::Local, &signature)
-                .unwrap();
-            self.compilation_queue.push((mono.clone(), id));
-            id
-        })
-    }
+pub fn translate_fn_signature(
+    func: &ir::Function,
+    module: &mut impl Module,
+) -> Signature {
+    // TODO: switch this back to using a shared signature?
+    let mut signature = module.make_signature();
+
+    // TODO: switch calling conv to fast?
+
+    signature.params = func
+        .args
+        .iter()
+        .map(|(_name, arg_ty)| lower_type(&func.types[arg_ty]).map(AbiParam::new))
+        .flatten()
+        .collect();
+    signature.returns = lower_type(&func.ret_type)
+        .into_iter()
+        .map(AbiParam::new)
+        .collect();
+
+    signature
 }
 
 #[cfg(test)]

@@ -2,500 +2,501 @@
 source: rover_lang/src/codegen/mod.rs
 expression: codegen ir test for simple/arith.rov
 ---
-- name: main
-  is_pure: false
-  args: []
-  ret_type: 0
-  body:
-    - instructions:
-        - kind:
-            Constant: 0
-          output: 1
-        - kind:
-            Store:
-              slot: 0
-              val: 0
-          output: 1
-        - kind:
-            Constant: 0
-          output: 1
-        - kind:
-            Store:
-              slot: 1
-              val: 2
-          output: 1
-        - kind:
-            Load:
-              slot: 0
-          output: 1
-        - kind:
-            Load:
-              slot: 1
-          output: 1
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Equal
-                        invert: false
-                    integral: true
-              args:
-                - 4
-                - 5
-          output: 2
-      terminator:
-        Branch:
-          cond: 6
-          true_block: 1
-          false_block: 2
-    - instructions:
-        - kind:
-            Constant: 1
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-      terminator:
-        Jump: 3
-    - instructions:
-        - kind:
-            Constant: 2
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-      terminator:
-        Jump: 3
-    - instructions:
-        - kind:
-            Constant: 3
-          output: 1
-        - kind:
-            Store:
-              slot: 2
-              val: 0
-          output: 1
-      terminator:
-        Jump: 4
-    - instructions:
-        - kind:
-            Load:
-              slot: 2
-          output: 1
-        - kind:
-            Constant: 4
-          output: 1
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 0
-                - 1
-          output: 2
-      terminator:
-        Branch:
-          cond: 2
-          true_block: 5
-          false_block: 6
-    - instructions:
-        - kind:
-            Constant: 5
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-        - kind:
-            Load:
-              slot: 2
-          output: 1
-        - kind:
-            Constant: 6
-          output: 1
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 2
-                - 3
-          output: 1
-        - kind:
-            Store:
-              slot: 2
-              val: 4
-          output: 1
-      terminator:
-        Loop: 4
-    - instructions:
-        - kind:
-            Constant: 7
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-        - kind:
-            Constant: 8
-          output: 1
-        - kind:
-            Call:
-              func:
-                Program: 1
-              args:
-                - 2
-          output: 1
-        - kind:
-            Store:
-              slot: 3
-              val: 3
-          output: 1
-        - kind:
-            Constant: 3
-          output: 1
-        - kind:
-            Store:
-              slot: 2
-              val: 5
-          output: 1
-      terminator:
-        Jump: 7
-    - instructions:
-        - kind:
-            Load:
-              slot: 2
-          output: 1
-        - kind:
-            Load:
-              slot: 3
-          output: 1
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 0
-                - 1
-          output: 2
-      terminator:
-        Branch:
-          cond: 2
-          true_block: 8
-          false_block: 9
-    - instructions:
-        - kind:
-            Constant: 9
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-        - kind:
-            Load:
-              slot: 2
-          output: 1
-        - kind:
-            Constant: 6
-          output: 1
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 2
-                - 3
-          output: 1
-        - kind:
-            Store:
-              slot: 2
-              val: 4
-          output: 1
-      terminator:
-        Loop: 7
-    - instructions:
-        - kind:
-            Constant: 10
-          output: 2
-      terminator:
-        Branch:
-          cond: 0
-          true_block: 10
-          false_block: 11
-    - instructions:
-        - kind:
-            Constant: 11
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-      terminator:
-        Jump: 12
-    - instructions: []
-      terminator:
-        Jump: 12
-    - instructions:
-        - kind:
-            Constant: 12
-          output: 2
-      terminator:
-        Branch:
-          cond: 0
-          true_block: 13
-          false_block: 14
-    - instructions:
-        - kind:
-            Constant: 13
-          output: 3
-        - kind:
-            Call:
-              func:
-                Builtin: Print
-              args:
-                - 0
-          output: 0
-      terminator:
-        Jump: 15
-    - instructions: []
-      terminator:
-        Jump: 15
-    - instructions:
-        - kind:
-            Constant: 14
-          output: 0
-      terminator:
-        Return: 0
-  locals:
-    - 1
-    - 1
-    - 1
-    - 1
-  types:
-    set:
-      - scalar: Unit
-        dims: []
-      - scalar: Integral
-        dims: []
-      - scalar: Boolean
-        dims: []
-      - scalar: String
-        dims: []
-    phantom: ~
-  constants:
-    set:
-      - Int: 2
-      - String: "\"Yes!\""
-      - String: "\"No!\""
-      - Int: 0
-      - Int: 10
-      - String: "\"#\""
-      - Int: 1
-      - String: "\" \""
-      - Int: 4
-      - String: "\"f\""
-      - Boolean: true
-      - String: "\"true\""
-      - Boolean: false
-      - String: "\"false\""
-      - Unit
-    phantom: ~
-- name: fib
-  is_pure: true
-  args:
-    - - name: i
+functions:
+  - name: main
+    is_pure: false
+    args: []
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 1
+          - kind:
+              Store:
+                slot: 0
+                val: 0
+            output: 1
+          - kind:
+              Constant: 0
+            output: 1
+          - kind:
+              Store:
+                slot: 1
+                val: 2
+            output: 1
+          - kind:
+              Load:
+                slot: 0
+            output: 1
+          - kind:
+              Load:
+                slot: 1
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Equal
+                          invert: false
+                      integral: true
+                args:
+                  - 4
+                  - 5
+            output: 2
+        terminator:
+          Branch:
+            cond: 6
+            true_block: 1
+            false_block: 2
+      - instructions:
+          - kind:
+              Constant: 1
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Constant: 2
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Constant: 3
+            output: 1
+          - kind:
+              Store:
+                slot: 2
+                val: 0
+            output: 1
+        terminator:
+          Jump: 4
+      - instructions:
+          - kind:
+              Load:
+                slot: 2
+            output: 1
+          - kind:
+              Constant: 4
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Less
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 2
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 5
+            false_block: 6
+      - instructions:
+          - kind:
+              Constant: 5
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+          - kind:
+              Load:
+                slot: 2
+            output: 1
+          - kind:
+              Constant: 6
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind: Add
+                      integral: true
+                args:
+                  - 2
+                  - 3
+            output: 1
+          - kind:
+              Store:
+                slot: 2
+                val: 4
+            output: 1
+        terminator:
+          Loop: 4
+      - instructions:
+          - kind:
+              Constant: 7
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+          - kind:
+              Constant: 8
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Program: 1
+                args:
+                  - 2
+            output: 1
+          - kind:
+              Store:
+                slot: 3
+                val: 3
+            output: 1
+          - kind:
+              Constant: 3
+            output: 1
+          - kind:
+              Store:
+                slot: 2
+                val: 5
+            output: 1
+        terminator:
+          Jump: 7
+      - instructions:
+          - kind:
+              Load:
+                slot: 2
+            output: 1
+          - kind:
+              Load:
+                slot: 3
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Less
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 2
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 8
+            false_block: 9
+      - instructions:
+          - kind:
+              Constant: 9
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+          - kind:
+              Load:
+                slot: 2
+            output: 1
+          - kind:
+              Constant: 6
+            output: 1
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind: Add
+                      integral: true
+                args:
+                  - 2
+                  - 3
+            output: 1
+          - kind:
+              Store:
+                slot: 2
+                val: 4
+            output: 1
+        terminator:
+          Loop: 7
+      - instructions:
+          - kind:
+              Constant: 10
+            output: 2
+        terminator:
+          Branch:
+            cond: 0
+            true_block: 10
+            false_block: 11
+      - instructions:
+          - kind:
+              Constant: 11
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+        terminator:
+          Jump: 12
+      - instructions: []
+        terminator:
+          Jump: 12
+      - instructions:
+          - kind:
+              Constant: 12
+            output: 2
+        terminator:
+          Branch:
+            cond: 0
+            true_block: 13
+            false_block: 14
+      - instructions:
+          - kind:
+              Constant: 13
+            output: 3
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 0
+        terminator:
+          Jump: 15
+      - instructions: []
+        terminator:
+          Jump: 15
+      - instructions:
+          - kind:
+              Constant: 14
+            output: 0
+        terminator:
+          Return: 0
+    locals:
+      - 1
+      - 1
+      - 1
+      - 1
+    types:
+      set:
+        - scalar: Unit
+          dims: []
+        - scalar: Integral
+          dims: []
+        - scalar: Boolean
+          dims: []
+        - scalar: String
+          dims: []
+      phantom: ~
+    constants:
+      set:
+        - Int: 2
+        - String: "\"Yes!\""
+        - String: "\"No!\""
+        - Int: 0
+        - Int: 10
+        - String: "\"#\""
+        - Int: 1
+        - String: "\" \""
+        - Int: 4
+        - String: "\"f\""
+        - Boolean: true
+        - String: "\"true\""
+        - Boolean: false
+        - String: "\"false\""
+        - Unit
+      phantom: ~
+  - name: fib
+    is_pure: true
+    args:
+      - - name: i
+        - 0
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Constant: 0
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Less
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 1
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 1
+            false_block: 2
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+        terminator:
+          Return: 0
+      - instructions: []
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Constant: 1
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Equal
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 1
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 4
+            false_block: 5
+      - instructions:
+          - kind:
+              Constant: 1
+            output: 0
+        terminator:
+          Return: 0
+      - instructions: []
+        terminator:
+          Jump: 6
+      - instructions:
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Constant: 1
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind: Subtract
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Program: 1
+                args:
+                  - 2
+            output: 0
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Constant: 2
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind: Subtract
+                      integral: true
+                args:
+                  - 4
+                  - 5
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Program: 1
+                args:
+                  - 6
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind: Add
+                      integral: true
+                args:
+                  - 3
+                  - 7
+            output: 0
+        terminator:
+          Return: 8
+    locals:
       - 0
-  ret_type: 0
-  body:
-    - instructions:
-        - kind:
-            Load:
-              slot: 0
-          output: 0
-        - kind:
-            Constant: 0
-          output: 0
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 0
-                - 1
-          output: 1
-      terminator:
-        Branch:
-          cond: 2
-          true_block: 1
-          false_block: 2
-    - instructions:
-        - kind:
-            Constant: 0
-          output: 0
-      terminator:
-        Return: 0
-    - instructions: []
-      terminator:
-        Jump: 3
-    - instructions:
-        - kind:
-            Load:
-              slot: 0
-          output: 0
-        - kind:
-            Constant: 1
-          output: 0
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Equal
-                        invert: false
-                    integral: true
-              args:
-                - 0
-                - 1
-          output: 1
-      terminator:
-        Branch:
-          cond: 2
-          true_block: 4
-          false_block: 5
-    - instructions:
-        - kind:
-            Constant: 1
-          output: 0
-      terminator:
-        Return: 0
-    - instructions: []
-      terminator:
-        Jump: 6
-    - instructions:
-        - kind:
-            Load:
-              slot: 0
-          output: 0
-        - kind:
-            Constant: 1
-          output: 0
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Subtract
-                    integral: true
-              args:
-                - 0
-                - 1
-          output: 0
-        - kind:
-            Call:
-              func:
-                Program: 1
-              args:
-                - 2
-          output: 0
-        - kind:
-            Load:
-              slot: 0
-          output: 0
-        - kind:
-            Constant: 2
-          output: 0
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Subtract
-                    integral: true
-              args:
-                - 4
-                - 5
-          output: 0
-        - kind:
-            Call:
-              func:
-                Program: 1
-              args:
-                - 6
-          output: 0
-        - kind:
-            Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 3
-                - 7
-          output: 0
-      terminator:
-        Return: 8
-  locals:
-    - 0
-  types:
-    set:
-      - scalar: Integral
-        dims: []
-      - scalar: Boolean
-        dims: []
-    phantom: ~
-  constants:
-    set:
-      - Int: 0
-      - Int: 1
-      - Int: 2
-    phantom: ~
+    types:
+      set:
+        - scalar: Integral
+          dims: []
+        - scalar: Boolean
+          dims: []
+      phantom: ~
+    constants:
+      set:
+        - Int: 0
+        - Int: 1
+        - Int: 2
+      phantom: ~

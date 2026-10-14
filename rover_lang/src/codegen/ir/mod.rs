@@ -26,6 +26,11 @@ index_vec::define_index_type! {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub struct Program {
+    pub functions: IndexVec<FunctionKey, Function>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Function {
     pub name: String,
     pub is_pure: bool,

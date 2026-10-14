@@ -43,8 +43,9 @@ impl<'a> IrBuilder<'a> {
         }
     }
 
-    pub fn finish(self) -> IndexVec<FunctionKey, Function> {
-        self.functions.into_iter().map(Option::unwrap).collect()
+    pub fn finish(self) -> Program {
+        let functions = self.functions.into_iter().map(Option::unwrap).collect();
+        Program { functions }
     }
 
     pub fn translate(&mut self, main_id: ProgramFnKey) -> FunctionKey {
