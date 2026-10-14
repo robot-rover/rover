@@ -2,7 +2,10 @@ use index_vec::IndexVec;
 use ordered_float::OrderedFloat;
 use serde::{Deserialize, Serialize};
 
-use crate::{LocalVarKey, ResolvedType, builtins::Builtin, parser::ast::Ident, tst, unique_index_vec::UniqueIndexVec};
+use crate::{
+    LocalVarKey, ResolvedType, builtins::Builtin, parser::ast::Ident, tst,
+    unique_index_vec::UniqueIndexVec,
+};
 
 pub mod translate;
 
@@ -34,8 +37,7 @@ pub struct Function {
     pub constants: UniqueIndexVec<ConstantKey, Literal>,
 }
 
-impl Function {
-}
+impl Function {}
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Block {
@@ -43,8 +45,7 @@ pub struct Block {
     terminator: Option<TermInstr>,
 }
 
-impl Block {
-}
+impl Block {}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Instr {
@@ -65,7 +66,7 @@ pub enum InstrKind {
     Call {
         func: CallTarget,
         args: Vec<InstrKey>,
-    }
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

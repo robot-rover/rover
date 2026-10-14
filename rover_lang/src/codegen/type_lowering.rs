@@ -10,10 +10,7 @@ pub enum RtType {
 }
 
 pub enum Aggregate {
-    Array {
-        element: Type,
-        length: u32,
-    },
+    Array { element: Type, length: u32 },
     Struct,
 }
 
@@ -31,9 +28,10 @@ impl RtType {
 impl Aggregate {
     pub fn stack_slot(&self) -> StackSlotData {
         let (size, align_shift) = match self {
-            &Aggregate::Array { element, length } => {
-                (element.bytes() * length, u8::try_from(element.bytes().ilog2()).unwrap())
-            },
+            &Aggregate::Array { element, length } => (
+                element.bytes() * length,
+                u8::try_from(element.bytes().ilog2()).unwrap(),
+            ),
             Aggregate::Struct => todo!(),
         };
         StackSlotData {
@@ -68,13 +66,20 @@ pub fn lower_type(ty: &ResolvedType, pfk: &ProgramFnCall) -> RtType {
         Scalar::Unit => return RtType::Unit,
     };
 
-    let arr_len_op = ty.dims.iter().map(|&d| {
-        let Dim::Constant(len) = d else { panic!() };
-        u32::try_from(len).unwrap()
-    }).product1();
+    let arr_len_op = ty
+        .dims
+        .iter()
+        .map(|&d| {
+            let Dim::Constant(len) = d else { panic!() };
+            u32::try_from(len).unwrap()
+        })
+        .product1();
 
     if let Some(length) = arr_len_op {
-        RtType::Aggregate(Aggregate::Array { element: scalar, length })
+        RtType::Aggregate(Aggregate::Array {
+            element: scalar,
+            length,
+        })
     } else {
         RtType::Primitive(scalar)
     }

@@ -6,11 +6,9 @@ use hashbrown::HashMap;
 use index_vec::IndexVec;
 
 use crate::codegen::ir::*;
-use crate::{ResolvedType, Scalar};
 use crate::unique_index_vec::UniqueIndexVec;
-use crate::{
-    ContractKey, LocalVarKey, ProgramFnKey, tst::ProgramFnCall,
-};
+use crate::{ContractKey, LocalVarKey, ProgramFnKey, tst::ProgramFnCall};
+use crate::{ResolvedType, Scalar};
 use crate::{
     VariableRef,
     codegen::{
@@ -79,7 +77,6 @@ impl<'a> IrBuilder<'a> {
     }
 
     pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FunctionKey) {
-
         let tst_function = &self.program.functions[mono_call.pfc.key];
         assert!(self.functions[func_id].is_none());
         println!(
@@ -120,12 +117,18 @@ impl<'a> IrBuilder<'a> {
 
         let mut types = UniqueIndexVec::new();
 
-        let args = tst_function.args.iter().map(|(name, ty)| {
-            (name.clone(), types.insert_ref(ty))
-        }).collect();
+        let args = tst_function
+            .args
+            .iter()
+            .map(|(name, ty)| (name.clone(), types.insert_ref(ty)))
+            .collect();
         let ret_type = types.insert_ref(&tst_function.ret_type);
 
-        let locals = tst_function.locals.iter().map(|ty| types.insert_ref(ty)).collect();
+        let locals = tst_function
+            .locals
+            .iter()
+            .map(|ty| types.insert_ref(ty))
+            .collect();
 
         let mut body = IndexVec::new();
         let current_block = body.push(Block::default());
@@ -170,15 +173,21 @@ pub struct FunctionTranslator<'a> {
     mono_call: &'a MonoCall,
 }
 
-
 impl<'a> FunctionTranslator<'a> {
     fn push(&mut self, kind: InstrKind, ty: &ResolvedType) -> InstrKey {
         let output = self.ir_function.types.insert_ref(ty);
-        self.ir_function.body[self.current_block].instructions.push(Instr { kind, output })
+        self.ir_function.body[self.current_block]
+            .instructions
+            .push(Instr { kind, output })
     }
 
     fn finish(&mut self, final_inst: TermInstr) {
-        assert_matches!(self.ir_function.body[self.current_block].terminator.replace(final_inst), None);
+        assert_matches!(
+            self.ir_function.body[self.current_block]
+                .terminator
+                .replace(final_inst),
+            None
+        );
     }
 
     pub fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
@@ -236,27 +245,24 @@ impl<'a> FunctionTranslator<'a> {
 
     fn translate_ident(&mut self, variable_ref: VariableRef, ty: &ResolvedType) -> InstrKey {
         match variable_ref {
-            VariableRef::Local(slot) => {
-                self.push(InstrKind::Load { slot }, ty)
-            }
+            VariableRef::Local(slot) => self.push(InstrKind::Load { slot }, ty),
             VariableRef::Global(_global_var_key) => todo!(),
             VariableRef::Dim(_dim) => todo!(),
         }
     }
 
     fn translate_call(&mut self, call: &tst::Call, ty: &ResolvedType) -> InstrKey {
-        let args = call.args
+        let args = call
+            .args
             .iter()
             .map(|arg| self.translate_expr(arg))
             .collect::<Vec<_>>();
 
         match call.func {
             tst::Child::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
-            tst::Child::Contract(contract_key) => {
-                match self.mono_call.contracts[contract_key] {
-                    CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
-                    CallTarget::Program(func_key) => self.translate_call_inst(func_key, args, ty),
-                }
+            tst::Child::Contract(contract_key) => match self.mono_call.contracts[contract_key] {
+                CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
+                CallTarget::Program(func_key) => self.translate_call_inst(func_key, args, ty),
             },
             tst::Child::Program(child_fn_key) => {
                 let func_ref = self.function_ids[child_fn_key];
@@ -267,7 +273,13 @@ impl<'a> FunctionTranslator<'a> {
 
     fn translate_var_def(&mut self, var_def: &tst::VarDef) {
         let val = self.translate_expr(&var_def.value);
-        self.push(InstrKind::Store { slot: var_def.slot, val }, &var_def.value.typ);
+        self.push(
+            InstrKind::Store {
+                slot: var_def.slot,
+                val,
+            },
+            &var_def.value.typ,
+        );
     }
 
     fn translate_assign(&mut self, assign: &tst::Assign) {
@@ -287,7 +299,11 @@ impl<'a> FunctionTranslator<'a> {
         let merge_block = self.new_block();
 
         let cond = self.translate_expr(&if_stmt.cond);
-        self.finish(TermInstr::Branch { cond, true_block: then_block, false_block: else_block });
+        self.finish(TermInstr::Branch {
+            cond,
+            true_block: then_block,
+            false_block: else_block,
+        });
 
         self.current_block = then_block;
         let body_terminal = self.translate_stmts(&if_stmt.body);
@@ -317,7 +333,11 @@ impl<'a> FunctionTranslator<'a> {
         self.finish(TermInstr::Jump(header_block));
         self.current_block = header_block;
         let cond = self.translate_expr(&while_loop.cond);
-        self.finish(TermInstr::Branch { cond, true_block: body_block, false_block: end_block });
+        self.finish(TermInstr::Branch {
+            cond,
+            true_block: body_block,
+            false_block: end_block,
+        });
 
         self.current_block = body_block;
         if !self.translate_stmts(&while_loop.body) {
@@ -332,12 +352,22 @@ impl<'a> FunctionTranslator<'a> {
         self.finish(TermInstr::Return(val))
     }
 
-    fn translate_call_inst(&mut self, func_key: FunctionKey, args: Vec<InstrKey>, ret_ty: &ResolvedType) -> InstrKey {
+    fn translate_call_inst(
+        &mut self,
+        func_key: FunctionKey,
+        args: Vec<InstrKey>,
+        ret_ty: &ResolvedType,
+    ) -> InstrKey {
         let func = CallTarget::Program(func_key);
         self.push(InstrKind::Call { func, args }, ret_ty)
     }
 
-    fn translate_builtin(&mut self, builtin: Builtin, args: Vec<InstrKey>, ret_ty: &ResolvedType) -> InstrKey {
+    fn translate_builtin(
+        &mut self,
+        builtin: Builtin,
+        args: Vec<InstrKey>,
+        ret_ty: &ResolvedType,
+    ) -> InstrKey {
         let func = CallTarget::Builtin(builtin);
         self.push(InstrKind::Call { func, args }, ret_ty)
     }

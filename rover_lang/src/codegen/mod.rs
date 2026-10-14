@@ -11,15 +11,13 @@ use serde::{Deserialize, Serialize};
 use crate::{
     ContractKey, ProgramFnKey,
     builtins::Builtin,
-    codegen::{
-        runtime::{Runtime, RuntimeCache},
-    },
+    codegen::runtime::{Runtime, RuntimeCache},
     tst::{self, ProgramFnCall},
 };
 
+mod ir;
 mod runtime;
 mod type_lowering;
-mod ir;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum MonoContract {
@@ -116,9 +114,15 @@ mod tests {
     };
 
     use crate::{
-        check_program, codegen::{
-            CodegenContext, ir::translate::IrBuilder, runtime::{Runtime, RuntimeFn},
-        }, lexer, parser::grammar, test_foreach,
+        check_program,
+        codegen::{
+            CodegenContext,
+            ir::translate::IrBuilder,
+            runtime::{Runtime, RuntimeFn},
+        },
+        lexer,
+        parser::grammar,
+        test_foreach,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());

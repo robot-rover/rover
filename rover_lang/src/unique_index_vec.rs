@@ -2,7 +2,7 @@ use core::hash::Hash;
 use std::marker::PhantomData;
 
 use index_vec::{Idx, IndexVec};
-use indexmap::{IndexSet};
+use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -13,7 +13,10 @@ pub struct UniqueIndexVec<I: Idx, T: Hash + Clone + Eq> {
 
 impl<I: Idx, T: Hash + Clone + Eq> UniqueIndexVec<I, T> {
     pub fn new() -> Self {
-        UniqueIndexVec { set: IndexSet::new(), phantom: PhantomData::default() }
+        UniqueIndexVec {
+            set: IndexSet::new(),
+            phantom: PhantomData::default(),
+        }
     }
 
     // TODO: don't take value unless not present (maybe clone)
@@ -28,7 +31,10 @@ impl<I: Idx, T: Hash + Clone + Eq> UniqueIndexVec<I, T> {
 
     pub fn insert_ref(&mut self, value: &T) -> I {
         // TODO this causes 2 lookups until we get an entry_ref api
-        let idx = self.set.get_index_of(value).unwrap_or_else(|| self.set.insert_full(value.clone()).0);
+        let idx = self
+            .set
+            .get_index_of(value)
+            .unwrap_or_else(|| self.set.insert_full(value.clone()).0);
         I::from_usize(idx)
     }
 }
