@@ -7,7 +7,6 @@ mod scope;
 pub mod tst;
 mod types;
 mod typify;
-mod unique_index_vec;
 mod variable;
 mod visit;
 

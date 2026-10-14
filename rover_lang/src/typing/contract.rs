@@ -4,6 +4,7 @@ use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    unique_index_vec::UniqueIndexVec,
     ModScope, ProgramFnKey,
     typing::{
         constraints::solve_call,
@@ -11,7 +12,6 @@ use crate::{
         scope::{TypeEnvironment, TypeScope},
         tst::{Child, ChildFnKey, Program, ProgramFnCall},
         types::{Dim, ResolvedType, Scalar},
-        unique_index_vec::UniqueIndexVec,
     },
 };
 

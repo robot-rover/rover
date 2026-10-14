@@ -37,6 +37,7 @@ pub enum Literal {
     String(String),
     Array(Vec<Expression>),
     Boolean(bool),
+    Unit,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

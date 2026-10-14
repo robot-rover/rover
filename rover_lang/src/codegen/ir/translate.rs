@@ -1,0 +1,344 @@
+use std::assert_matches;
+use std::ffi::CString;
+use std::ops::Index;
+
+use hashbrown::HashMap;
+use index_vec::IndexVec;
+
+use crate::codegen::ir::*;
+use crate::{ResolvedType, Scalar};
+use crate::unique_index_vec::UniqueIndexVec;
+use crate::{
+    ContractKey, LocalVarKey, ProgramFnKey, tst::ProgramFnCall,
+};
+use crate::{
+    VariableRef,
+    codegen::{
+        runtime::RuntimeCache,
+        type_lowering::{BOOLEAN, INTEGRAL, lower_type},
+    },
+    parser::ast::AssignType,
+    tst::{self, ChildFnKey},
+};
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct MonoCall {
+    pfc: ProgramFnCall,
+    contracts: IndexVec<ContractKey, CallTarget>,
+}
+
+pub struct IrBuilder<'a> {
+    // TODO: this should be a unique index map
+    functions: IndexVec<FunctionKey, Option<Function>>,
+    function_ids: HashMap<MonoCall, FunctionKey>,
+    compilation_queue: Vec<(MonoCall, FunctionKey)>,
+    program: &'a tst::Program,
+}
+
+impl<'a> IrBuilder<'a> {
+    pub fn new(program: &'a tst::Program) -> Self {
+        Self {
+            functions: IndexVec::new(),
+            function_ids: HashMap::new(),
+            compilation_queue: Vec::new(),
+            program,
+        }
+    }
+
+    pub fn finish(self) -> IndexVec<FunctionKey, Function> {
+        self.functions.into_iter().map(Option::unwrap).collect()
+    }
+
+    pub fn translate(&mut self, main_id: ProgramFnKey) -> FunctionKey {
+        let main_pfc = ProgramFnCall {
+            key: main_id,
+            generics: Vec::new(),
+            dims: Vec::new(),
+        };
+        let main_mono = MonoCall {
+            pfc: main_pfc,
+            contracts: IndexVec::new(),
+        };
+        let main_func_id = self.get_fn_id(&main_mono);
+
+        while let Some((mono, func_id)) = self.compilation_queue.pop() {
+            self.translate_fn(mono, func_id);
+        }
+
+        main_func_id
+    }
+
+    pub fn get_fn_id(&mut self, mono: &MonoCall) -> FunctionKey {
+        let entry = self.function_ids.entry_ref(mono);
+        *entry.or_insert_with(|| {
+            let f = &self.program.functions[mono.pfc.key];
+            let id = self.functions.push(None);
+            self.compilation_queue.push((mono.clone(), id));
+            id
+        })
+    }
+
+    pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FunctionKey) {
+
+        let tst_function = &self.program.functions[mono_call.pfc.key];
+        assert!(self.functions[func_id].is_none());
+        println!(
+            "callees: {:#?}, ccm: {:#?}",
+            tst_function.callees, tst_function.children_contract_map
+        );
+        let function_ids = tst_function
+            .callees
+            .iter_enumerated()
+            .map(|(cfk, pfc)| {
+                // TODO: don't clone here!
+                let pfc = pfc.clone();
+                let function = &self.program.functions[mono_call.pfc.key];
+                let contracts = function.children_contract_map.0[cfk]
+                    .iter()
+                    .map(|&c| {
+                        match c {
+                            tst::Child::Builtin(builtin) => CallTarget::Builtin(builtin),
+                            tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
+                            tst::Child::Program(child_fn_key) => {
+                                let pfc = function.callees[child_fn_key].clone();
+                                let contracts = IndexVec::new();
+
+                                // TODO: assuming fulfilling functions have no contracts of their own
+                                // should actually just verify that all contracts have immediate
+                                // resolvers, difficult given mutually recursive resolution?
+                                assert!(self.program.functions[pfc.key].contracts.is_empty());
+
+                                let func_id = self.get_fn_id(&MonoCall { pfc, contracts });
+                                CallTarget::Program(func_id)
+                            }
+                        }
+                    })
+                    .collect();
+                self.get_fn_id(&MonoCall { pfc, contracts })
+            })
+            .collect();
+
+        let mut types = UniqueIndexVec::new();
+
+        let args = tst_function.args.iter().map(|(name, ty)| {
+            (name.clone(), types.insert_ref(ty))
+        }).collect();
+        let ret_type = types.insert_ref(&tst_function.ret_type);
+
+        let locals = tst_function.locals.iter().map(|ty| types.insert_ref(ty)).collect();
+
+        let mut body = IndexVec::new();
+        let current_block = body.push(Block::default());
+
+        assert!(self.functions[func_id].is_none());
+        let ir_function = self.functions[func_id].insert(Function {
+            name: tst_function.name.clone(),
+            is_pure: tst_function.is_pure,
+            args,
+            ret_type,
+            body,
+            locals,
+            types,
+            constants: UniqueIndexVec::new(),
+        });
+
+        let mut trans = FunctionTranslator {
+            tst_function,
+            ir_function,
+            function_ids,
+            mono_call: &mono_call,
+            current_block,
+        };
+
+        // TODO: warn about unreachable statements?
+        let terminal = trans.translate_stmts(&tst_function.body);
+
+        // TODO: better checking of return validity in tst
+        if !terminal && matches!(tst_function.ret_type.scalar, Scalar::Unit) {
+            let ck = trans.ir_function.constants.insert(Literal::Unit);
+            let val = trans.push(InstrKind::Constant(ck), &ResolvedType::scalar(Scalar::Unit));
+            trans.finish(TermInstr::Return(val));
+        }
+    }
+}
+
+pub struct FunctionTranslator<'a> {
+    current_block: BlockKey,
+    tst_function: &'a tst::FuncDef,
+    ir_function: &'a mut Function,
+    function_ids: IndexVec<ChildFnKey, FunctionKey>,
+    mono_call: &'a MonoCall,
+}
+
+
+impl<'a> FunctionTranslator<'a> {
+    fn push(&mut self, kind: InstrKind, ty: &ResolvedType) -> InstrKey {
+        let output = self.ir_function.types.insert_ref(ty);
+        self.ir_function.body[self.current_block].instructions.push(Instr { kind, output })
+    }
+
+    fn finish(&mut self, final_inst: TermInstr) {
+        assert_matches!(self.ir_function.body[self.current_block].terminator.replace(final_inst), None);
+    }
+
+    pub fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
+        // TODO: handle dead statements?
+        stmts.iter().any(|stmt| self.translate_stmt(stmt))
+    }
+
+    pub fn new_block(&mut self) -> BlockKey {
+        self.ir_function.body.push(Block::default())
+    }
+
+    fn translate_stmt(&mut self, stmt: &tst::Statement) -> bool {
+        match stmt {
+            tst::Statement::Void(expr) => {
+                self.translate_expr(expr);
+            }
+            tst::Statement::VarDef(var_def) => self.translate_var_def(var_def),
+            tst::Statement::Assign(assign) => self.translate_assign(assign),
+            tst::Statement::ForLoop(_for_loop) => todo!(),
+            tst::Statement::WhileLoop(while_loop) => self.translate_while(while_loop),
+            tst::Statement::IfStmt(if_stmt) => return self.translate_if(if_stmt),
+            tst::Statement::Ret(expression) => {
+                self.translate_ret(expression);
+                return true;
+            }
+            tst::Statement::Empty => {}
+        }
+
+        false
+    }
+
+    fn translate_expr(&mut self, expr: &tst::Expression) -> InstrKey {
+        let ty = &expr.typ;
+        match &expr.body {
+            tst::ExpressionBody::Literal(literal) => self.translate_lit(literal, ty),
+            tst::ExpressionBody::Indexed(_indexed) => todo!(),
+            tst::ExpressionBody::Ident(variable_ref) => self.translate_ident(*variable_ref, ty),
+            tst::ExpressionBody::Call(call) => self.translate_call(call, ty),
+            tst::ExpressionBody::Range(_expression, _expression1) => todo!(),
+        }
+    }
+
+    fn translate_lit(&mut self, lit: &tst::Literal, ty: &ResolvedType) -> InstrKey {
+        let ir_lit = match lit {
+            &tst::Literal::Int(i) => Literal::Int(i),
+            &tst::Literal::Float(f) => Literal::Float(f.into()),
+            tst::Literal::String(s) => Literal::String(s.clone()),
+            tst::Literal::Array(_expressions) => todo!(),
+            &tst::Literal::Boolean(b) => Literal::Boolean(b),
+            tst::Literal::Unit => Literal::Unit,
+        };
+        let ck = self.ir_function.constants.insert(ir_lit);
+        self.push(InstrKind::Constant(ck), ty)
+    }
+
+    fn translate_ident(&mut self, variable_ref: VariableRef, ty: &ResolvedType) -> InstrKey {
+        match variable_ref {
+            VariableRef::Local(slot) => {
+                self.push(InstrKind::Load { slot }, ty)
+            }
+            VariableRef::Global(_global_var_key) => todo!(),
+            VariableRef::Dim(_dim) => todo!(),
+        }
+    }
+
+    fn translate_call(&mut self, call: &tst::Call, ty: &ResolvedType) -> InstrKey {
+        let args = call.args
+            .iter()
+            .map(|arg| self.translate_expr(arg))
+            .collect::<Vec<_>>();
+
+        match call.func {
+            tst::Child::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
+            tst::Child::Contract(contract_key) => {
+                match self.mono_call.contracts[contract_key] {
+                    CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
+                    CallTarget::Program(func_key) => self.translate_call_inst(func_key, args, ty),
+                }
+            },
+            tst::Child::Program(child_fn_key) => {
+                let func_ref = self.function_ids[child_fn_key];
+                self.translate_call_inst(func_ref, args, ty)
+            }
+        }
+    }
+
+    fn translate_var_def(&mut self, var_def: &tst::VarDef) {
+        let val = self.translate_expr(&var_def.value);
+        self.push(InstrKind::Store { slot: var_def.slot, val }, &var_def.value.typ);
+    }
+
+    fn translate_assign(&mut self, assign: &tst::Assign) {
+        let val = self.translate_expr(&assign.value);
+
+        assert_matches!(assign.typ, AssignType::Assign);
+        if let &tst::ExpressionBody::Ident(VariableRef::Local(slot)) = &assign.target.body {
+            self.push(InstrKind::Store { slot, val }, &assign.value.typ);
+        } else {
+            unimplemented!("Only simple assignment is implemented");
+        }
+    }
+
+    fn translate_if(&mut self, if_stmt: &tst::IfStmt) -> bool {
+        let then_block = self.new_block();
+        let else_block = self.new_block();
+        let merge_block = self.new_block();
+
+        let cond = self.translate_expr(&if_stmt.cond);
+        self.finish(TermInstr::Branch { cond, true_block: then_block, false_block: else_block });
+
+        self.current_block = then_block;
+        let body_terminal = self.translate_stmts(&if_stmt.body);
+        if !body_terminal {
+            self.finish(TermInstr::Jump(merge_block));
+        }
+
+        self.current_block = else_block;
+        let else_terminal = self.translate_stmts(&if_stmt.else_body);
+        if !else_terminal {
+            self.finish(TermInstr::Jump(merge_block));
+        }
+
+        if body_terminal && else_terminal {
+            true
+        } else {
+            self.current_block = merge_block;
+            false
+        }
+    }
+
+    fn translate_while(&mut self, while_loop: &tst::WhileLoop) {
+        let header_block = self.new_block();
+        let body_block = self.new_block();
+        let end_block = self.new_block();
+
+        self.finish(TermInstr::Jump(header_block));
+        self.current_block = header_block;
+        let cond = self.translate_expr(&while_loop.cond);
+        self.finish(TermInstr::Branch { cond, true_block: body_block, false_block: end_block });
+
+        self.current_block = body_block;
+        if !self.translate_stmts(&while_loop.body) {
+            self.finish(TermInstr::Loop(header_block));
+        }
+
+        self.current_block = end_block;
+    }
+
+    fn translate_ret(&mut self, expression: &tst::Expression) {
+        let val = self.translate_expr(expression);
+        self.finish(TermInstr::Return(val))
+    }
+
+    fn translate_call_inst(&mut self, func_key: FunctionKey, args: Vec<InstrKey>, ret_ty: &ResolvedType) -> InstrKey {
+        let func = CallTarget::Program(func_key);
+        self.push(InstrKind::Call { func, args }, ret_ty)
+    }
+
+    fn translate_builtin(&mut self, builtin: Builtin, args: Vec<InstrKey>, ret_ty: &ResolvedType) -> InstrKey {
+        let func = CallTarget::Builtin(builtin);
+        self.push(InstrKind::Call { func, args }, ret_ty)
+    }
+}

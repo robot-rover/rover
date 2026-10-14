@@ -1,0 +1,38 @@
+---
+source: rover_lang/src/codegen/mod.rs
+expression: codegen ir test for simple/nofunc.rov
+---
+- name: main
+  is_pure: false
+  args: []
+  ret_type: 0
+  body:
+    - instructions:
+        - kind:
+            Constant: 0
+          output: 1
+        - kind:
+            Call:
+              func:
+                Builtin: Print
+              args:
+                - 0
+          output: 0
+        - kind:
+            Constant: 1
+          output: 0
+      terminator:
+        Return: 2
+  locals: []
+  types:
+    set:
+      - scalar: Unit
+        dims: []
+      - scalar: String
+        dims: []
+    phantom: ~
+  constants:
+    set:
+      - String: "\"Greta loves Sam\""
+      - Unit
+    phantom: ~

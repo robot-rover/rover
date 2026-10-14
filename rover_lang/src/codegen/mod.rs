@@ -13,14 +13,13 @@ use crate::{
     builtins::Builtin,
     codegen::{
         runtime::{Runtime, RuntimeCache},
-        translate::translate_fn_signature,
     },
     tst::{self, ProgramFnCall},
 };
 
-pub mod runtime;
-mod translate;
+mod runtime;
 mod type_lowering;
+mod ir;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum MonoContract {
@@ -83,7 +82,7 @@ impl<'a> CodegenContext<'a> {
         let main_func_id = self.get_fn_id(&main_mono);
 
         while let Some((mono, func_id)) = self.compilation_queue.pop() {
-            self.translate_fn(mono, func_id);
+            todo!(); // self.translate_fn(mono, func_id);
         }
 
         self.module.clear_context(&mut self.ctx);
@@ -98,7 +97,7 @@ impl<'a> CodegenContext<'a> {
         let entry = self.function_ids.entry_ref(mono);
         *entry.or_insert_with(|| {
             let f = &self.program.functions[mono.pfc.key];
-            let signature = translate_fn_signature(self.program, &mut self.module, &mono.pfc);
+            let signature = todo!(); // translate_fn_signature(self.program, &mut self.module, &mono.pfc);
             let id = self
                 .module
                 .declare_function(f.name.as_str(), Linkage::Local, &signature)
@@ -117,14 +116,9 @@ mod tests {
     };
 
     use crate::{
-        check_program,
-        codegen::{
-            CodegenContext,
-            runtime::{Runtime, RuntimeFn},
-        },
-        lexer,
-        parser::grammar,
-        test_foreach,
+        check_program, codegen::{
+            CodegenContext, ir::translate::IrBuilder, runtime::{Runtime, RuntimeFn},
+        }, lexer, parser::grammar, test_foreach,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -139,32 +133,37 @@ mod tests {
     }
 
     fn sample_test(file_name: &str, file_contents: &str) {
-        let test_name = format!("codegen-{}", file_name.replace("/", "-"));
-        let test_desc = format!("codegen test for {}", file_name);
+        let test_name = format!("codegen-ir-{}", file_name.replace("/", "-"));
+        let test_desc = format!("codegen ir test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);
 
         let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
         let typed_tree = check_program(&tree);
 
-        let mut runtime = Runtime::new();
-        runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
-        let mut context = CodegenContext::new(runtime, &typed_tree);
-        let main_key = typed_tree
+        // let mut runtime = Runtime::new();
+        // runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
+        // let mut context = CodegenContext::new(runtime, &typed_tree);
+        // let f = context.translate(main_key);
+        // TEST_STDOUT.lock().unwrap().clear();
+        // unsafe { f() };
+        // let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
+        //
+        // let result_string = String::from_utf8(result).unwrap();
+
+        let tst_main_key = typed_tree
             .functions
             .iter_enumerated()
             .filter(|(k, f)| &f.name == "main")
             .next()
             .unwrap()
             .0;
-        let f = context.translate(main_key);
-        TEST_STDOUT.lock().unwrap().clear();
-        unsafe { f() };
-        let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
 
-        let result_string = String::from_utf8(result).unwrap();
+        let mut builder = IrBuilder::new(&typed_tree);
+        let ir_main_key = builder.translate(tst_main_key);
+        let ir_functions = builder.finish();
 
-        insta::assert_snapshot!(test_name, result_string, &test_desc);
+        insta::assert_yaml_snapshot!(test_name, ir_functions, &test_desc);
     }
 
     test_foreach!(sample_test, codegen);

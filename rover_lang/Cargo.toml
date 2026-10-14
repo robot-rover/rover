@@ -19,6 +19,8 @@ petgraph = "0.8.3"
 enum-map = "2.7.3"
 cranelift = { version = "0.136.1", features = ["jit", "module", "native"] }
 libc = "0.2.190"
+indexmap = { version = "2.14.2", features = ["serde"] }
+ordered-float = { version = "5.5.0", features = ["serde"] }
 # strum_macros = "0.26.4"
 # hashbrown = "0.14.5"
 # pad-adapter = "0.1"
