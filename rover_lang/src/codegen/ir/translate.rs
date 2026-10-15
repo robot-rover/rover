@@ -67,7 +67,7 @@ impl<'a> IrBuilder<'a> {
         main_func_id
     }
 
-    pub fn get_fn_id(&mut self, mono: &MonoCall) -> FunctionKey {
+    fn get_fn_id(&mut self, mono: &MonoCall) -> FunctionKey {
         let entry = self.function_ids.entry_ref(mono);
         *entry.or_insert_with(|| {
             let f = &self.program.functions[mono.pfc.key];
@@ -77,7 +77,7 @@ impl<'a> IrBuilder<'a> {
         })
     }
 
-    pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FunctionKey) {
+    fn translate_fn(&mut self, mono_call: MonoCall, func_id: FunctionKey) {
         let tst_function = &self.program.functions[mono_call.pfc.key];
         assert!(self.functions[func_id].is_none());
         println!(
@@ -116,42 +116,19 @@ impl<'a> IrBuilder<'a> {
             })
             .collect();
 
-        let mut types = UniqueIndexVec::new();
-
-        let args = tst_function
-            .args
-            .iter()
-            .map(|(name, ty)| (name.clone(), types.insert_ref(ty)))
-            .collect();
-        let ret_type = types.insert_ref(&tst_function.ret_type);
-
-        let locals = tst_function
-            .locals
-            .iter()
-            .map(|ty| types.insert_ref(ty))
-            .collect();
-
         let mut body = IndexVec::new();
         let current_block = body.push(Block::default());
 
-        assert!(self.functions[func_id].is_none());
-        let ir_function = self.functions[func_id].insert(Function {
-            name: tst_function.name.clone(),
-            is_pure: tst_function.is_pure,
-            args,
-            ret_type,
-            body,
-            locals,
-            types,
-            constants: UniqueIndexVec::new(),
-        });
-
         let mut trans = FunctionTranslator {
+            func_id,
             tst_function,
-            ir_function,
             function_ids,
             mono_call: &mono_call,
             current_block,
+
+            body,
+            types: UniqueIndexVec::new(),
+            constants: UniqueIndexVec::new(),
         };
 
         // TODO: warn about unreachable statements?
@@ -159,45 +136,77 @@ impl<'a> IrBuilder<'a> {
 
         // TODO: better checking of return validity in tst
         if !terminal && matches!(tst_function.ret_type.scalar, Scalar::Unit) {
-            let ck = trans.ir_function.constants.insert(Literal::Unit);
+            let ck = trans.constants.insert(Literal::Unit);
             let val = trans.push(InstrKind::Constant(ck), &ResolvedType::scalar(Scalar::Unit));
             trans.finish(TermInstr::Return(val));
         }
+
+        assert!(self.functions[func_id].replace(trans.compile()).is_none());
     }
 }
 
-pub struct FunctionTranslator<'a> {
+struct FunctionTranslator<'a> {
+    func_id: FunctionKey,
     current_block: BlockKey,
     tst_function: &'a tst::FuncDef,
-    ir_function: &'a mut Function,
     function_ids: IndexVec<ChildFnKey, FunctionKey>,
     mono_call: &'a MonoCall,
+
+    body: IndexVec<BlockKey, Block>,
+    types: UniqueIndexVec<TypeKey, ResolvedType>,
+    constants: UniqueIndexVec<ConstantKey, Literal>,
 }
 
 impl<'a> FunctionTranslator<'a> {
     fn push(&mut self, kind: InstrKind, ty: &ResolvedType) -> InstrKey {
-        let output = self.ir_function.types.insert_ref(ty);
-        self.ir_function.body[self.current_block]
+        let output = self.types.insert_ref(ty);
+        self.body[self.current_block]
             .instructions
             .push(Instr { kind, output })
     }
 
     fn finish(&mut self, final_inst: TermInstr) {
         assert_matches!(
-            self.ir_function.body[self.current_block]
+            self.body[self.current_block]
                 .terminator
                 .replace(final_inst),
             None
         );
     }
 
-    pub fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
+    fn compile(mut self) -> Function {
+        let args = self.tst_function
+            .args
+            .iter()
+            .map(|(name, ty)| (name.clone(), self.types.insert_ref(ty)))
+            .collect();
+        let ret_type = self.types.insert_ref(&self.tst_function.ret_type);
+
+        let locals = self.tst_function
+            .locals
+            .iter()
+            .map(|ty| self.types.insert_ref(ty))
+            .collect();
+
+        Function {
+            name: self.tst_function.name.clone(),
+            is_pure: self.tst_function.is_pure,
+            args,
+            ret_type,
+            body: self.body,
+            locals,
+            types: self.types.finish(),
+            constants: self.constants.finish(),
+        }
+    }
+
+    fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
         // TODO: handle dead statements?
         stmts.iter().any(|stmt| self.translate_stmt(stmt))
     }
 
-    pub fn new_block(&mut self) -> BlockKey {
-        self.ir_function.body.push(Block::default())
+    fn new_block(&mut self) -> BlockKey {
+        self.body.push(Block::default())
     }
 
     fn translate_stmt(&mut self, stmt: &tst::Statement) -> bool {
@@ -240,7 +249,7 @@ impl<'a> FunctionTranslator<'a> {
             &tst::Literal::Boolean(b) => Literal::Boolean(b),
             tst::Literal::Unit => Literal::Unit,
         };
-        let ck = self.ir_function.constants.insert(ir_lit);
+        let ck = self.constants.insert(ir_lit);
         self.push(InstrKind::Constant(ck), ty)
     }
 

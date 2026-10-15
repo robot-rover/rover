@@ -38,8 +38,8 @@ pub struct Function {
     pub ret_type: TypeKey,
     pub body: IndexVec<BlockKey, Block>,
     pub locals: IndexVec<LocalVarKey, TypeKey>,
-    pub types: UniqueIndexVec<TypeKey, ResolvedType>,
-    pub constants: UniqueIndexVec<ConstantKey, Literal>,
+    pub types: IndexVec<TypeKey, ResolvedType>,
+    pub constants: IndexVec<ConstantKey, Literal>,
 }
 
 impl Function {}

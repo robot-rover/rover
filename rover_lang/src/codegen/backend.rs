@@ -9,12 +9,8 @@ use cranelift::{
 };
 use index_vec::IndexVec;
 
-mod builtins;
-
 use crate::{
-    LocalVarKey, ProgramFnKey,
-    codegen::{MonoCall, MonoContract},
-    tst::ProgramFnCall,
+    LocalVarKey, ProgramFnKey, codegen::{ir, translate_fn_signature}, tst::ProgramFnCall,
 };
 use crate::{
     VariableRef,
@@ -37,79 +33,16 @@ pub struct FunctionTranslator<'a> {
     function_ids: IndexVec<ChildFnKey, FuncRef>,
     runtime_ids: &'a mut RuntimeCache<FuncId>,
     runtime_local_ids: RuntimeCache<FuncRef>,
-    mono_call: &'a MonoCall,
-}
-pub fn translate_fn_signature(
-    program: &tst::Program,
-    module: &mut impl Module,
-    func_call: &ProgramFnCall,
-) -> Signature {
-    // TODO: switch this back to using a shared signature?
-    let function = &program.functions[func_call.key];
-    let mut signature = module.make_signature();
-
-    // TODO: switch calling conv to fast?
-
-    signature.params = function
-        .args
-        .iter()
-        .map(|(_name, arg_ty)| lower_type(arg_ty, func_call).map(AbiParam::new))
-        .flatten()
-        .collect();
-    signature.returns = lower_type(&function.ret_type, func_call)
-        .into_iter()
-        .map(AbiParam::new)
-        .collect();
-
-    signature
 }
 
 impl<'a> CodegenContext<'a> {
-    pub fn translate_fn(&mut self, mono_call: MonoCall, func_id: FuncId) {
+    pub fn compile_fn(&mut self, func_id: ir::FunctionKey) {
         self.module.clear_context(&mut self.ctx);
 
+        let function = &self.program.functions[func_id];
+
         self.ctx.func.signature =
-            translate_fn_signature(self.program, &mut self.module, &mono_call.pfc);
-
-        let function = &self.program.functions[mono_call.pfc.key];
-        println!(
-            "callees: {:#?}, ccm: {:#?}",
-            function.callees, function.children_contract_map
-        );
-        let function_ids = function
-            .callees
-            .iter_enumerated()
-            .map(|(cfk, pfc)| {
-                // TODO: don't clone here!
-                let pfc = pfc.clone();
-                let function = &self.program.functions[mono_call.pfc.key];
-                let contracts = function.children_contract_map.0[cfk]
-                    .iter()
-                    .map(|&c| {
-                        match c {
-                            tst::Child::Builtin(builtin) => MonoContract::Builtin(builtin),
-                            tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
-                            tst::Child::Program(child_fn_key) => {
-                                let pfc = function.callees[child_fn_key].clone();
-                                let contracts = IndexVec::new();
-
-                                // TODO: assuming fulfilling functions have no contracts of their own
-                                assert!(self.program.functions[pfc.key].contracts.is_empty());
-
-                                let func_id = self.get_fn_id(&MonoCall { pfc, contracts });
-                                let func_ref = self
-                                    .module
-                                    .declare_func_in_func(func_id, &mut self.ctx.func);
-                                MonoContract::FuncRef(func_ref)
-                            }
-                        }
-                    })
-                    .collect();
-                let id = self.get_fn_id(&MonoCall { pfc, contracts });
-                // TODO: deduplicate these
-                self.module.declare_func_in_func(id, &mut self.ctx.func)
-            })
-            .collect();
+            translate_fn_signature(&function, &mut self.module);
 
         let mut builder = FunctionBuilder::new(&mut self.ctx.func, &mut self.builder_context);
         let entry_block = builder.create_block();

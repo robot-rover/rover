@@ -1,9 +1,4 @@
-use cranelift::{
-    codegen::ir::FuncRef,
-    jit::{JITBuilder, JITModule},
-    module::{DataDescription, FuncId, Linkage, Module},
-    prelude::*,
-};
+use cranelift::{codegen::{Context, ir::Signature, settings::{self, Configurable}}, frontend::FunctionBuilderContext, jit::{JITBuilder, JITModule}, module::{DataDescription, FuncId, Linkage, Module}};
 use hashbrown::HashMap;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
@@ -12,24 +7,15 @@ use crate::{
     ContractKey, ProgramFnKey, builtins::Builtin, codegen::{runtime::{Runtime, RuntimeCache}, type_lowering::lower_type}, tst::{self, ProgramFnCall},
 };
 
-mod ir;
-mod runtime;
+pub mod ir;
+pub mod runtime;
 mod type_lowering;
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
-pub enum MonoContract {
-    Builtin(Builtin),
-    FuncRef(FuncRef),
-}
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct MonoCall {
-    pfc: ProgramFnCall,
-    contracts: IndexVec<ContractKey, MonoContract>,
-}
+mod backend;
+mod builtins;
 
 pub struct CodegenContext<'a> {
     builder_context: FunctionBuilderContext,
-    ctx: codegen::Context,
+    ctx: Context,
     data_description: DataDescription,
     module: JITModule,
     function_ids: IndexVec<ir::FunctionKey, FuncId>,
@@ -50,11 +36,11 @@ impl<'a> CodegenContext<'a> {
             .unwrap();
         let mut builder = JITBuilder::with_isa(isa, cranelift::module::default_libcall_names());
         builder.symbols(runtime.symbols());
-        let module = JITModule::new(builder);
+        let mut module = JITModule::new(builder);
 
         let function_ids = program.functions.iter().map(|f| {
             let signature = translate_fn_signature(f, &mut module);
-             self.module
+             module
                 .declare_function(f.name.as_str(), Linkage::Local, &signature)
                 .unwrap()
         }).collect();
@@ -90,16 +76,16 @@ pub fn translate_fn_signature(
     let mut signature = module.make_signature();
 
     // TODO: switch calling conv to fast?
+    let pointer_type = module.target_config().pointer_type();
 
     signature.params = func
         .args
         .iter()
-        .map(|(_name, arg_ty)| lower_type(&func.types[arg_ty]).map(AbiParam::new))
+        .map(|(_name, arg_ty)| lower_type(&func.types[*arg_ty]).to_abi_param(pointer_type))
         .flatten()
         .collect();
-    signature.returns = lower_type(&func.ret_type)
+    signature.returns = lower_type(&func.types[func.ret_type]).to_abi_param(pointer_type)
         .into_iter()
-        .map(AbiParam::new)
         .collect();
 
     signature

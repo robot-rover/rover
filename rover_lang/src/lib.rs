@@ -6,7 +6,7 @@ mod typing;
 mod unique_index_vec;
 mod util;
 
-pub use codegen::CodegenContext;
+pub use codegen::{CodegenContext, ir::translate::IrBuilder, runtime::Runtime};
 pub use lexer::Lexer;
 pub use multi::MultiMapExt;
 pub use parser::grammar::ProgramParser;

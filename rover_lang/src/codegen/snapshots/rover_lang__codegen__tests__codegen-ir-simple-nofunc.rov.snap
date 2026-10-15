@@ -6,34 +6,30 @@ functions:
   - name: main
     is_pure: false
     args: []
-    ret_type: 0
+    ret_type: 1
     body:
       - instructions:
           - kind:
               Constant: 0
-            output: 1
+            output: 0
           - kind:
               Call:
                 func:
                   Builtin: Print
                 args:
                   - 0
-            output: 0
+            output: 1
           - kind:
               Constant: 1
-            output: 0
+            output: 1
         terminator:
           Return: 2
     locals: []
     types:
-      set:
-        - scalar: Unit
-          dims: []
-        - scalar: String
-          dims: []
-      phantom: ~
+      - scalar: String
+        dims: []
+      - scalar: Unit
+        dims: []
     constants:
-      set:
-        - String: "\"Greta loves Sam\""
-        - Unit
-      phantom: ~
+      - String: "\"Greta loves Sam\""
+      - Unit

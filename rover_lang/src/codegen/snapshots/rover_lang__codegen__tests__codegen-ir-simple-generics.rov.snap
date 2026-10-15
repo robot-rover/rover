@@ -6,15 +6,15 @@ functions:
   - name: main
     is_pure: false
     args: []
-    ret_type: 0
+    ret_type: 3
     body:
       - instructions:
           - kind:
               Constant: 0
-            output: 1
+            output: 0
           - kind:
               Constant: 1
-            output: 1
+            output: 0
           - kind:
               Call:
                 func:
@@ -22,10 +22,10 @@ functions:
                 args:
                   - 0
                   - 1
-            output: 1
+            output: 0
           - kind:
               Constant: 0
-            output: 1
+            output: 0
           - kind:
               Call:
                 func:
@@ -35,7 +35,7 @@ functions:
                       integral: true
                 args:
                   - 3
-            output: 1
+            output: 0
           - kind:
               Call:
                 func:
@@ -49,7 +49,7 @@ functions:
                 args:
                   - 2
                   - 4
-            output: 2
+            output: 1
         terminator:
           Branch:
             cond: 5
@@ -58,55 +58,51 @@ functions:
       - instructions:
           - kind:
               Constant: 2
-            output: 3
+            output: 2
           - kind:
               Call:
                 func:
                   Builtin: Print
                 args:
                   - 0
-            output: 0
+            output: 3
         terminator:
           Jump: 3
       - instructions:
           - kind:
               Constant: 3
-            output: 3
+            output: 2
           - kind:
               Call:
                 func:
                   Builtin: Print
                 args:
                   - 0
-            output: 0
+            output: 3
         terminator:
           Jump: 3
       - instructions:
           - kind:
               Constant: 4
-            output: 0
+            output: 3
         terminator:
           Return: 0
     locals: []
     types:
-      set:
-        - scalar: Unit
-          dims: []
-        - scalar: Integral
-          dims: []
-        - scalar: Boolean
-          dims: []
-        - scalar: String
-          dims: []
-      phantom: ~
+      - scalar: Integral
+        dims: []
+      - scalar: Boolean
+        dims: []
+      - scalar: String
+        dims: []
+      - scalar: Unit
+        dims: []
     constants:
-      set:
-        - Int: 1
-        - Int: 3
-        - String: "\"Yes!\""
-        - String: "\"No!\""
-        - Unit
-      phantom: ~
+      - Int: 1
+      - Int: 3
+      - String: "\"Yes!\""
+      - String: "\"No!\""
+      - Unit
   - name: one
     is_pure: true
     args: []
@@ -120,14 +116,10 @@ functions:
           Return: 0
     locals: []
     types:
-      set:
-        - scalar: Integral
-          dims: []
-      phantom: ~
+      - scalar: Integral
+        dims: []
     constants:
-      set:
-        - Int: 1
-      phantom: ~
+      - Int: 1
   - name: cmp
     is_pure: true
     args:
@@ -199,18 +191,14 @@ functions:
       - 0
       - 0
     types:
-      set:
-        - scalar:
-            TyVar: 0
-          dims: []
-        - scalar: Boolean
-          dims: []
-        - scalar: Integral
-          dims: []
-      phantom: ~
-    constants:
-      set: []
-      phantom: ~
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar: Boolean
+        dims: []
+      - scalar: Integral
+        dims: []
+    constants: []
   - name: zero
     is_pure: true
     args: []
@@ -224,11 +212,7 @@ functions:
           Return: 0
     locals: []
     types:
-      set:
-        - scalar: Integral
-          dims: []
-      phantom: ~
+      - scalar: Integral
+        dims: []
     constants:
-      set:
-        - Int: 0
-      phantom: ~
+      - Int: 0
