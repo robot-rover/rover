@@ -1,5 +1,5 @@
 ---
-source: rover_lang/src/codegen/ir/mod.rs
+source: rover_lang/src/codegen.rs
 expression: codegen ir test for simple/arith.rov
 ---
 functions:

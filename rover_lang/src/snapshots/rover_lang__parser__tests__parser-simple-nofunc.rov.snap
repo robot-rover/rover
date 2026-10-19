@@ -1,5 +1,5 @@
 ---
-source: rover_lang/src/parser/mod.rs
+source: rover_lang/src/parser.rs
 expression: parser test for simple/nofunc.rov
 ---
 functions:

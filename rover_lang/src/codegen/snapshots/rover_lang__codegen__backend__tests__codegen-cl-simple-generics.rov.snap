@@ -1,5 +1,5 @@
 ---
-source: rover_lang/src/codegen/backend/mod.rs
+source: rover_lang/src/codegen/backend.rs
 expression: codegen cranelift test for simple/generics.rov
 ---
 main

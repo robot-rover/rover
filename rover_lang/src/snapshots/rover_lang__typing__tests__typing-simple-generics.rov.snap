@@ -1,5 +1,5 @@
 ---
-source: rover_lang/src/typing/mod.rs
+source: rover_lang/src/typing.rs
 expression: typed_tree
 ---
 functions:
