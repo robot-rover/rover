@@ -1,0 +1,34 @@
+---
+source: rover_lang/src/codegen/ir/mod.rs
+expression: codegen ir test for simple/nofunc.rov
+---
+functions:
+  - name: main
+    is_pure: false
+    args: []
+    ret_type: 1
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 1
+          - kind:
+              Constant: 1
+            output: 1
+        terminator:
+          Return: 2
+    locals: []
+    types:
+      - DynArray:
+          Primitive: 116
+      - Unit
+    constants:
+      - String: "\"Greta loves Sam\""
+      - Unit

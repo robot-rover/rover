@@ -1,7 +1,5 @@
-use cranelift::{
-    codegen::ir::{AbiParam, Type},
-    module::{FuncId, Linkage, Module},
-};
+use cranelift_codegen::ir::{AbiParam, Type};
+use cranelift_module::{FuncId, Linkage, Module};
 use enum_map::{Enum, EnumMap, enum_map};
 
 // TODO: I need a better way of determining this if we aren't

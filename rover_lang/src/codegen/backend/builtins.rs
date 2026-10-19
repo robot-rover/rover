@@ -1,49 +1,57 @@
-use cranelift::{
-    codegen::ir::{
-        AbiParam, FuncRef, InstBuilder, Value,
-        condcodes::{FloatCC, IntCC},
-    },
-    module::Module,
+use cranelift_codegen::ir::{
+    AbiParam, FuncRef, InstBuilder, Value,
+    condcodes::{FloatCC, IntCC},
 };
+use cranelift_module::Module;
 
 use crate::{
-    Scalar,
     builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric},
     codegen::{
+        backend::FunctionTranslator,
+        ir,
         runtime::{RuntimeFn, declare_builtin},
-        translate::FunctionTranslator,
+        type_lowering::{RtType, RtVal},
     },
-    tst,
 };
 
 impl<'a> FunctionTranslator<'a> {
-    pub fn translate_builtin(&mut self, builtin: Builtin, args: &[tst::Expression]) -> Value {
+    pub fn translate_builtin(
+        &mut self,
+        builtin: Builtin,
+        args: &[ir::InstrKey],
+        ty: &RtType,
+    ) -> RtVal {
+        let args = args
+            .iter()
+            .map(|&ik| self.instr_results[ik])
+            .collect::<Vec<_>>();
         match builtin {
             Builtin::Print => {
-                let [arg] = args else { panic!() };
-                match arg.typ.scalar {
-                    Scalar::String => {
-                        let mut sig = self.module.make_signature();
-                        let pointer = self.module.target_config().pointer_type();
-                        sig.params.push(AbiParam::new(pointer));
-                        sig.returns.push(AbiParam::new(pointer));
+                let [arg] = *args else { panic!() };
 
-                        let arg_vals = vec![self.translate_expr(arg)];
-                        let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
-                        let call = self.builder.ins().call(fn_ref, &arg_vals);
-                        self.builder.inst_results(call)[0]
-                    }
-                    _ => unimplemented!("write is only implemented for string"),
-                }
+                // TODO: awful typechecking hack
+                let RtVal::DynArray { len: _, ptr } = dbg!(arg) else {
+                    unimplemented!("Print is only for strings")
+                };
+
+                // TODO: cache this signature?
+                let mut sig = self.module.make_signature();
+                let pointer = self.module.target_config().pointer_type();
+                sig.params.push(AbiParam::new(pointer));
+                sig.returns.push(AbiParam::new(pointer));
+
+                let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
+                self.builder.ins().call(fn_ref, &[ptr]);
+                RtVal::Unit
             }
             Builtin::BinaryNumeric { kind, integral } => {
-                let [lhs_expr, rhs_expr] = args else { panic!() };
-                let lhs = self.translate_expr(lhs_expr);
-                let rhs = self.translate_expr(rhs_expr);
+                let [lhs, rhs] = *args else { panic!() };
+                let lhs = Value::try_from(lhs).unwrap();
+                let rhs = Value::try_from(rhs).unwrap();
 
                 // TODO: handle overflow
                 let ins = self.builder.ins();
-                match (kind, integral) {
+                let result = match (kind, integral) {
                     (BinaryNumeric::Add, true) => ins.iadd(lhs, rhs),
                     (BinaryNumeric::Add, false) => ins.fadd(lhs, rhs),
                     (BinaryNumeric::Subtract, true) => ins.isub(lhs, rhs),
@@ -74,21 +82,26 @@ impl<'a> FunctionTranslator<'a> {
                         };
                         ins.fcmp(cond, lhs, rhs)
                     }
-                }
+                };
+
+                RtVal::new(&[result], ty)
             }
             Builtin::UnaryNumeric { kind, integral } => {
-                let [arg] = args else { panic!() };
-                let val = self.translate_expr(arg);
-                match (kind, integral) {
-                    (UnaryNumeric::Identity, _) => val,
-                    (UnaryNumeric::Negate, true) => self.builder.ins().ineg(val),
-                    (UnaryNumeric::Negate, false) => self.builder.ins().fneg(val),
-                }
+                let [arg] = *args else { panic!() };
+                let arg = Value::try_from(arg).unwrap();
+
+                let result = match (kind, integral) {
+                    (UnaryNumeric::Identity, _) => arg,
+                    (UnaryNumeric::Negate, true) => self.builder.ins().ineg(arg),
+                    (UnaryNumeric::Negate, false) => self.builder.ins().fneg(arg),
+                };
+
+                RtVal::new(&[result], ty)
             }
             Builtin::Not => {
-                let [arg] = args else { panic!() };
-                let val = self.translate_expr(arg);
-                self.builder.ins().bnot(val)
+                let [arg] = *args else { panic!() };
+                let arg = Value::try_from(arg).unwrap();
+                RtVal::new(&[self.builder.ins().bnot(arg)], ty)
             }
             Builtin::StringEqual { negate: _ } => unimplemented!(),
         }

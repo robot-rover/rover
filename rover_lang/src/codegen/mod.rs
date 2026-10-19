@@ -1,17 +1,20 @@
-use cranelift::{codegen::{Context, ir::Signature, settings::{self, Configurable}}, frontend::FunctionBuilderContext, jit::{JITBuilder, JITModule}, module::{DataDescription, FuncId, Linkage, Module}};
-use hashbrown::HashMap;
-use index_vec::IndexVec;
-use serde::{Deserialize, Serialize};
-
-use crate::{
-    ContractKey, ProgramFnKey, builtins::Builtin, codegen::{runtime::{Runtime, RuntimeCache}, type_lowering::lower_type}, tst::{self, ProgramFnCall},
+use cranelift_codegen::{
+    Context,
+    ir::Signature,
+    settings::{self, Configurable},
 };
+use cranelift_frontend::FunctionBuilderContext;
+use cranelift_jit::{JITBuilder, JITModule};
+use cranelift_module::{DataDescription, FuncId, Linkage, Module};
 
+use index_vec::IndexVec;
+
+use crate::codegen::runtime::{Runtime, RuntimeCache};
+
+mod backend;
 pub mod ir;
 pub mod runtime;
 mod type_lowering;
-mod backend;
-mod builtins;
 
 pub struct CodegenContext<'a> {
     builder_context: FunctionBuilderContext,
@@ -28,22 +31,26 @@ impl<'a> CodegenContext<'a> {
         let mut flag_builder = settings::builder();
         flag_builder.set("use_colocated_libcalls", "false").unwrap();
         flag_builder.set("is_pic", "false").unwrap();
-        let isa_builder = cranelift::native::builder().unwrap_or_else(|msg| {
+        let isa_builder = cranelift_native::builder().unwrap_or_else(|msg| {
             panic!("host machine is not supported: {}", msg);
         });
         let isa = isa_builder
             .finish(settings::Flags::new(flag_builder))
             .unwrap();
-        let mut builder = JITBuilder::with_isa(isa, cranelift::module::default_libcall_names());
+        let mut builder = JITBuilder::with_isa(isa, cranelift_module::default_libcall_names());
         builder.symbols(runtime.symbols());
         let mut module = JITModule::new(builder);
 
-        let function_ids = program.functions.iter().map(|f| {
-            let signature = translate_fn_signature(f, &mut module);
-             module
-                .declare_function(f.name.as_str(), Linkage::Local, &signature)
-                .unwrap()
-        }).collect();
+        let function_ids = program
+            .functions
+            .iter()
+            .map(|f| {
+                let signature = translate_fn_signature(f, &mut module);
+                module
+                    .declare_function(f.name.as_str(), Linkage::Local, &signature)
+                    .unwrap()
+            })
+            .collect();
 
         Self {
             builder_context: FunctionBuilderContext::new(),
@@ -56,8 +63,12 @@ impl<'a> CodegenContext<'a> {
         }
     }
 
-    pub fn translate(&mut self, main_id: ir::FunctionKey) -> unsafe fn() {
-        let main_cl_id = todo!();
+    pub fn compile(&mut self, main_id: ir::FunctionKey) -> unsafe fn() {
+        let main_cl_id = self.function_ids[main_id];
+
+        for func_id in self.program.functions.indices() {
+            self.compile_fn(func_id);
+        }
 
         self.module.clear_context(&mut self.ctx);
         self.module.finalize_definitions().unwrap();
@@ -68,10 +79,7 @@ impl<'a> CodegenContext<'a> {
     }
 }
 
-pub fn translate_fn_signature(
-    func: &ir::Function,
-    module: &mut impl Module,
-) -> Signature {
+pub fn translate_fn_signature(func: &ir::Function, module: &mut impl Module) -> Signature {
     // TODO: switch this back to using a shared signature?
     let mut signature = module.make_signature();
 
@@ -81,14 +89,15 @@ pub fn translate_fn_signature(
     signature.params = func
         .args
         .iter()
-        .map(|(_name, arg_ty)| lower_type(&func.types[*arg_ty]).to_abi_param(pointer_type))
+        .map(|(_name, arg_ty)| func.types[*arg_ty].to_abi_param(pointer_type))
         .flatten()
         .collect();
-    signature.returns = lower_type(&func.types[func.ret_type]).to_abi_param(pointer_type)
+    signature.returns = func.types[func.ret_type]
+        .to_abi_param(pointer_type)
         .into_iter()
         .collect();
 
-    signature
+    dbg!(signature)
 }
 
 #[cfg(test)]

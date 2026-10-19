@@ -62,7 +62,31 @@ functions:
                   scalar:
                     TyVar: 0
                   dims: []
-          else_body:
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func: "#"
+                args:
+                  - body:
+                      Ident:
+                        Local: 1
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+            typ:
+              scalar: Boolean
+              dims: []
+          body:
             - Ret:
                 body:
                   Call:
@@ -72,13 +96,15 @@ functions:
                   scalar:
                     TyVar: 0
                   dims: []
-      - Void:
+          else_body: []
+      - Ret:
           body:
             Call:
               func: "#"
               args: []
           typ:
-            scalar: Integral
+            scalar:
+              TyVar: 0
             dims: []
     contracts:
       - name: "<"
@@ -100,7 +126,24 @@ functions:
           scalar:
             TyVar: 0
           dims: []
+      - name: ">"
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar: Boolean
+          dims: []
       - name: one
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+      - name: zero
         args: []
         ret:
           scalar:
@@ -110,11 +153,7 @@ functions:
       - key: 1
         generics: []
         dims: []
-      - key: 2
-        generics: []
-        dims: []
     children_contract_map:
-      - []
       - []
     locals:
       - scalar:
@@ -252,6 +291,9 @@ functions:
       - key: 1
         generics: []
         dims: []
+      - key: 2
+        generics: []
+        dims: []
     children_contract_map:
       - - Builtin:
             BinaryNumeric:
@@ -264,6 +306,15 @@ functions:
             UnaryNumeric:
               kind: Negate
               integral: true
+        - Builtin:
+            BinaryNumeric:
+              kind:
+                Compare:
+                  kind: Greater
+                  invert: false
+              integral: true
         - Program: 1
+        - Program: 2
+      - []
       - []
     locals: []

@@ -42,7 +42,13 @@ expression: Logos test for simple/generics.rov
 - OpenParen
 - CloseParen
 - NewlineIndent: 2
-- Else
+- If
+- Whitespace
+- Ident: r
+- Whitespace
+- GreaterThan
+- Whitespace
+- Ident: l
 - Colon
 - NewlineIndent: 4
 - Ret
@@ -51,6 +57,8 @@ expression: Logos test for simple/generics.rov
 - OpenParen
 - CloseParen
 - NewlineIndent: 2
+- Ret
+- Whitespace
 - Ident: zero
 - OpenParen
 - CloseParen

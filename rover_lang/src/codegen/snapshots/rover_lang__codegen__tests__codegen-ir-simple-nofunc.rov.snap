@@ -26,10 +26,9 @@ functions:
           Return: 2
     locals: []
     types:
-      - scalar: String
-        dims: []
-      - scalar: Unit
-        dims: []
+      - DynArray:
+          Primitive: 116
+      - Unit
     constants:
       - String: "\"Greta loves Sam\""
       - Unit

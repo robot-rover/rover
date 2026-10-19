@@ -1,9 +1,9 @@
 func cmp<T>(l: T, r: T) -> T:
   if l < r:
     ret -one()
-  else:
+  if r > l:
     ret one()
-  zero()
+  ret zero()
 
 func one() -> int:
   ret 1

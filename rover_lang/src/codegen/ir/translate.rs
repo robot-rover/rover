@@ -1,28 +1,22 @@
 use std::assert_matches;
-use std::ffi::CString;
-use std::ops::Index;
 
 use hashbrown::HashMap;
 use index_vec::IndexVec;
 
 use crate::codegen::ir::*;
 use crate::unique_index_vec::UniqueIndexVec;
-use crate::{ContractKey, LocalVarKey, ProgramFnKey, tst::ProgramFnCall};
+use crate::{ContractKey, ProgramFnKey, tst::ProgramFnCall};
 use crate::{ResolvedType, Scalar};
 use crate::{
     VariableRef,
-    codegen::{
-        runtime::RuntimeCache,
-        type_lowering::{BOOLEAN, INTEGRAL, lower_type},
-    },
     parser::ast::AssignType,
     tst::{self, ChildFnKey},
 };
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct MonoCall {
-    pfc: ProgramFnCall,
-    contracts: IndexVec<ContractKey, CallTarget>,
+    pub pfc: ProgramFnCall,
+    pub contracts: IndexVec<ContractKey, CallTarget>,
 }
 
 pub struct IrBuilder<'a> {
@@ -61,6 +55,7 @@ impl<'a> IrBuilder<'a> {
         let main_func_id = self.get_fn_id(&main_mono);
 
         while let Some((mono, func_id)) = self.compilation_queue.pop() {
+            println!("Translating {:?}", mono);
             self.translate_fn(mono, func_id);
         }
 
@@ -70,7 +65,7 @@ impl<'a> IrBuilder<'a> {
     fn get_fn_id(&mut self, mono: &MonoCall) -> FunctionKey {
         let entry = self.function_ids.entry_ref(mono);
         *entry.or_insert_with(|| {
-            let f = &self.program.functions[mono.pfc.key];
+            let _f = &self.program.functions[mono.pfc.key];
             let id = self.functions.push(None);
             self.compilation_queue.push((mono.clone(), id));
             id
@@ -135,7 +130,9 @@ impl<'a> IrBuilder<'a> {
         let terminal = trans.translate_stmts(&tst_function.body);
 
         // TODO: better checking of return validity in tst
-        if !terminal && matches!(tst_function.ret_type.scalar, Scalar::Unit) {
+        if !terminal {
+            assert_matches!(tst_function.ret_type.scalar, Scalar::Unit);
+
             let ck = trans.constants.insert(Literal::Unit);
             let val = trans.push(InstrKind::Constant(ck), &ResolvedType::scalar(Scalar::Unit));
             trans.finish(TermInstr::Return(val));
@@ -153,13 +150,14 @@ struct FunctionTranslator<'a> {
     mono_call: &'a MonoCall,
 
     body: IndexVec<BlockKey, Block>,
-    types: UniqueIndexVec<TypeKey, ResolvedType>,
+    // TODO: maybe dedupe at the ResolvedType level for speeeeed
+    types: UniqueIndexVec<TypeKey, RtType>,
     constants: UniqueIndexVec<ConstantKey, Literal>,
 }
 
 impl<'a> FunctionTranslator<'a> {
     fn push(&mut self, kind: InstrKind, ty: &ResolvedType) -> InstrKey {
-        let output = self.types.insert_ref(ty);
+        let output = self.types.insert(self.mono_call.lower_type(&ty));
         self.body[self.current_block]
             .instructions
             .push(Instr { kind, output })
@@ -167,25 +165,32 @@ impl<'a> FunctionTranslator<'a> {
 
     fn finish(&mut self, final_inst: TermInstr) {
         assert_matches!(
-            self.body[self.current_block]
-                .terminator
-                .replace(final_inst),
+            self.body[self.current_block].terminator.replace(final_inst),
             None
         );
     }
 
     fn compile(mut self) -> Function {
-        let args = self.tst_function
+        let args = self
+            .tst_function
             .args
             .iter()
-            .map(|(name, ty)| (name.clone(), self.types.insert_ref(ty)))
+            .map(|(name, ty)| {
+                (
+                    name.clone(),
+                    self.types.insert(self.mono_call.lower_type(ty)),
+                )
+            })
             .collect();
-        let ret_type = self.types.insert_ref(&self.tst_function.ret_type);
+        let ret_type = self
+            .types
+            .insert(self.mono_call.lower_type(&self.tst_function.ret_type));
 
-        let locals = self.tst_function
+        let locals = self
+            .tst_function
             .locals
             .iter()
-            .map(|ty| self.types.insert_ref(ty))
+            .map(|ty| self.types.insert(self.mono_call.lower_type(ty)))
             .collect();
 
         Function {
@@ -288,7 +293,7 @@ impl<'a> FunctionTranslator<'a> {
                 slot: var_def.slot,
                 val,
             },
-            &var_def.value.typ,
+            &ResolvedType::scalar(Scalar::Unit),
         );
     }
 
@@ -297,7 +302,10 @@ impl<'a> FunctionTranslator<'a> {
 
         assert_matches!(assign.typ, AssignType::Assign);
         if let &tst::ExpressionBody::Ident(VariableRef::Local(slot)) = &assign.target.body {
-            self.push(InstrKind::Store { slot, val }, &assign.value.typ);
+            self.push(
+                InstrKind::Store { slot, val },
+                &ResolvedType::scalar(Scalar::Unit),
+            );
         } else {
             unimplemented!("Only simple assignment is implemented");
         }

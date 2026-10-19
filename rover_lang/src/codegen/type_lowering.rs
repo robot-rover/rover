@@ -1,48 +1,134 @@
-use cranelift::codegen::ir::{AbiParam, StackSlotData, StackSlotKind, Type, types};
+use cranelift_codegen::ir::{AbiParam, StackSlotData, StackSlotKind, Type, Value, types};
 use itertools::Itertools;
+use serde::{Deserialize, Serialize};
 
-use crate::{Dim, ResolvedType, Scalar, tst::ProgramFnCall};
+use crate::{Dim, ResolvedType, Scalar, codegen::ir::translate::MonoCall};
 
-pub enum RtType {
+#[derive(Clone, Copy, Debug)]
+pub enum RtVal {
     Unit,
-    Primitive(Type),
-    Aggregate(Aggregate),
+    Primitive(Value),
+    AggregatePointer(Value),
+    DynArray { len: Value, ptr: Value },
 }
 
-pub enum Aggregate {
-    Array { element: Type, length: u32 },
-    Struct,
-}
+impl RtVal {
+    pub fn new(value: &[Value], ty: &RtType) -> Self {
+        match (ty, value) {
+            (RtType::Unit, &[]) => RtVal::Unit,
+            (RtType::Primitive(_), &[val]) => RtVal::Primitive(val),
+            (RtType::Array { .. }, &[val]) => RtVal::AggregatePointer(val),
+            (RtType::DynArray { .. }, &[len, ptr]) => RtVal::DynArray { len, ptr },
+            _ => unreachable!(),
+        }
+    }
 
-impl RtType {
-    pub fn to_abi_param(&self, pointer_type: Type) -> Option<AbiParam> {
+    pub fn to_vals(self) -> Vec<Value> {
         match self {
-            RtType::Unit => None,
-            &RtType::Primitive(t) => Some(AbiParam::new(t)),
-            // TODO: allow SOA
-            RtType::Aggregate(_) => Some(AbiParam::new(pointer_type)),
+            RtVal::Unit => vec![],
+            RtVal::Primitive(value) => vec![value],
+            RtVal::AggregatePointer(value) => vec![value],
+            RtVal::DynArray { len, ptr } => vec![len, ptr],
         }
     }
 }
 
-impl Aggregate {
-    pub fn stack_slot(&self) -> StackSlotData {
-        let (size, align_shift) = match self {
-            &Aggregate::Array { element, length } => (
-                element.bytes() * length,
-                u8::try_from(element.bytes().ilog2()).unwrap(),
-            ),
-            Aggregate::Struct => todo!(),
-        };
+impl TryFrom<RtVal> for Value {
+    type Error = ();
+
+    fn try_from(value: RtVal) -> Result<Self, Self::Error> {
+        match value {
+            RtVal::Unit | RtVal::DynArray { .. } => Err(()),
+            RtVal::Primitive(value) => Ok(value),
+            RtVal::AggregatePointer(value) => Ok(value),
+        }
+    }
+}
+
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+pub enum RtType {
+    Unit,
+    Primitive(Type),
+    Array { element: Box<RtType>, length: u32 },
+    DynArray(Box<RtType>),
+}
+
+impl RtType {
+    pub fn rt_layout(&self, pointer_type: Type) -> Layout {
+        match self {
+            &RtType::Unit => Layout::zst(),
+            &RtType::Primitive(cl_type) => Layout::of(cl_type),
+            RtType::Array { element, length } => {
+                let mut layout = element.rt_layout(pointer_type);
+                layout.size *= *length;
+                layout
+            }
+            RtType::DynArray(_rt_type) => Layout::of(pointer_type),
+        }
+    }
+
+    pub fn to_cl_type(&self, pointer_type: Type) -> Vec<Type> {
+        match self {
+            RtType::Unit => vec![],
+            &RtType::Primitive(t) => vec![t],
+            // TODO: allow SOA
+            RtType::Array { .. } => vec![pointer_type],
+            RtType::DynArray(_) => vec![pointer_type; 2],
+        }
+    }
+
+    pub fn to_abi_param(&self, pointer_type: Type) -> Vec<AbiParam> {
+        self.to_cl_type(pointer_type)
+            .into_iter()
+            .map(AbiParam::new)
+            .collect()
+    }
+
+    pub fn value_valid(&self, value: RtVal) -> bool {
+        match (self, value) {
+            (RtType::Unit, RtVal::Unit) => true,
+            (RtType::Primitive(_), RtVal::Primitive(_)) => true,
+            (RtType::Array { .. }, RtVal::AggregatePointer(_)) => true,
+            (RtType::DynArray { .. }, RtVal::DynArray { .. }) => true,
+            _ => false,
+        }
+    }
+
+    pub fn stack_slot(&self, pointer_type: Type) -> StackSlotData {
+        let layout = self.rt_layout(pointer_type);
+        assert!(layout.size > 0);
         StackSlotData {
             kind: StackSlotKind::ExplicitSlot,
-            size,
-            align_shift,
+            size: layout.size,
+            align_shift: layout.align_shift,
             key: None,
         }
     }
 }
 
+struct Layout {
+    size: u32,
+    align_shift: u8,
+}
+
+impl Layout {
+    fn of(cl_type: Type) -> Self {
+        let size = cl_type.bytes();
+        Layout {
+            size,
+            align_shift: u8::try_from(size.ilog2()).unwrap(),
+        }
+    }
+
+    fn zst() -> Self {
+        Layout {
+            size: 0,
+            align_shift: 0,
+        }
+    }
+}
+
+pub const CHAR_FRAGMENT: Type = types::I8;
 pub const INTEGRAL: Type = types::I64;
 pub const RATIONAL: Type = types::F64;
 pub const BOOLEAN: Type = types::I32;
@@ -50,31 +136,41 @@ pub const BOOLEAN: Type = types::I32;
 pub const FALSE: i32 = 0;
 pub const TRUE: i32 = 1;
 
-pub fn lower_type(ty: &ResolvedType) -> RtType {
-    let scalar = match ty.scalar {
-        Scalar::Top | Scalar::TyVar(_) => panic!(),
-        Scalar::Integral => INTEGRAL,
-        Scalar::Rational => RATIONAL,
-        Scalar::String => panic!(),
-        Scalar::Boolean => BOOLEAN,
-        Scalar::Unit => return RtType::Unit,
-    };
+impl MonoCall {
+    pub fn lower_type(&self, ty: &ResolvedType) -> RtType {
+        let scalar = match ty.scalar {
+            Scalar::TyVar(idx) => self.pfc.generics[idx as usize],
+            other => other,
+        };
 
-    let arr_len_op = ty
-        .dims
-        .iter()
-        .map(|&d| {
-            let Dim::Constant(len) = d else { panic!() };
-            u32::try_from(len).unwrap()
-        })
-        .product1();
+        let element = match scalar {
+            Scalar::Top | Scalar::TyVar(_) => panic!(),
+            Scalar::Integral => RtType::Primitive(INTEGRAL),
+            Scalar::Rational => RtType::Primitive(RATIONAL),
+            Scalar::String => {
+                let elem = RtType::Primitive(CHAR_FRAGMENT);
+                RtType::DynArray(elem.into())
+            }
+            Scalar::Boolean => RtType::Primitive(BOOLEAN),
+            Scalar::Unit => return RtType::Unit,
+        };
 
-    if let Some(length) = arr_len_op {
-        RtType::Aggregate(Aggregate::Array {
-            element: scalar,
-            length,
-        })
-    } else {
-        RtType::Primitive(scalar)
+        let arr_len_op = ty
+            .dims
+            .iter()
+            .map(|&d| {
+                let Dim::Constant(len) = d else { panic!() };
+                u32::try_from(len).unwrap()
+            })
+            .product1();
+
+        if let Some(length) = arr_len_op {
+            RtType::Array {
+                element: element.into(),
+                length,
+            }
+        } else {
+            element
+        }
     }
 }

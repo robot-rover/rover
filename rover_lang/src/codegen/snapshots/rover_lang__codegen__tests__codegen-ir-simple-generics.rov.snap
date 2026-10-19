@@ -18,7 +18,7 @@ functions:
           - kind:
               Call:
                 func:
-                  Program: 2
+                  Program: 3
                 args:
                   - 0
                   - 1
@@ -89,14 +89,11 @@ functions:
           Return: 0
     locals: []
     types:
-      - scalar: Integral
-        dims: []
-      - scalar: Boolean
-        dims: []
-      - scalar: String
-        dims: []
-      - scalar: Unit
-        dims: []
+      - Primitive: 119
+      - Primitive: 118
+      - DynArray:
+          Primitive: 116
+      - Unit
     constants:
       - Int: 1
       - Int: 3
@@ -116,10 +113,25 @@ functions:
           Return: 0
     locals: []
     types:
-      - scalar: Integral
-        dims: []
+      - Primitive: 119
     constants:
       - Int: 1
+  - name: zero
+    is_pure: true
+    args: []
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+        terminator:
+          Return: 0
+    locals: []
+    types:
+      - Primitive: 119
+    constants:
+      - Int: 0
   - name: cmp
     is_pure: true
     args:
@@ -163,7 +175,7 @@ functions:
                 func:
                   Program: 1
                 args: []
-            output: 2
+            output: 0
           - kind:
               Call:
                 func:
@@ -176,6 +188,37 @@ functions:
             output: 0
         terminator:
           Return: 1
+      - instructions: []
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Load:
+                slot: 1
+            output: 0
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Greater
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 1
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 4
+            false_block: 5
       - instructions:
           - kind:
               Call:
@@ -186,33 +229,21 @@ functions:
         terminator:
           Return: 0
       - instructions: []
-        terminator: ~
+        terminator:
+          Jump: 6
+      - instructions:
+          - kind:
+              Call:
+                func:
+                  Program: 2
+                args: []
+            output: 0
+        terminator:
+          Return: 0
     locals:
       - 0
       - 0
     types:
-      - scalar:
-          TyVar: 0
-        dims: []
-      - scalar: Boolean
-        dims: []
-      - scalar: Integral
-        dims: []
+      - Primitive: 119
+      - Primitive: 118
     constants: []
-  - name: zero
-    is_pure: true
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - kind:
-              Constant: 0
-            output: 0
-        terminator:
-          Return: 0
-    locals: []
-    types:
-      - scalar: Integral
-        dims: []
-    constants:
-      - Int: 0

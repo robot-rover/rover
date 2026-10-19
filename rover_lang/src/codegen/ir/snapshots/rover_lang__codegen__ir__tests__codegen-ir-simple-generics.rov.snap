@@ -1,0 +1,249 @@
+---
+source: rover_lang/src/codegen/ir/mod.rs
+expression: codegen ir test for simple/generics.rov
+---
+functions:
+  - name: main
+    is_pure: false
+    args: []
+    ret_type: 3
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+          - kind:
+              Constant: 1
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Program: 3
+                args:
+                  - 0
+                  - 1
+            output: 0
+          - kind:
+              Constant: 0
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    UnaryNumeric:
+                      kind: Negate
+                      integral: true
+                args:
+                  - 3
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Equal
+                          invert: false
+                      integral: true
+                args:
+                  - 2
+                  - 4
+            output: 1
+        terminator:
+          Branch:
+            cond: 5
+            true_block: 1
+            false_block: 2
+      - instructions:
+          - kind:
+              Constant: 2
+            output: 2
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 3
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Constant: 3
+            output: 2
+          - kind:
+              Call:
+                func:
+                  Builtin: Print
+                args:
+                  - 0
+            output: 3
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Constant: 4
+            output: 3
+        terminator:
+          Return: 0
+    locals: []
+    types:
+      - Primitive: 119
+      - Primitive: 118
+      - DynArray:
+          Primitive: 116
+      - Unit
+    constants:
+      - Int: 1
+      - Int: 3
+      - String: "\"Yes!\""
+      - String: "\"No!\""
+      - Unit
+  - name: one
+    is_pure: true
+    args: []
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+        terminator:
+          Return: 0
+    locals: []
+    types:
+      - Primitive: 119
+    constants:
+      - Int: 1
+  - name: zero
+    is_pure: true
+    args: []
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Constant: 0
+            output: 0
+        terminator:
+          Return: 0
+    locals: []
+    types:
+      - Primitive: 119
+    constants:
+      - Int: 0
+  - name: cmp
+    is_pure: true
+    args:
+      - - name: l
+        - 0
+      - - name: r
+        - 0
+    ret_type: 0
+    body:
+      - instructions:
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Load:
+                slot: 1
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Less
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 1
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 1
+            false_block: 2
+      - instructions:
+          - kind:
+              Call:
+                func:
+                  Program: 1
+                args: []
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    UnaryNumeric:
+                      kind: Negate
+                      integral: true
+                args:
+                  - 0
+            output: 0
+        terminator:
+          Return: 1
+      - instructions: []
+        terminator:
+          Jump: 3
+      - instructions:
+          - kind:
+              Load:
+                slot: 1
+            output: 0
+          - kind:
+              Load:
+                slot: 0
+            output: 0
+          - kind:
+              Call:
+                func:
+                  Builtin:
+                    BinaryNumeric:
+                      kind:
+                        Compare:
+                          kind: Greater
+                          invert: false
+                      integral: true
+                args:
+                  - 0
+                  - 1
+            output: 1
+        terminator:
+          Branch:
+            cond: 2
+            true_block: 4
+            false_block: 5
+      - instructions:
+          - kind:
+              Call:
+                func:
+                  Program: 1
+                args: []
+            output: 0
+        terminator:
+          Return: 0
+      - instructions: []
+        terminator:
+          Jump: 6
+      - instructions:
+          - kind:
+              Call:
+                func:
+                  Program: 2
+                args: []
+            output: 0
+        terminator:
+          Return: 0
+    locals:
+      - 0
+      - 0
+    types:
+      - Primitive: 119
+      - Primitive: 118
+    constants: []

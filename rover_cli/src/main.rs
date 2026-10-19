@@ -18,8 +18,9 @@ fn main() {
     let mut ir_builder = IrBuilder::new(&typed_tree);
     let main_ir_key = ir_builder.translate(main_key);
     let program = ir_builder.finish();
+    println!("{:#?}", program);
     let runtime = Runtime::new();
     let mut context = CodegenContext::new(runtime, &program);
-    let f = context.translate(main_ir_key);
+    let f = context.compile(main_ir_key);
     unsafe { f() };
 }

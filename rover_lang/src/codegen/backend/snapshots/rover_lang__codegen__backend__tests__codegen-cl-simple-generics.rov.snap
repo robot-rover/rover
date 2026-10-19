@@ -1,0 +1,98 @@
+---
+source: rover_lang/src/codegen/backend/mod.rs
+expression: codegen cranelift test for simple/generics.rov
+---
+main
+function u0:0() system_v {
+    gv0 = symbol colocated userextname1
+    gv1 = symbol colocated userextname3
+    sig0 = (i64, i64) -> i64 system_v
+    sig1 = (i64) -> i32 system_v
+    fn0 = colocated u0:3 sig0
+    fn1 = u0:4 sig1
+
+block0:
+    jump block1
+
+block1:
+    v0 = iconst.i64 1
+    v1 = iconst.i64 3
+    v2 = call fn0(v0, v1)  ; v0 = 1, v1 = 3
+    v3 = iconst.i64 1
+    v4 = ineg v3  ; v3 = 1
+    v5 = icmp eq v2, v4
+    brif v5, block2, block3
+
+block2:
+    v6 = iconst.i64 6
+    v7 = symbol_value.i64 gv0
+    v8 = call fn1(v7)
+    jump block4
+
+block3:
+    v9 = iconst.i64 5
+    v10 = symbol_value.i64 gv1
+    v11 = call fn1(v10)
+    jump block4
+
+block4:
+    return
+}
+
+one
+function u0:0() -> i64 system_v {
+block0:
+    jump block1
+
+block1:
+    v0 = iconst.i64 1
+    return v0  ; v0 = 1
+}
+
+zero
+function u0:0() -> i64 system_v {
+block0:
+    jump block1
+
+block1:
+    v0 = iconst.i64 0
+    return v0  ; v0 = 0
+}
+
+cmp
+function u0:0(i64, i64) -> i64 system_v {
+    sig0 = () -> i64 system_v
+    sig1 = () -> i64 system_v
+    fn0 = colocated u0:1 sig0
+    fn1 = colocated u0:2 sig1
+
+block0(v0: i64, v1: i64):
+    jump block1
+
+block1:
+    v4 = icmp.i64 slt v0, v1
+    brif v4, block2, block3
+
+block2:
+    v5 = call fn0()
+    v6 = ineg v5
+    return v6
+
+block3:
+    jump block4
+
+block4:
+    v9 = icmp.i64 sgt v1, v0
+    brif v9, block5, block6
+
+block5:
+    v10 = call fn0()
+    return v10
+
+block6:
+    jump block7
+
+block7:
+    v11 = call fn1()
+    return v11
+}

@@ -35,7 +35,10 @@ expression: lexer test for simple/generics.rov
 - CloseParen
 - Newline
 - CloseBlock
-- Else
+- If
+- Ident: r
+- GreaterThan
+- Ident: l
 - Colon
 - Newline
 - OpenBlock
@@ -45,6 +48,7 @@ expression: lexer test for simple/generics.rov
 - CloseParen
 - Newline
 - CloseBlock
+- Ret
 - Ident: zero
 - OpenParen
 - CloseParen

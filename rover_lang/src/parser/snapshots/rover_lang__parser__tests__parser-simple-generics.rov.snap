@@ -52,7 +52,24 @@ functions:
                             args: []
                             key: ~
                     key: ~
-          else_body:
+          else_body: []
+      - IfStmt:
+          cond:
+            body:
+              Call:
+                func:
+                  name: ">"
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: r
+                  - body:
+                      Ident:
+                        ident:
+                          name: l
+                key: ~
+          body:
             - Ret:
                 body:
                   Call:
@@ -60,7 +77,8 @@ functions:
                       name: one
                     args: []
                     key: ~
-      - Void:
+          else_body: []
+      - Ret:
           body:
             Call:
               func:
