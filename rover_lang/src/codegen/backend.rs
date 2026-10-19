@@ -10,6 +10,10 @@ use cranelift_module::{DataDescription, FuncId, Module};
 use hashbrown::HashMap;
 use index_vec::IndexVec;
 
+use crate::codegen::{
+    runtime::RuntimeCache,
+    type_lowering::{BOOLEAN, INTEGRAL},
+};
 use crate::{
     LocalVarKey,
     codegen::{
@@ -17,10 +21,6 @@ use crate::{
         type_lowering::{RtType, RtVal},
     },
 };
-use crate::codegen::{
-        runtime::RuntimeCache,
-        type_lowering::{BOOLEAN, INTEGRAL},
-    };
 
 use super::CodegenContext;
 
@@ -253,20 +253,12 @@ impl<'a> FunctionTranslator<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::{
-        ffi::{CStr, c_char, c_int},
-        sync::Mutex,
-    };
 
     use cranelift_codegen::write_function;
 
     use crate::{
         check_program,
-        codegen::{
-            CodegenContext,
-            ir::translate::IrBuilder,
-            runtime::{Runtime, RuntimeFn},
-        },
+        codegen::{CodegenContext, ir::translate::IrBuilder, runtime::Runtime},
         lexer,
         parser::grammar,
         test_foreach,

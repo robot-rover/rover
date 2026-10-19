@@ -30,7 +30,7 @@ mod tests {
         let actual_data = match grammar::ProgramParser::new().parse(lexer) {
             Ok(tree) => tree,
             Err(ParseError::UnrecognizedToken {
-                token: (start, tok, end),
+                token: (start, _tok, end),
                 expected,
             }) => {
                 Report::build(ariadne::ReportKind::Error, (file_name, start..end))

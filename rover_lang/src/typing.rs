@@ -81,7 +81,7 @@ mod tests {
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = format!("typing-{}", file_name.replace("/", "-"));
-        let test_desc = format!("typing test for {}", file_name);
+        let _test_desc = format!("typing test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);
 

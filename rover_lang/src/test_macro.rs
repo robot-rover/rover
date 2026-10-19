@@ -1,17 +1,14 @@
-
 #[macro_export]
 macro_rules! test_foreach {
-  ($func:ident) => {
+    ($func:ident) => {
+        use crate::test_macro::data::*;
 
-    use crate::test_macro::data::*;
+        #[test]
+        fn dims() {
+            $func(DIMS_PATH, DIMS_CONTENTS);
+        }
 
-    #[test]
-    fn dims() {
-      $func(DIMS_PATH, DIMS_CONTENTS);
-    }
-
-
-    #[rustfmt::skip]
+        #[rustfmt::skip]
     mod simple {
       use super::$func;
 
@@ -35,8 +32,7 @@ macro_rules! test_foreach {
       }
 
     }
-
-  };
+    };
 }
 #[rustfmt::skip]
 

@@ -2,10 +2,7 @@ use index_vec::IndexVec;
 use ordered_float::OrderedFloat;
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    LocalVarKey, builtins::Builtin, codegen::type_lowering::RtType,
-    parser::ast::Ident,
-};
+use crate::{LocalVarKey, builtins::Builtin, codegen::type_lowering::RtType, parser::ast::Ident};
 
 pub mod translate;
 
@@ -106,21 +103,9 @@ pub enum Literal {
 
 #[cfg(test)]
 mod tests {
-    use std::{
-        ffi::{CStr, c_char, c_int},
-        sync::Mutex,
-    };
 
     use crate::{
-        check_program,
-        codegen::{
-            CodegenContext,
-            ir::translate::IrBuilder,
-            runtime::{Runtime, RuntimeFn},
-        },
-        lexer,
-        parser::grammar,
-        test_foreach,
+        check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_foreach,
     };
 
     fn sample_test(file_name: &str, file_contents: &str) {

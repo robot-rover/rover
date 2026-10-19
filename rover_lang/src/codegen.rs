@@ -108,15 +108,7 @@ mod tests {
     };
 
     use crate::{
-        check_program,
-        codegen::{
-            CodegenContext,
-            ir::translate::IrBuilder,
-            runtime::{Runtime, RuntimeFn},
-        },
-        lexer,
-        parser::grammar,
-        test_foreach,
+        check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_foreach,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -152,13 +144,13 @@ mod tests {
         let tst_main_key = typed_tree
             .functions
             .iter_enumerated()
-            .filter(|(k, f)| &f.name == "main")
+            .filter(|(_k, f)| &f.name == "main")
             .next()
             .unwrap()
             .0;
 
         let mut builder = IrBuilder::new(&typed_tree);
-        let ir_main_key = builder.translate(tst_main_key);
+        let _ir_main_key = builder.translate(tst_main_key);
         let ir_functions = builder.finish();
 
         insta::assert_yaml_snapshot!(test_name, ir_functions, &test_desc);
