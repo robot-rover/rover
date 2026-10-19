@@ -207,20 +207,7 @@ impl<'a> Iterator for Lexer<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
-    use crate::test_foreach;
-
-    fn logos_test(file_name: &str, file_contents: &str) {
-        let test_name = format!("logos-{}", file_name.replace("/", "-"));
-        let test_desc = format!("Logos test for {}", file_name);
-
-        let tokens = Token::lexer(file_contents);
-
-        let actual_data = tokens.into_iter().collect::<Result<Vec<_>, _>>().unwrap();
-
-        insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
-    }
+    use crate::{Lexer, test_foreach};
 
     fn lexer_test(file_name: &str, file_contents: &str) {
         let test_name = format!("lexer-{}", file_name.replace("/", "-"));
@@ -236,7 +223,24 @@ mod tests {
 
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
+    test_foreach!(lexer_test);
 
-    test_foreach!(logos_test, logos);
-    test_foreach!(lexer_test, lexer);
+    mod logos {
+        use logos::Logos;
+
+        use crate::{lexer::Token, test_foreach};
+
+        fn logos_test(file_name: &str, file_contents: &str) {
+            let test_name = format!("logos-{}", file_name.replace("/", "-"));
+            let test_desc = format!("Logos test for {}", file_name);
+
+            let tokens = Token::lexer(file_contents);
+
+            let actual_data = tokens.into_iter().collect::<Result<Vec<_>, _>>().unwrap();
+
+            insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
+        }
+
+        test_foreach!(logos_test);
+    }
 }

@@ -94,5 +94,5 @@ mod tests {
         });
     }
 
-    test_foreach!(sample_test, typing);
+    test_foreach!(sample_test);
 }

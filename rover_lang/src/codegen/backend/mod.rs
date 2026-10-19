@@ -309,5 +309,5 @@ mod tests {
         insta::assert_snapshot!(test_name, result, &test_desc);
     }
 
-    test_foreach!(sample_test, codegen);
+    test_foreach!(sample_test);
 }

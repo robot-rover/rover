@@ -164,5 +164,5 @@ mod tests {
         insta::assert_yaml_snapshot!(test_name, ir_functions, &test_desc);
     }
 
-    test_foreach!(sample_test, codegen);
+    test_foreach!(sample_test);
 }

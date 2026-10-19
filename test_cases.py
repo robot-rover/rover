@@ -18,7 +18,7 @@ class Script:
     def render_case(self):
         return dedent(f'''
             #[test]
-            fn test_{self.script_name}() {{
+            fn {self.script_name}() {{
               $func({self.script_upper}_PATH, {self.script_upper}_CONTENTS);
             }}
             ''')
@@ -44,22 +44,27 @@ class Module:
           use super::$func;
         """))
 
+        components.append(indent(self.render_case_body(hier), '  '))
+
+        components.append("}")
+        return '\n'.join(components)
+
+    def render_case_body(self, hier):
+        components = []
         if len(self.scripts) > 0:
-            components.append(f'  use crate::test_macro::data::{hier}*;')
+            components.append(f'use crate::test_macro::data::{hier}*;')
 
         components.extend(
-            indent(script.render_case(), '  ')
+            script.render_case()
             for script in self.scripts
         )
 
         components.extend(
-            indent(mod.render_case(f'{hier}{mod_name}::'), '  ')
+            mod.render_case(f'{hier}{mod_name}::')
             for mod_name, mod in self.submodules.items()
         )
 
-        components.append("}")
-
-        return '\n'.join(components)
+        return "\n".join(components)
 
     def render_constants(self, hier, name=None):
         name = name or self.name
@@ -93,9 +98,9 @@ components = []
 components.append(dedent('''
     #[macro_export]
     macro_rules! test_foreach {
-      ($func:tt, $mod:ident) => {
+      ($func:ident) => {
     '''))
-components.append(indent(root_mod.render_case('', '$mod'), ' '*4))
+components.append(indent(root_mod.render_case_body(''), ' '*4))
 components.append(dedent('''
       };
     }

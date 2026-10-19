@@ -52,5 +52,5 @@ mod tests {
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
 
-    test_foreach!(sample_test, parser);
+    test_foreach!(sample_test);
 }

@@ -1,44 +1,42 @@
+
 #[macro_export]
 macro_rules! test_foreach {
-    ($func:tt, $mod:ident) => {
-#[rustfmt::skip]
-    mod $mod {
+  ($func:ident) => {
+
+    use crate::test_macro::data::*;
+
+    #[test]
+    fn dims() {
+      $func(DIMS_PATH, DIMS_CONTENTS);
+    }
+
+
+    #[rustfmt::skip]
+    mod simple {
       use super::$func;
 
-      use crate::test_macro::data::*;
+      use crate::test_macro::data::simple::*;
 
       #[test]
-      fn test_dims() {
-        $func(DIMS_PATH, DIMS_CONTENTS);
+      fn nofunc() {
+        $func(NOFUNC_PATH, NOFUNC_CONTENTS);
       }
 
 
-      #[rustfmt::skip]
-      mod simple {
-        use super::$func;
-
-        use crate::test_macro::data::simple::*;
-
-        #[test]
-        fn test_nofunc() {
-          $func(NOFUNC_PATH, NOFUNC_CONTENTS);
-        }
-
-
-        #[test]
-        fn test_arith() {
-          $func(ARITH_PATH, ARITH_CONTENTS);
-        }
-
-
-        #[test]
-        fn test_generics() {
-          $func(GENERICS_PATH, GENERICS_CONTENTS);
-        }
-
+      #[test]
+      fn arith() {
+        $func(ARITH_PATH, ARITH_CONTENTS);
       }
+
+
+      #[test]
+      fn generics() {
+        $func(GENERICS_PATH, GENERICS_CONTENTS);
+      }
+
     }
-    };
+
+  };
 }
 #[rustfmt::skip]
 
