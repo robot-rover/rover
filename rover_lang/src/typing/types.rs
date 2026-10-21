@@ -69,7 +69,7 @@ impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Dim {
     Top,
-    Constant(usize),
+    Constant(u32),
     Variable(u8),
     Dynamic,
 }
@@ -123,6 +123,10 @@ impl ResolvedType {
 
     pub fn scalar(sc: Scalar) -> Self {
         Self::new(sc, Vec::new())
+    }
+
+    pub fn unit() -> Self {
+        Self::scalar(Scalar::Unit)
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {

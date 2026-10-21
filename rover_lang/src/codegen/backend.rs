@@ -2,7 +2,7 @@ mod builtins;
 
 use std::ffi::CString;
 
-use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, TrapCode};
+use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, MemFlagsData, TrapCode, Value};
 use cranelift_frontend::{FunctionBuilder, Variable};
 use cranelift_jit::JITModule;
 use cranelift_module::{DataDescription, FuncId, Module};
@@ -36,6 +36,7 @@ pub struct FunctionTranslator<'a> {
     runtime_local_ids: RuntimeCache<FuncRef>,
     block_ids: IndexVec<ir::BlockKey, Block>,
     instr_results: IndexVec<ir::InstrKey, RtVal>,
+    return_slot: Option<Value>,
 }
 
 impl<'a> CodegenContext<'a> {
@@ -72,6 +73,11 @@ impl<'a> CodegenContext<'a> {
             let val = builder.block_params(entry_block)[arg_idx];
             builder.def_var(var, val);
         }
+        let return_slot = if function.types[function.ret_type].needs_slot() {
+            Some(*builder.block_params(entry_block).last().unwrap())
+        } else {
+            None
+        };
 
         let block_ids = function
             .body
@@ -91,6 +97,7 @@ impl<'a> CodegenContext<'a> {
             runtime_ids: &mut self.runtime_ids,
             runtime_local_ids: RuntimeCache::default(),
             instr_results: IndexVec::new(),
+            return_slot,
         };
 
         trans
@@ -150,6 +157,31 @@ impl<'a> FunctionTranslator<'a> {
                     self.translate_call_inst(func_key, args, output)
                 }
                 ir::CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, output),
+            },
+            ir::InstrKind::PtrLoad { mem } => {
+                let pointer_type = self.module.target_config().pointer_type();
+                let [cl_ty] = *output.to_cl_type(pointer_type) else { panic!() };
+                // TODO: give CL more guarantees here
+                let offset = mem.index * output.rt_layout(pointer_type).size as usize;
+                let [addr] = *self.instr_results[mem.ptr].to_vals() else { panic!() };
+
+                let val = self.builder.ins().load(cl_ty, MemFlagsData::new(), addr, i32::try_from(offset).unwrap());
+                RtVal::new(&[val], output)
+            },
+            ir::InstrKind::PtrStore { val, mem } => {
+                let pointer_type = self.module.target_config().pointer_type();
+                let [cl_ty] = *output.to_cl_type(pointer_type) else { panic!() };
+                // TODO: give CL more guarantees here
+                let offset = mem.index * output.rt_layout(pointer_type).size as usize;
+                let [addr] = *self.instr_results[mem.ptr].to_vals() else { panic!() };
+                let [val] = *self.instr_results[*val].to_vals() else { panic!() };
+
+                // TODO: give CL more guarantees here
+                self.builder.ins().store(MemFlagsData::new(), val, addr, i32::try_from(offset).unwrap());
+                RtVal::Unit
+            },
+            ir::InstrKind::GetReturnSlot => {
+                RtVal::new(&[self.return_slot.unwrap()], output)
             },
         };
 
@@ -222,12 +254,15 @@ impl<'a> FunctionTranslator<'a> {
 
     fn translate_term_instr(&mut self, terminator: &ir::TermInstr) {
         match *terminator {
-            ir::TermInstr::Return(instr_key) => {
+            ir::TermInstr::Return(Some(instr_key)) => {
                 let result = self.instr_results[instr_key]
                     .try_into()
                     .into_iter()
                     .collect::<Vec<_>>();
                 self.builder.ins().return_(&result);
+            }
+            ir::TermInstr::Return(None) => {
+                self.builder.ins().return_(&[]);
             }
             ir::TermInstr::Loop(block_key) | ir::TermInstr::Jump(block_key) => {
                 self.builder.ins().jump(self.block_ids[block_key], []);

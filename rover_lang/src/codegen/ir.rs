@@ -21,6 +21,16 @@ index_vec::define_index_type! {
 index_vec::define_index_type! {
     pub struct ConstantKey = u32;
 }
+index_vec::define_index_type! {
+    pub struct StackSlotKey = u32;
+}
+
+impl InstrKey {
+    // TODO: better way to check against this?
+    pub fn invalid() -> Self {
+        InstrKey::from_raw(u32::MAX)
+    }
+}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Program {
@@ -61,14 +71,39 @@ pub enum InstrKind {
     Load {
         slot: LocalVarKey,
     },
+    PtrLoad {
+        mem: Memory,
+    },
     Store {
         slot: LocalVarKey,
         val: InstrKey,
+    },
+    PtrStore {
+        val: InstrKey,
+        mem: Memory,
     },
     Call {
         func: CallTarget,
         args: Vec<InstrKey>,
     },
+    GetReturnSlot,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Memory {
+    pub ptr: InstrKey,
+    pub index: usize,
+}
+
+impl Memory {
+    fn at(ptr: InstrKey) -> Self {
+        Memory { ptr, index: 0 }
+    }
+
+    fn bump(mut self, index: usize) -> Self {
+        self.index += index;
+        self
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -79,7 +114,7 @@ pub enum CallTarget {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TermInstr {
-    Return(InstrKey),
+    Return(Option<InstrKey>),
     // Explicit Backedge for control flow
     Loop(BlockKey),
     Jump(BlockKey),

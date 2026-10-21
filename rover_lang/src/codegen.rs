@@ -1,7 +1,5 @@
 use cranelift_codegen::{
-    Context,
-    ir::Signature,
-    settings::{self, Configurable},
+    Context, ir::{AbiParam, Signature}, settings::{self, Configurable},
 };
 use cranelift_frontend::FunctionBuilderContext;
 use cranelift_jit::{JITBuilder, JITModule};
@@ -92,6 +90,10 @@ pub fn translate_fn_signature(func: &ir::Function, module: &mut impl Module) -> 
         .map(|(_name, arg_ty)| func.types[*arg_ty].to_abi_param(pointer_type))
         .flatten()
         .collect();
+    if func.types[func.ret_type].needs_slot() {
+        signature.params.push(AbiParam::new(pointer_type));
+    }
+
     signature.returns = func.types[func.ret_type]
         .to_abi_param(pointer_type)
         .into_iter()

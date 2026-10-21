@@ -111,6 +111,15 @@ impl<'a> IrBuilder<'a> {
             })
             .collect();
 
+        let mut types = UniqueIndexVec::new();
+        let locals = tst_function
+            .locals
+            .iter()
+            .map(|ty| types.insert(mono_call.lower_type(ty)))
+            .collect();
+
+
+
         let mut body = IndexVec::new();
         let current_block = body.push(Block::default());
 
@@ -122,11 +131,11 @@ impl<'a> IrBuilder<'a> {
             current_block,
 
             body,
-            types: UniqueIndexVec::new(),
+            types,
             constants: UniqueIndexVec::new(),
+            locals,
         };
 
-        // TODO: warn about unreachable statements?
         let terminal = trans.translate_stmts(&tst_function.body);
 
         // TODO: better checking of return validity in tst
@@ -134,8 +143,8 @@ impl<'a> IrBuilder<'a> {
             assert_matches!(tst_function.ret_type.scalar, Scalar::Unit);
 
             let ck = trans.constants.insert(Literal::Unit);
-            let val = trans.push(InstrKind::Constant(ck), &ResolvedType::scalar(Scalar::Unit));
-            trans.finish(TermInstr::Return(val));
+            let val = trans.push(InstrKind::Constant(ck), &ResolvedType::unit());
+            trans.finish(TermInstr::Return(Some(val)));
         }
 
         assert!(self.functions[func_id].replace(trans.compile()).is_none());
@@ -149,6 +158,7 @@ struct FunctionTranslator<'a> {
     function_ids: IndexVec<ChildFnKey, FunctionKey>,
     mono_call: &'a MonoCall,
 
+    locals: IndexVec<LocalVarKey, TypeKey>,
     body: IndexVec<BlockKey, Block>,
     // TODO: maybe dedupe at the ResolvedType level for speeeeed
     types: UniqueIndexVec<TypeKey, RtType>,
@@ -186,23 +196,29 @@ impl<'a> FunctionTranslator<'a> {
             .types
             .insert(self.mono_call.lower_type(&self.tst_function.ret_type));
 
-        let locals = self
-            .tst_function
-            .locals
-            .iter()
-            .map(|ty| self.types.insert(self.mono_call.lower_type(ty)))
-            .collect();
-
         Function {
             name: self.tst_function.name.clone(),
             is_pure: self.tst_function.is_pure,
             args,
             ret_type,
             body: self.body,
-            locals,
+            locals: self.locals,
             types: self.types.finish(),
             constants: self.constants.finish(),
         }
+    }
+
+    fn alloc_stack_slot(&mut self, ty: &ResolvedType) -> Memory {
+        // TODO: we lower this type twice
+        let ty_key = self.types.insert(self.mono_call.lower_type(&ty));
+        let slot = self.locals.push(ty_key);
+        let ptr = self.push(InstrKind::Load { slot }, ty);
+        Memory::at(ptr)
+    }
+
+    fn write_into(&mut self, val: InstrKey, mem: Memory) -> InstrKey {
+        self.push(InstrKind::PtrStore { val, mem }, &ResolvedType::unit());
+        mem.ptr
     }
 
     fn translate_stmts(&mut self, stmts: &[tst::Statement]) -> bool {
@@ -217,7 +233,7 @@ impl<'a> FunctionTranslator<'a> {
     fn translate_stmt(&mut self, stmt: &tst::Statement) -> bool {
         match stmt {
             tst::Statement::Void(expr) => {
-                self.translate_expr(expr);
+                self.translate_expr(expr, None);
             }
             tst::Statement::VarDef(var_def) => self.translate_var_def(var_def),
             tst::Statement::Assign(assign) => self.translate_assign(assign),
@@ -234,13 +250,29 @@ impl<'a> FunctionTranslator<'a> {
         false
     }
 
-    fn translate_expr(&mut self, expr: &tst::Expression) -> InstrKey {
+    fn translate_expr(&mut self, expr: &tst::Expression, into: Option<Memory>) -> InstrKey {
         let ty = &expr.typ;
         match &expr.body {
-            tst::ExpressionBody::Literal(literal) => self.translate_lit(literal, ty),
-            tst::ExpressionBody::Indexed(_indexed) => todo!(),
-            tst::ExpressionBody::Ident(variable_ref) => self.translate_ident(*variable_ref, ty),
-            tst::ExpressionBody::Call(call) => self.translate_call(call, ty),
+            tst::ExpressionBody::Literal(literal) => match into {
+                Some(mem) => self.translate_lit_into(literal, ty, mem),
+                None => self.translate_lit(literal, ty),
+            },
+            tst::ExpressionBody::Indexed(indexed) => {
+                let mut ty = indexed.array.typ.clone();
+                let mut ptr = self.translate_expr(&indexed.array, None);
+                for index in &indexed.indicies {
+                }
+
+                ptr
+            },
+            tst::ExpressionBody::Ident(variable_ref) => {
+                let val = self.translate_ident(*variable_ref, ty);
+                match into {
+                    Some(mem) => self.write_into(val, mem),
+                    None => val,
+                }
+            }
+            tst::ExpressionBody::Call(call) => self.translate_call(call, ty, into),
             tst::ExpressionBody::Range(_expression, _expression1) => todo!(),
         }
     }
@@ -250,12 +282,33 @@ impl<'a> FunctionTranslator<'a> {
             &tst::Literal::Int(i) => Literal::Int(i),
             &tst::Literal::Float(f) => Literal::Float(f.into()),
             tst::Literal::String(s) => Literal::String(s.clone()),
-            tst::Literal::Array(_expressions) => todo!(),
             &tst::Literal::Boolean(b) => Literal::Boolean(b),
             tst::Literal::Unit => Literal::Unit,
+            tst::Literal::String(_) | tst::Literal::Array(_) => {
+                let mem = self.alloc_stack_slot(ty);
+                return self.translate_lit_into(lit, ty, mem);
+            }
         };
         let ck = self.constants.insert(ir_lit);
         self.push(InstrKind::Constant(ck), ty)
+    }
+
+    fn translate_lit_into(&mut self, lit: &tst::Literal, ty: &ResolvedType, mem: Memory) -> InstrKey {
+        match lit {
+            tst::Literal::Array(expressions) => {
+                for (idx, expr) in expressions.iter().enumerate() {
+                    let element_mem = mem.bump(idx);
+                    self.translate_expr(expr, Some(element_mem));
+                }
+            },
+            tst::Literal::String(_) => panic!(),
+            _ => {
+                let val = self.translate_lit(lit, ty);
+                self.push(InstrKind::PtrStore { val, mem }, &ResolvedType::unit());
+            }
+        };
+
+        mem.ptr
     }
 
     fn translate_ident(&mut self, variable_ref: VariableRef, ty: &ResolvedType) -> InstrKey {
@@ -266,48 +319,55 @@ impl<'a> FunctionTranslator<'a> {
         }
     }
 
-    fn translate_call(&mut self, call: &tst::Call, ty: &ResolvedType) -> InstrKey {
+    fn translate_call(&mut self, call: &tst::Call, ty: &ResolvedType, into: Option<Memory>) -> InstrKey {
         let args = call
             .args
             .iter()
-            .map(|arg| self.translate_expr(arg))
+            .map(|arg| self.translate_expr(arg, None))
             .collect::<Vec<_>>();
 
         match call.func {
-            tst::Child::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
+            tst::Child::Builtin(builtin) => self.translate_builtin(builtin, args, ty, into),
             tst::Child::Contract(contract_key) => match self.mono_call.contracts[contract_key] {
-                CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, ty),
-                CallTarget::Program(func_key) => self.translate_call_inst(func_key, args, ty),
+                CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, ty, into),
+                CallTarget::Program(func_key) => self.translate_call_inst(func_key, args, ty, into),
             },
             tst::Child::Program(child_fn_key) => {
                 let func_ref = self.function_ids[child_fn_key];
-                self.translate_call_inst(func_ref, args, ty)
+                self.translate_call_inst(func_ref, args, ty, into)
             }
         }
     }
 
     fn translate_var_def(&mut self, var_def: &tst::VarDef) {
-        let val = self.translate_expr(&var_def.value);
-        self.push(
-            InstrKind::Store {
-                slot: var_def.slot,
-                val,
-            },
-            &ResolvedType::scalar(Scalar::Unit),
-        );
+        self.translate_store(&var_def.value, var_def.slot);
     }
 
     fn translate_assign(&mut self, assign: &tst::Assign) {
-        let val = self.translate_expr(&assign.value);
-
+        // TODO: this breaks if the variable is read from in the new assignment
         assert_matches!(assign.typ, AssignType::Assign);
         if let &tst::ExpressionBody::Ident(VariableRef::Local(slot)) = &assign.target.body {
-            self.push(
-                InstrKind::Store { slot, val },
-                &ResolvedType::scalar(Scalar::Unit),
-            );
+            self.translate_store(&assign.value, slot);
         } else {
             unimplemented!("Only simple assignment is implemented");
+        }
+    }
+
+    fn translate_store(&mut self, value: &tst::Expression, slot: LocalVarKey) {
+        let rt_type = self.mono_call.lower_type(&value.typ);
+        if rt_type.needs_slot() {
+            let ptr = self.push(InstrKind::Load { slot }, &value.typ);
+            self.translate_expr(value, Some(Memory::at(ptr)));
+        } else {
+            let val = self.translate_expr(value, None);
+
+            self.push(
+                InstrKind::Store {
+                    slot,
+                    val,
+                },
+                &ResolvedType::unit(),
+            );
         }
     }
 
@@ -316,7 +376,7 @@ impl<'a> FunctionTranslator<'a> {
         let else_block = self.new_block();
         let merge_block = self.new_block();
 
-        let cond = self.translate_expr(&if_stmt.cond);
+        let cond = self.translate_expr(&if_stmt.cond, None);
         self.finish(TermInstr::Branch {
             cond,
             true_block: then_block,
@@ -350,7 +410,7 @@ impl<'a> FunctionTranslator<'a> {
 
         self.finish(TermInstr::Jump(header_block));
         self.current_block = header_block;
-        let cond = self.translate_expr(&while_loop.cond);
+        let cond = self.translate_expr(&while_loop.cond, None);
         self.finish(TermInstr::Branch {
             cond,
             true_block: body_block,
@@ -366,8 +426,16 @@ impl<'a> FunctionTranslator<'a> {
     }
 
     fn translate_ret(&mut self, expression: &tst::Expression) {
-        let val = self.translate_expr(expression);
-        self.finish(TermInstr::Return(val))
+        let ret_ty = self.mono_call.lower_type(&expression.typ);
+        if ret_ty.needs_slot() {
+            let mem = Memory::at(self.push(InstrKind::GetReturnSlot, &expression.typ));
+            self.translate_expr(expression, Some(mem));
+            self.finish(TermInstr::Return(None));
+
+        } else {
+            let val = self.translate_expr(expression, None);
+            self.finish(TermInstr::Return(Some(val)));
+        };
     }
 
     fn translate_call_inst(
@@ -375,6 +443,7 @@ impl<'a> FunctionTranslator<'a> {
         func_key: FunctionKey,
         args: Vec<InstrKey>,
         ret_ty: &ResolvedType,
+        into: Option<Memory>,
     ) -> InstrKey {
         let func = CallTarget::Program(func_key);
         self.push(InstrKind::Call { func, args }, ret_ty)
@@ -385,8 +454,13 @@ impl<'a> FunctionTranslator<'a> {
         builtin: Builtin,
         args: Vec<InstrKey>,
         ret_ty: &ResolvedType,
+        into: Option<Memory>,
     ) -> InstrKey {
         let func = CallTarget::Builtin(builtin);
         self.push(InstrKind::Call { func, args }, ret_ty)
     }
+}
+
+enum Place {
+    Pointer(InstrKey),
 }

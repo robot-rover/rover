@@ -125,7 +125,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     fs.vals
                         .context
                         .dim
-                        .unify_var_value(arr_dims[0], Dim::Constant(len))
+                        .unify_var_value(arr_dims[0], Dim::Constant(len.try_into().unwrap()))
                         .unwrap();
 
                     let mut ts = fs.as_scope();

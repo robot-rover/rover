@@ -16,6 +16,7 @@ use crate::{
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Expression {
     pub body: ExpressionBody,
+    // TODO rename to ty?
     pub typ: ResolvedType,
 }
 

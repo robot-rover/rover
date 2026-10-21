@@ -67,6 +67,13 @@ impl RtType {
         }
     }
 
+    pub fn needs_slot(&self) -> bool {
+        match self {
+            RtType::Unit | RtType::Primitive(_) => false,
+            RtType::Array { .. } | RtType::DynArray(_) => true,
+        }
+    }
+
     pub fn to_cl_type(&self, pointer_type: Type) -> Vec<Type> {
         match self {
             RtType::Unit => vec![],
@@ -106,9 +113,9 @@ impl RtType {
     }
 }
 
-struct Layout {
-    size: u32,
-    align_shift: u8,
+pub struct Layout {
+    pub size: u32,
+    pub align_shift: u8,
 }
 
 impl Layout {
@@ -143,7 +150,7 @@ impl MonoCall {
             other => other,
         };
 
-        let element = match scalar {
+        let mut element = match scalar {
             Scalar::Top | Scalar::TyVar(_) => panic!(),
             Scalar::Integral => RtType::Primitive(INTEGRAL),
             Scalar::Rational => RtType::Primitive(RATIONAL),
@@ -155,22 +162,30 @@ impl MonoCall {
             Scalar::Unit => return RtType::Unit,
         };
 
-        let arr_len_op = ty
+        let subst_dims = ty
             .dims
             .iter()
-            .map(|&d| {
-                let Dim::Constant(len) = d else { panic!() };
-                u32::try_from(len).unwrap()
-            })
-            .product1();
+            .map(|&d| match d {
+                Dim::Variable(idx) =>self.pfc.dims[idx as usize],
+                other => other,
+            }).collect::<Vec<_>>();
 
-        if let Some(length) = arr_len_op {
-            RtType::Array {
-                element: element.into(),
-                length,
-            }
-        } else {
-            element
+        for dim in subst_dims.iter().rev() {
+            element = match dim {
+                Dim::Top | Dim::Variable(_) => panic!(),
+                Dim::Constant(new_len) => {
+                    match element {
+                        RtType::Array { element, length } => {
+                            let length = length * new_len;
+                            RtType::Array { element, length }
+                        }
+                        other => RtType::Array { element: other.into(), length: *new_len },
+                    }
+                },
+                Dim::Dynamic => RtType::DynArray(element.into()),
+            };
         }
+
+        element
     }
 }
