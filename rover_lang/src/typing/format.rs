@@ -72,6 +72,7 @@ impl fmt::Debug for Dim {
             Dim::Constant(n) => write!(f, "{n}"),
             Dim::Variable(i) => write!(f, "#{i}"),
             Dim::Dynamic => write!(f, "*"),
+            Dim::Broadcast => write!(f, "."),
         }
     }
 }

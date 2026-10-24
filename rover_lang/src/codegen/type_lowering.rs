@@ -13,15 +13,15 @@ pub struct RtDim {
 
 #[derive(Clone, Debug)]
 pub struct RtArray {
-    pub base: Variable,
-    pub offset: Variable,
+    pub meta: Variable,
+    pub start: Variable,
     pub dims: Vec<RtDim>,
 }
 
 impl RtArray {
-    pub fn define(&self, builder: &mut FunctionBuilder, base: Value, offset: Value, dims: Vec<[Value; 2]>) {
-        builder.def_var(self.base, base);
-        builder.def_var(self.offset, offset);
+    pub fn define(&self, builder: &mut FunctionBuilder, meta: Value, start: Value, dims: Vec<[Value; 2]>) {
+        builder.def_var(self.meta, meta);
+        builder.def_var(self.start, start);
         for (&RtDim { stride, len }, [stride_val, len_val]) in self.dims.iter().zip_eq(dims) {
             builder.def_var(stride, stride_val);
             builder.def_var(len, len_val);
@@ -42,14 +42,14 @@ impl RtVal {
             RtType::Unit => RtVal::Unit,
             &RtType::Primitive(ty) => RtVal::Primitive(builder.declare_var(ty)),
             RtType::DynArray(_, ty_dims) => {
-                let base = builder.declare_var(pointer_type);
-                let offset = builder.declare_var(pointer_type);
+                let meta = builder.declare_var(pointer_type);
+                let start = builder.declare_var(pointer_type);
                 let dims = (0..*ty_dims).map(|_| {
                     let stride = builder.declare_var(pointer_type);
                     let len = builder.declare_var(pointer_type);
                     RtDim { stride, len }
                 }).collect();
-                RtVal::DynArray(RtArray { base, offset, dims })
+                RtVal::DynArray(RtArray { meta, start, dims })
             }
         }
     }
@@ -58,8 +58,8 @@ impl RtVal {
         match self {
             RtVal::Unit => vec![],
             &RtVal::Primitive(var) => vec![var],
-            RtVal::DynArray(RtArray { base, offset, dims }) => {
-                let mut values = vec![*base, *offset];
+            RtVal::DynArray(RtArray { meta, start, dims }) => {
+                let mut values = vec![*meta, *start];
                 values.extend(dims.iter().flat_map(|&d| [d.stride, d.len]));
                 values
             }
@@ -70,10 +70,10 @@ impl RtVal {
         match (self, values) {
             (RtVal::Unit, []) => {},
             (RtVal::Primitive(var), [val]) => builder.def_var(*var, *val),
-            (RtVal::DynArray(arr), [base, offset, dim_vals @ ..]) => {
+            (RtVal::DynArray(arr), [meta, start, dim_vals @ ..]) => {
                 let (dim_slices, empty) = dim_vals.as_chunks::<2>();
                 assert!(empty.is_empty());
-                arr.define(builder, *base, *offset, dim_slices.into());
+                arr.define(builder, *meta, *start, dim_slices.into());
             },
             _ => panic!(),
         }

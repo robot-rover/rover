@@ -83,6 +83,11 @@ pub enum Instr {
         index: Index,
         dest: PlaceKey,
     },
+    Len {
+        ptr: PlaceKey,
+        dim: usize,
+        dest: PlaceKey,
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -133,7 +138,7 @@ pub enum Immediate {
 pub enum Index {
     Select(PlaceKey),
     Slice(Option<PlaceKey>, Option<PlaceKey>),
-    Broadcast,
+    Broadcast { insert: bool },
 }
 
 #[cfg(test)]

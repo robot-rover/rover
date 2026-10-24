@@ -72,6 +72,7 @@ pub enum Dim {
     Constant(u32),
     Variable(u8),
     Dynamic,
+    Broadcast,
 }
 
 impl Dim {

@@ -29,7 +29,7 @@ impl<'a> FunctionTranslator<'a> {
                 let [arg] = *args else { panic!() };
 
                 // TODO: awful typechecking hack
-                let RtVal::DynArray(RtArray { base, offset, dims }) = dbg!(arg) else {
+                let RtVal::DynArray(RtArray { meta, start, dims }) = dbg!(arg) else {
                     unimplemented!("Print is only for strings")
                 };
 
@@ -39,9 +39,7 @@ impl<'a> FunctionTranslator<'a> {
                 sig.params.push(AbiParam::new(pointer));
                 sig.returns.push(AbiParam::new(pointer));
 
-                let base_val = self.builder.use_var(*base);
-                let offset_val = self.builder.use_var(*offset);
-                let ptr = self.builder.ins().iadd(base_val, offset_val);
+                let ptr = self.builder.use_var(*start);
                 let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
                 self.builder.ins().call(fn_ref, &[ptr]);
                 assert_matches!(self.vars[dest], RtVal::Unit);

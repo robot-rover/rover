@@ -13,10 +13,10 @@ proc main():
   # print(mult_generic(2, 3))
   # print(mult_generic([1, 2], [3, 4]))
   # print(mat_mult([[1, 2], [3, 4]], [[1, 2], [3, 4]]))
-  print(sum([5, 5]))
+  # print(sum([5, 5]))
   test()
-  print(is_tim("Tim"))
-  print(is_tim("Not Tim"))
+  # print(is_tim("Tim"))
+  # print(is_tim("Not Tim"))
 
   val neg_one = -1
 
@@ -37,7 +37,9 @@ func zero() -> float:
 func sum<T>(a: T[N]) -> T:
   var s: T = zero()
   for i in 0..N:
-    s += a[i]
+    # AddAssign is todo rn
+    # s += a[i]
+    s = s + a[i]
   ret s
 
 func mat_mult(a: float[I, J], b: float[J, K]) -> float[I, K]:
@@ -51,9 +53,9 @@ func mat_mult(a: float[I, J], b: float[J, K]) -> float[I, K]:
 
 proc test():
   val vec: int[10] = 0[.]
-  print(vec)
+  # print(vec)
   val arange: int[.] = 0..20
-  print(arange)
+  # print(arange)
 
   val a = 0..20
   val b = 1

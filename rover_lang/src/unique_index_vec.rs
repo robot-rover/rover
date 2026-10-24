@@ -28,6 +28,10 @@ impl<I: Idx, T: Hash + Eq> UniqueIndexVec<I, T> {
     pub fn finish(self) -> IndexVec<I, T> {
         self.set.into_iter().collect()
     }
+
+    pub fn get(&self, idx: I) -> &T {
+        &self.set[idx.index()]
+    }
 }
 
 impl<I: Idx, T: Hash + Eq + Clone> UniqueIndexVec<I, T> {
