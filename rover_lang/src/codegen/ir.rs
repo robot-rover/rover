@@ -68,6 +68,7 @@ pub struct Instr {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum InstrKind {
     Constant(ConstantKey),
+    Immediate(Immediate),
     Load {
         slot: LocalVarKey,
     },
@@ -86,23 +87,27 @@ pub enum InstrKind {
         func: CallTarget,
         args: Vec<InstrKey>,
     },
+    Alloc {
+        lengths: Vec<InstrKey>,
+    },
+    Index {
+        ptr: InstrKey,
+        dim: usize,
+        index: Index,
+    },
     GetReturnSlot,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Memory {
     pub ptr: InstrKey,
-    pub index: usize,
+    // TODO: how to prevent this being used with differing types!
+    // pub index: usize,
 }
 
 impl Memory {
     fn at(ptr: InstrKey) -> Self {
-        Memory { ptr, index: 0 }
-    }
-
-    fn bump(mut self, index: usize) -> Self {
-        self.index += index;
-        self
+        Memory { ptr }
     }
 }
 
@@ -129,11 +134,22 @@ pub enum TermInstr {
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Literal {
-    Int(i64),
-    Float(OrderedFloat<f64>),
     String(String),
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Immediate {
+    Int(i64),
+    Float(f64),
     Boolean(bool),
     Unit,
+}
+
+#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
+pub enum Index {
+    Select(InstrKey),
+    Slice(Option<InstrKey>, Option<InstrKey>),
+    Broadcast,
 }
 
 #[cfg(test)]

@@ -5,12 +5,8 @@ use cranelift_codegen::ir::{
 use cranelift_module::Module;
 
 use crate::{
-    builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric},
-    codegen::{
-        backend::FunctionTranslator,
-        ir,
-        runtime::{RuntimeFn, declare_builtin},
-        type_lowering::{RtType, RtVal},
+    builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{
+        backend::FunctionTranslator, ir, runtime::{RuntimeFn, declare_builtin}, type_lowering::{RtArray, RtType, RtVal},
     },
 };
 
@@ -23,14 +19,14 @@ impl<'a> FunctionTranslator<'a> {
     ) -> RtVal {
         let args = args
             .iter()
-            .map(|&ik| self.instr_results[ik])
+            .map(|&ik| &self.instr_results[ik])
             .collect::<Vec<_>>();
         match builtin {
             Builtin::Print => {
                 let [arg] = *args else { panic!() };
 
                 // TODO: awful typechecking hack
-                let RtVal::DynArray { len: _, ptr } = dbg!(arg) else {
+                let RtVal::DynArray(RtArray { base, offset, dims }) = dbg!(arg) else {
                     unimplemented!("Print is only for strings")
                 };
 
@@ -40,14 +36,15 @@ impl<'a> FunctionTranslator<'a> {
                 sig.params.push(AbiParam::new(pointer));
                 sig.returns.push(AbiParam::new(pointer));
 
+                let ptr = self.builder.ins().iadd(*base, *offset);
                 let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
                 self.builder.ins().call(fn_ref, &[ptr]);
                 RtVal::Unit
             }
             Builtin::BinaryNumeric { kind, integral } => {
                 let [lhs, rhs] = *args else { panic!() };
-                let lhs = Value::try_from(lhs).unwrap();
-                let rhs = Value::try_from(rhs).unwrap();
+                let &RtVal::Primitive(lhs) = lhs else { panic!() };
+                let &RtVal::Primitive(rhs) = rhs else { panic!() };
 
                 // TODO: handle overflow
                 let ins = self.builder.ins();
@@ -88,7 +85,7 @@ impl<'a> FunctionTranslator<'a> {
             }
             Builtin::UnaryNumeric { kind, integral } => {
                 let [arg] = *args else { panic!() };
-                let arg = Value::try_from(arg).unwrap();
+                let &RtVal::Primitive(arg) = arg else { panic!() };
 
                 let result = match (kind, integral) {
                     (UnaryNumeric::Identity, _) => arg,
@@ -100,14 +97,14 @@ impl<'a> FunctionTranslator<'a> {
             }
             Builtin::Not => {
                 let [arg] = *args else { panic!() };
-                let arg = Value::try_from(arg).unwrap();
+                let &RtVal::Primitive(arg) = arg else { panic!() };
                 RtVal::new(&[self.builder.ins().bnot(arg)], ty)
             }
             Builtin::StringEqual { negate: _ } => unimplemented!(),
         }
     }
 
-    fn get_runtime_fn_ref(&mut self, runtime_fn: RuntimeFn) -> FuncRef {
+    pub fn get_runtime_fn_ref(&mut self, runtime_fn: RuntimeFn) -> FuncRef {
         *self.runtime_local_ids[runtime_fn].get_or_insert_with(|| {
             let id = *self.runtime_ids[runtime_fn]
                 .get_or_insert_with(|| declare_builtin(runtime_fn, self.module));
