@@ -12,8 +12,11 @@ block0:
     jump block1
 
 block1:
-    v0 = iconst.i64 17
-    v1 = symbol_value.i64 gv0
-    v2 = call fn0(v1)
+    v0 = symbol_value.i64 gv0
+    v1 = iconst.i64 0
+    v2 = iconst.i64 1
+    v3 = iconst.i64 17
+    v4 = iadd v0, v1  ; v1 = 0
+    v5 = call fn0(v4)
     return
 }

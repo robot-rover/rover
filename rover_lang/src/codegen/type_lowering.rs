@@ -1,51 +1,63 @@
 use cranelift_codegen::ir::{AbiParam, StackSlotData, StackSlotKind, Type, Value, types};
+use cranelift_frontend::{FunctionBuilder, Variable};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
-use crate::{Dim, ResolvedType, Scalar, codegen::ir::translate::MonoCall};
+use crate::{Dim, ResolvedType, Scalar, codegen::{backend::FunctionTranslator, ir::translate::MonoCall}};
 
 #[derive(Copy, Clone, Debug)]
 pub struct RtDim {
-    pub stride: Value,
-    pub len: Value,
+    pub stride: Variable,
+    pub len: Variable,
 }
 
 #[derive(Clone, Debug)]
 pub struct RtArray {
-    pub base: Value,
-    pub offset: Value,
+    pub base: Variable,
+    pub offset: Variable,
     pub dims: Vec<RtDim>,
+}
+
+impl RtArray {
+    pub fn define(&self, builder: &mut FunctionBuilder, base: Value, offset: Value, dims: Vec<[Value; 2]>) {
+        builder.def_var(self.base, base);
+        builder.def_var(self.offset, offset);
+        for (&RtDim { stride, len }, [stride_val, len_val]) in self.dims.iter().zip_eq(dims) {
+            builder.def_var(stride, stride_val);
+            builder.def_var(len, len_val);
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 pub enum RtVal {
     Unit,
-    Primitive(Value),
-    // AggregatePointer(Value),
+    Primitive(Variable),
     DynArray(RtArray),
 }
 
 impl RtVal {
-    pub fn new(value: &[Value], ty: &RtType) -> Self {
-        match (ty, value) {
-            (RtType::Unit, &[]) => RtVal::Unit,
-            (RtType::Primitive(_), &[val]) => RtVal::Primitive(val),
-            (RtType::DynArray(_, ty_dims), [base, offset, val_dims @ ..]) => {
-                let (dim_pairs, extra) = val_dims.as_chunks::<2>();
-                assert_eq!(extra.len(), 0);
-                assert_eq!(dim_pairs.len(), *ty_dims as usize);
-                let dims = dim_pairs.iter().map(|&[stride, len]| RtDim { stride, len }).collect();
-                RtVal::DynArray(RtArray { base: *base, offset: *offset, dims })
+    pub fn new(builder: &mut FunctionBuilder, ty: &RtType, pointer_type: Type) -> RtVal {
+        match ty {
+            RtType::Unit => RtVal::Unit,
+            &RtType::Primitive(ty) => RtVal::Primitive(builder.declare_var(ty)),
+            RtType::DynArray(_, ty_dims) => {
+                let base = builder.declare_var(pointer_type);
+                let offset = builder.declare_var(pointer_type);
+                let dims = (0..*ty_dims).map(|_| {
+                    let stride = builder.declare_var(pointer_type);
+                    let len = builder.declare_var(pointer_type);
+                    RtDim { stride, len }
+                }).collect();
+                RtVal::DynArray(RtArray { base, offset, dims })
             }
-            _ => unreachable!(),
         }
     }
 
-    pub fn to_vals(&self) -> Vec<Value> {
+    pub fn to_vars(&self) -> Vec<Variable> {
         match self {
             RtVal::Unit => vec![],
-            &RtVal::Primitive(value) => vec![value],
-            // &RtVal::AggregatePointer(value) => vec![value],
+            &RtVal::Primitive(var) => vec![var],
             RtVal::DynArray(RtArray { base, offset, dims }) => {
                 let mut values = vec![*base, *offset];
                 values.extend(dims.iter().flat_map(|&d| [d.stride, d.len]));
@@ -54,9 +66,22 @@ impl RtVal {
         }
     }
 
-    pub fn unwrap_prim(&self) -> Value {
-        if let &RtVal::Primitive(val) = self {
-            val
+    pub fn define(&self, builder: &mut FunctionBuilder, values: &[Value]) {
+        match (self, values) {
+            (RtVal::Unit, []) => {},
+            (RtVal::Primitive(var), [val]) => builder.def_var(*var, *val),
+            (RtVal::DynArray(arr), [base, offset, dim_vals @ ..]) => {
+                let (dim_slices, empty) = dim_vals.as_chunks::<2>();
+                assert!(empty.is_empty());
+                arr.define(builder, *base, *offset, dim_slices.into());
+            },
+            _ => panic!(),
+        }
+    }
+
+    pub fn unwrap_prim(&self) -> Variable {
+        if let &RtVal::Primitive(var) = self {
+            var
         } else { panic!() }
     }
 }
@@ -119,6 +144,13 @@ impl RtType {
         }
     }
 
+    pub fn unwrap_prim(&self) -> Type {
+        match self {
+            &RtType::Primitive(ty) => ty,
+            _ => panic!(),
+        }
+    }
+
     // pub fn stack_slot(&self, pointer_type: Type) -> StackSlotData {
     //     let layout = self.rt_layout(pointer_type);
     //     assert!(layout.size > 0);
@@ -156,10 +188,10 @@ impl Layout {
 pub const CHAR_FRAGMENT: Type = types::I8;
 pub const INTEGRAL: Type = types::I64;
 pub const RATIONAL: Type = types::F64;
-pub const BOOLEAN: Type = types::I32;
+pub const BOOLEAN: Type = types::I8;
 
-pub const FALSE: i32 = 0;
-pub const TRUE: i32 = 1;
+pub const FALSE: i64 = 0;
+pub const TRUE: i64 = 1;
 
 impl MonoCall {
     pub fn lower_type(&self, ty: &ResolvedType) -> RtType {
@@ -168,7 +200,7 @@ impl MonoCall {
             other => other,
         };
 
-        let mut element = match scalar {
+        let element = match scalar {
             Scalar::Top | Scalar::TyVar(_) => panic!(),
             Scalar::Integral => RtType::Primitive(INTEGRAL),
             Scalar::Rational => RtType::Primitive(RATIONAL),

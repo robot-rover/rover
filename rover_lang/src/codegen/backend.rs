@@ -1,5 +1,6 @@
 mod builtins;
 
+use std::assert_matches;
 use std::ffi::CString;
 
 use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, MemFlagsData, TrapCode, Value};
@@ -12,7 +13,7 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    ir::PlaceKey, runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, INTEGRAL, RtArray, RtDim},
+    ir::PlaceKey, runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, FALSE, INTEGRAL, RtArray, RtDim, TRUE},
 };
 use crate::{
     LocalVarKey,
@@ -26,8 +27,8 @@ use super::CodegenContext;
 
 pub struct FunctionTranslator<'a> {
     function: &'a ir::Function,
-    vars: IndexVec<PlaceKey, Vec<Variable>>,
-    builder: FunctionBuilder<'a>,
+    vars: IndexVec<PlaceKey, RtVal>,
+    pub builder: FunctionBuilder<'a>,
     module: &'a mut JITModule,
     data_description: &'a mut DataDescription,
     function_ids: &'a IndexVec<ir::FunctionKey, FuncId>,
@@ -35,7 +36,6 @@ pub struct FunctionTranslator<'a> {
     runtime_ids: &'a mut RuntimeCache<FuncId>,
     runtime_local_ids: RuntimeCache<FuncRef>,
     block_ids: IndexVec<ir::BlockKey, Block>,
-    return_slot: Option<Value>,
 }
 
 impl<'a> CodegenContext<'a> {
@@ -58,26 +58,18 @@ impl<'a> CodegenContext<'a> {
             .places
             .iter()
             .map(|&ty| {
-                function.types[ty]
-                    .to_cl_type(pointer_type)
-                    .into_iter()
-                    .map(|ty| builder.declare_var(ty))
-                    .collect::<Vec<_>>()
+                RtVal::new(&mut builder, &function.types[ty], pointer_type)
             })
             .collect::<IndexVec<_, _>>();
 
+        let arg_vars = &vars[PlaceKey::from_raw(1)..(PlaceKey::from_usize(function.args.len()) + 1)];
+
         // Assign the block parameters to the variables
         let num_args = builder.block_params(entry_block).len();
-        for (arg_idx, &var) in (0..num_args).zip(vars[1..].iter().flat_map(|v| v.iter())) {
+        for (arg_idx, var) in (0..num_args).zip_eq(arg_vars.iter().flat_map(|v| v.to_vars())) {
             let val = builder.block_params(entry_block)[arg_idx];
             builder.def_var(var, val);
         }
-        let return_slot = if function.types[function.ret_type].needs_slot() {
-            Some(*builder.block_params(entry_block).last().unwrap())
-        } else {
-            None
-        };
-
         let block_ids = function
             .body
             .indices()
@@ -95,7 +87,6 @@ impl<'a> CodegenContext<'a> {
             local_function_ids: HashMap::new(),
             runtime_ids: &mut self.runtime_ids,
             runtime_local_ids: RuntimeCache::default(),
-            return_slot,
         };
 
         trans
@@ -111,11 +102,9 @@ impl<'a> CodegenContext<'a> {
             for instr in &block.instructions {
                 println!("translating instr {:?}", instr);
                 let result = trans.translate_instr(instr);
-                trans.instr_results.push(result);
             }
 
             trans.translate_term_instr(block.terminator.as_ref().unwrap());
-            trans.instr_results.clear();
         }
         trans.builder.seal_all_blocks();
 
@@ -129,91 +118,66 @@ impl<'a> CodegenContext<'a> {
 }
 
 impl<'a> FunctionTranslator<'a> {
-    fn translate_instr(&mut self, instr: &ir::Instr) -> RtVal {
-        let output = &self.function.types[instr.output];
-        let result = match &instr.kind {
-            &ir::InstrKind::Constant(constant_key) => {
-                self.translate_lit(&self.function.constants[constant_key])
+    fn translate_instr(&mut self, instr: &ir::Instr) {
+        match instr {
+            &ir::Instr::Constant(constant, dest) => {
+                self.translate_lit(&self.function.constants[constant], dest);
             }
-            &ir::InstrKind::Load { slot } => {
-                let vals = self.local_vars[slot]
-                    .iter()
-                    .map(|&v| self.builder.use_var(v))
-                    .collect::<Vec<_>>();
-                RtVal::new(&vals, output)
-            }
-            &ir::InstrKind::Store { slot, val } => {
-                let rt_vals = self.instr_results[val].to_vals();
-                let vars = &self.local_vars[slot];
-                for (var, val) in vars.iter().cloned().zip(rt_vals) {
-                    self.builder.def_var(var, val);
-                }
-                RtVal::Unit
-            }
-            ir::InstrKind::Call { func, args } => match *func {
-                ir::CallTarget::Program(func_key) => {
-                    self.translate_call_inst(func_key, args, output)
-                }
-                ir::CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, output),
-            },
-            ir::InstrKind::PtrLoad { mem } => {
+            &ir::Instr::Load { mem, dest } => {
                 let pointer_type = self.module.target_config().pointer_type();
-                let [cl_ty] = *output.to_cl_type(pointer_type) else { panic!() };
+                let dest_ty = self.function.types[self.function.places[dest]].unwrap_prim();
                 // TODO: give CL more guarantees here
-                let [addr] = *self.instr_results[mem.ptr].to_vals() else { panic!() };
+                let addr = self.builder.use_var(self.vars[mem.ptr].unwrap_prim());
 
-                let val = self.builder.ins().load(cl_ty, MemFlagsData::new(), addr, 0);
-                RtVal::new(&[val], output)
-            },
-            ir::InstrKind::PtrStore { val, mem } => {
+                let val = self.builder.ins().load(dest_ty, MemFlagsData::new(), addr, 0);
+                self.builder.def_var(self.vars[dest].unwrap_prim(), val);
+            }
+            &ir::Instr::Store { src, mem } => {
                 let pointer_type = self.module.target_config().pointer_type();
-                let [cl_ty] = *output.to_cl_type(pointer_type) else { panic!() };
+                let src_ty = self.function.types[self.function.places[src]].unwrap_prim();
                 // TODO: give CL more guarantees here
-                let [addr] = *self.instr_results[mem.ptr].to_vals() else { panic!() };
-                let [val] = *self.instr_results[*val].to_vals() else { panic!() };
+                let addr = self.builder.use_var(self.vars[mem.ptr].unwrap_prim());
+                let val = self.builder.use_var(self.vars[src].unwrap_prim());
 
                 // TODO: give CL more guarantees here
                 self.builder.ins().store(MemFlagsData::new(), val, addr, 0);
-                RtVal::Unit
+            }
+            ir::Instr::Call { func, args, dest } => match *func {
+                ir::CallTarget::Program(func_key) => {
+                    self.translate_call_inst(func_key, args, *dest)
+                }
+                ir::CallTarget::Builtin(builtin) => self.translate_builtin(builtin, args, *dest),
             },
-            ir::InstrKind::GetReturnSlot => {
-                RtVal::new(&[self.return_slot.unwrap()], output)
+            &ir::Instr::Immediate(imm, dest) => self.translate_imm(imm, dest),
+            ir::Instr::Alloc { lengths, dest } => self.allocate_buffer(lengths, *dest),
+            &ir::Instr::Index { ptr, dim, index, dest } => self.index(ptr, dim, index, dest),
+            &ir::Instr::Move { src, dest } => {
+                let val = self.builder.use_var(self.vars[src].unwrap_prim());
+                self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             },
-            ir::InstrKind::Immediate(imm) => self.translate_imm(imm),
-            ir::InstrKind::Alloc { lengths } => RtVal::DynArray(self.allocate_buffer(lengths, output)),
-            &ir::InstrKind::Index { ptr, dim, index } => self.index(ptr, dim, index, output),
+        };
+    }
+
+    fn translate_imm(&mut self, imm: ir::Immediate, dest: PlaceKey) {
+        let val = match imm {
+            ir::Immediate::Int(i) => self.builder.ins().iconst(INTEGRAL, i),
+            ir::Immediate::Float(f) => self.builder.ins().f64const(f),
+            ir::Immediate::Boolean(b) => {
+                self.builder.ins().iconst(BOOLEAN, if b { TRUE } else { FALSE })
+            }
+            ir::Immediate::Unit => {
+                assert_matches!(self.vars[dest], RtVal::Unit);
+                return;
+            },
         };
 
-        assert!(
-            output.value_valid(&result),
-            "value {:?} from {:?} is not valid for type {:?}",
-            result,
-            instr,
-            output
-        );
-
-        result
+        self.builder.def_var(self.vars[dest].unwrap_prim(), val);
     }
 
-    fn translate_imm(&mut self, imm: &ir::Immediate) -> RtVal {
-        match imm {
-            &ir::Immediate::Int(i) => RtVal::Primitive(self.builder.ins().iconst(INTEGRAL, i)),
-            &ir::Immediate::Float(f) => RtVal::Primitive(self.builder.ins().f64const(f)),
-            &ir::Immediate::Boolean(b) => {
-                RtVal::Primitive(self.builder.ins().iconst(BOOLEAN, if b { 1 } else { 0 }))
-            }
-            ir::Immediate::Unit => RtVal::Unit,
-        }
-    }
-
-    fn translate_lit(&mut self, lit: &ir::Literal) -> RtVal {
+    fn translate_lit(&mut self, lit: &ir::Literal, dest: PlaceKey) {
         match lit {
             ir::Literal::String(s) => {
                 let pointer = self.module.target_config().pointer_type();
-
-                let stride = self.builder.ins().iconst(pointer, 1);
-                let len = self.builder.ins().iconst(pointer, i64::try_from(s.len()).unwrap(),
-                );
                 let data_id = self.module.declare_anonymous_data(false, false).unwrap();
                 self.data_description.define(
                     CString::new(s.as_str())
@@ -228,11 +192,12 @@ impl<'a> FunctionTranslator<'a> {
                 let global = self
                     .module
                     .declare_data_in_func(data_id, &mut self.builder.func);
-                RtVal::DynArray(RtArray {
-                    base: self.builder.ins().symbol_value(pointer, global),
-                    offset: self.builder.ins().iconst(pointer, 0),
-                    dims: vec![RtDim { stride, len }],
-                })
+                let RtVal::DynArray(arr) = &self.vars[dest] else { panic!() };
+                let base = self.builder.ins().symbol_value(pointer, global);
+                let offset =  self.builder.ins().iconst(pointer, 0);
+                let stride = self.builder.ins().iconst(pointer, 1);
+                let len = self.builder.ins().iconst(pointer, i64::try_from(s.len()).unwrap());
+                arr.define(&mut self.builder, base, offset, vec![[stride, len]]);
             }
         }
     }
@@ -240,9 +205,9 @@ impl<'a> FunctionTranslator<'a> {
     fn translate_call_inst(
         &mut self,
         func_key: ir::FunctionKey,
-        args: &[ir::InstrKey],
-        ty: &RtType,
-    ) -> RtVal {
+        args: &[PlaceKey],
+        dest: PlaceKey,
+    ) {
         let func_id = self.function_ids[func_key];
         let func_ref = *self.local_function_ids.entry(func_id).or_insert_with(|| {
             self.module
@@ -250,23 +215,23 @@ impl<'a> FunctionTranslator<'a> {
         });
         let arg_vals = args
             .iter()
-            .flat_map(|&key| self.instr_results[key].to_vals())
+            .flat_map(|&key| self.vars[key].to_vars())
+            .map(|var| self.builder.use_var(var))
             .collect::<Vec<_>>();
         let inst = self.builder.ins().call(func_ref, &arg_vals);
-        let vals = self.builder.inst_results(inst);
-        RtVal::new(vals, ty)
+        let vals: Vec<Value> = self.builder.inst_results(inst).into();
+        self.vars[dest].define(&mut self.builder, &vals);
     }
 
     fn translate_term_instr(&mut self, terminator: &ir::TermInstr) {
         match *terminator {
-            ir::TermInstr::Return(Some(instr_key)) => {
-                let result = self.instr_results[instr_key].to_vals();
+            ir::TermInstr::Return => {
+                let result = self.vars.first().unwrap().to_vars().iter().map(|&var| {
+                    self.builder.use_var(var)
+                }).collect_vec();
                 self.builder.ins().return_(&result);
             }
-            ir::TermInstr::Return(None) => {
-                self.builder.ins().return_(&[]);
-            }
-            ir::TermInstr::Loop(block_key) | ir::TermInstr::Jump(block_key) => {
+            ir::TermInstr::Jump(block_key) => {
                 self.builder.ins().jump(self.block_ids[block_key], []);
             }
             ir::TermInstr::Branch {
@@ -274,12 +239,13 @@ impl<'a> FunctionTranslator<'a> {
                 true_block,
                 false_block,
             } => {
-                let &RtVal::Primitive(cond_val) = &self.instr_results[cond] else { panic!() };
+                let var = self.vars[cond].unwrap_prim();
+                let cond = self.builder.use_var(var);
                 let true_block = self.block_ids[true_block];
                 let false_block = self.block_ids[false_block];
                 self.builder
                     .ins()
-                    .brif(cond_val, true_block, [], false_block, []);
+                    .brif(cond, true_block, [], false_block, []);
             }
             ir::TermInstr::Trap => {
                 self.builder.ins().trap(TrapCode::unwrap_user(1));
@@ -287,15 +253,16 @@ impl<'a> FunctionTranslator<'a> {
         }
     }
 
-    fn allocate_buffer(&mut self, lengths: &[ir::InstrKey], output: &RtType) -> RtArray {
+    fn allocate_buffer(&mut self, lengths: &[PlaceKey], dest: PlaceKey) {
         assert_eq!(lengths.len(), 0);
 
         let malloc = self.get_runtime_fn_ref(RuntimeFn::Malloc);
 
-        let lengths = lengths.iter().map(|&key| self.instr_results[key].unwrap_prim()).collect_vec();
+        let lengths = lengths.iter().map(|&key| self.builder.use_var(self.vars[key].unwrap_prim())).collect_vec();
 
         let length = lengths.iter().cloned().reduce(|lhs, rhs| self.builder.ins().imul(lhs, rhs)).unwrap();
         let pointer_type = self.module.target_config().pointer_type();
+        let output = &self.function.types[self.function.places[dest]];
         let size = self.builder.ins().imul_imm_u(length, i64::try_from(output.rt_layout(pointer_type).size).unwrap());
 
         // TODO: don't call if size is 0
@@ -305,12 +272,13 @@ impl<'a> FunctionTranslator<'a> {
         let base = self.builder.inst_results(call_inst)[0];
         let offset = self.builder.ins().iconst(pointer, 0);
         let stride = self.builder.ins().iconst(pointer, 1);
-        let dims = lengths.iter().map(|&len| RtDim { len, stride }).collect();
+        let dims = lengths.iter().map(|&len| [stride, len]).collect();
 
-        RtArray { base, offset, dims }
+        let RtVal::DynArray(arr) = &self.vars[dest] else { panic!() };
+        arr.define(&mut self.builder, base, offset, dims);
     }
 
-    fn index(&self, ptr: ir::InstrKey, dim: usize, index: ir::Index, output: &RtType) -> RtVal {
+    fn index(&self, ptr: PlaceKey, dim: usize, index: ir::Index, dest: PlaceKey) {
         todo!()
     }
 }

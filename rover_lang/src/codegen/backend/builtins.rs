@@ -1,12 +1,15 @@
+use std::assert_matches;
+
 use cranelift_codegen::ir::{
     AbiParam, FuncRef, InstBuilder, Value,
     condcodes::{FloatCC, IntCC},
 };
 use cranelift_module::Module;
+use itertools::Itertools;
 
 use crate::{
     builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{
-        backend::FunctionTranslator, ir, runtime::{RuntimeFn, declare_builtin}, type_lowering::{RtArray, RtType, RtVal},
+        backend::FunctionTranslator, ir::{self, PlaceKey}, runtime::{RuntimeFn, declare_builtin}, type_lowering::{RtArray, RtType, RtVal},
     },
 };
 
@@ -14,13 +17,13 @@ impl<'a> FunctionTranslator<'a> {
     pub fn translate_builtin(
         &mut self,
         builtin: Builtin,
-        args: &[ir::InstrKey],
-        ty: &RtType,
-    ) -> RtVal {
+        args: &[PlaceKey],
+        dest: PlaceKey,
+    ) {
         let args = args
             .iter()
-            .map(|&ik| &self.instr_results[ik])
-            .collect::<Vec<_>>();
+            .map(|&p| &self.vars[p])
+            .collect_vec();
         match builtin {
             Builtin::Print => {
                 let [arg] = *args else { panic!() };
@@ -36,15 +39,20 @@ impl<'a> FunctionTranslator<'a> {
                 sig.params.push(AbiParam::new(pointer));
                 sig.returns.push(AbiParam::new(pointer));
 
-                let ptr = self.builder.ins().iadd(*base, *offset);
+                let base_val = self.builder.use_var(*base);
+                let offset_val = self.builder.use_var(*offset);
+                let ptr = self.builder.ins().iadd(base_val, offset_val);
                 let fn_ref = self.get_runtime_fn_ref(RuntimeFn::Puts);
                 self.builder.ins().call(fn_ref, &[ptr]);
-                RtVal::Unit
+                assert_matches!(self.vars[dest], RtVal::Unit);
             }
             Builtin::BinaryNumeric { kind, integral } => {
                 let [lhs, rhs] = *args else { panic!() };
                 let &RtVal::Primitive(lhs) = lhs else { panic!() };
                 let &RtVal::Primitive(rhs) = rhs else { panic!() };
+
+                let lhs = self.builder.use_var(lhs);
+                let rhs = self.builder.use_var(rhs);
 
                 // TODO: handle overflow
                 let ins = self.builder.ins();
@@ -80,12 +88,13 @@ impl<'a> FunctionTranslator<'a> {
                         ins.fcmp(cond, lhs, rhs)
                     }
                 };
-
-                RtVal::new(&[result], ty)
+                dbg!(builtin);
+                self.vars[dest].define(&mut self.builder, &[result]);
             }
             Builtin::UnaryNumeric { kind, integral } => {
                 let [arg] = *args else { panic!() };
                 let &RtVal::Primitive(arg) = arg else { panic!() };
+                let arg = self.builder.use_var(arg);
 
                 let result = match (kind, integral) {
                     (UnaryNumeric::Identity, _) => arg,
@@ -93,12 +102,14 @@ impl<'a> FunctionTranslator<'a> {
                     (UnaryNumeric::Negate, false) => self.builder.ins().fneg(arg),
                 };
 
-                RtVal::new(&[result], ty)
+                self.vars[dest].define(&mut self.builder, &[result]);
             }
             Builtin::Not => {
                 let [arg] = *args else { panic!() };
                 let &RtVal::Primitive(arg) = arg else { panic!() };
-                RtVal::new(&[self.builder.ins().bnot(arg)], ty)
+                let arg = self.builder.use_var(arg);
+                let result = self.builder.ins().bnot(arg);
+                self.vars[dest].define(&mut self.builder, &[result]);
             }
             Builtin::StringEqual { negate: _ } => unimplemented!(),
         }

@@ -6,132 +6,130 @@ functions:
   - name: main
     is_pure: false
     args: []
-    ret_type: 3
+    ret_type: 0
     body:
       - instructions:
-          - kind:
-              Constant: 0
-            output: 0
-          - kind:
-              Constant: 1
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Program: 3
-                args:
-                  - 0
-                  - 1
-            output: 0
-          - kind:
-              Constant: 0
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin:
-                    UnaryNumeric:
-                      kind: Negate
-                      integral: true
-                args:
-                  - 3
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin:
-                    BinaryNumeric:
-                      kind:
-                        Compare:
-                          kind: Equal
-                          invert: false
-                      integral: true
-                args:
-                  - 2
-                  - 4
-            output: 1
+          - Immediate:
+              - Int: 1
+              - 3
+          - Immediate:
+              - Int: 3
+              - 4
+          - Call:
+              func:
+                Program: 3
+              args:
+                - 3
+                - 4
+              dest: 2
+          - Immediate:
+              - Int: 1
+              - 6
+          - Call:
+              func:
+                Builtin:
+                  UnaryNumeric:
+                    kind: Negate
+                    integral: true
+              args:
+                - 6
+              dest: 5
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind:
+                      Compare:
+                        kind: Equal
+                        invert: false
+                    integral: true
+              args:
+                - 2
+                - 5
+              dest: 1
         terminator:
           Branch:
-            cond: 5
+            cond: 1
             true_block: 1
             false_block: 2
       - instructions:
-          - kind:
-              Constant: 2
-            output: 2
-          - kind:
-              Call:
-                func:
-                  Builtin: Print
-                args:
-                  - 0
-            output: 3
+          - Constant:
+              - 0
+              - 8
+          - Call:
+              func:
+                Builtin: Print
+              args:
+                - 8
+              dest: 7
         terminator:
           Jump: 3
       - instructions:
-          - kind:
-              Constant: 3
-            output: 2
-          - kind:
-              Call:
-                func:
-                  Builtin: Print
-                args:
-                  - 0
-            output: 3
+          - Constant:
+              - 1
+              - 10
+          - Call:
+              func:
+                Builtin: Print
+              args:
+                - 10
+              dest: 9
         terminator:
           Jump: 3
-      - instructions:
-          - kind:
-              Constant: 4
-            output: 3
-        terminator:
-          Return: 0
-    locals: []
+      - instructions: []
+        terminator: Return
+    places:
+      - 0
+      - 1
+      - 2
+      - 2
+      - 2
+      - 2
+      - 2
+      - 0
+      - 3
+      - 0
+      - 3
     types:
-      - Primitive: 119
-      - Primitive: 118
-      - DynArray:
-          Primitive: 116
       - Unit
+      - Primitive: 116
+      - Primitive: 119
+      - DynArray:
+          - Primitive: 116
+          - 1
     constants:
-      - Int: 1
-      - Int: 3
       - String: "\"Yes!\""
       - String: "\"No!\""
-      - Unit
   - name: one
     is_pure: true
     args: []
     ret_type: 0
     body:
       - instructions:
-          - kind:
-              Constant: 0
-            output: 0
-        terminator:
-          Return: 0
-    locals: []
+          - Immediate:
+              - Int: 1
+              - 0
+        terminator: Return
+    places:
+      - 0
     types:
       - Primitive: 119
-    constants:
-      - Int: 1
+    constants: []
   - name: zero
     is_pure: true
     args: []
     ret_type: 0
     body:
       - instructions:
-          - kind:
-              Constant: 0
-            output: 0
-        terminator:
-          Return: 0
-    locals: []
+          - Immediate:
+              - Int: 0
+              - 0
+        terminator: Return
+    places:
+      - 0
     types:
       - Primitive: 119
-    constants:
-      - Int: 0
+    constants: []
   - name: cmp
     is_pure: true
     args:
@@ -142,108 +140,103 @@ functions:
     ret_type: 0
     body:
       - instructions:
-          - kind:
-              Load:
-                slot: 0
-            output: 0
-          - kind:
-              Load:
-                slot: 1
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin:
-                    BinaryNumeric:
-                      kind:
-                        Compare:
-                          kind: Less
-                          invert: false
-                      integral: true
-                args:
-                  - 0
-                  - 1
-            output: 1
+          - Move:
+              src: 1
+              dest: 4
+          - Move:
+              src: 2
+              dest: 5
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind:
+                      Compare:
+                        kind: Less
+                        invert: false
+                    integral: true
+              args:
+                - 4
+                - 5
+              dest: 3
         terminator:
           Branch:
-            cond: 2
+            cond: 3
             true_block: 1
             false_block: 2
       - instructions:
-          - kind:
-              Call:
-                func:
-                  Program: 1
-                args: []
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin:
-                    UnaryNumeric:
-                      kind: Negate
-                      integral: true
-                args:
-                  - 0
-            output: 0
-        terminator:
-          Return: 1
+          - Call:
+              func:
+                Program: 1
+              args: []
+              dest: 6
+          - Call:
+              func:
+                Builtin:
+                  UnaryNumeric:
+                    kind: Negate
+                    integral: true
+              args:
+                - 6
+              dest: 0
+        terminator: Return
       - instructions: []
         terminator:
           Jump: 3
       - instructions:
-          - kind:
-              Load:
-                slot: 1
-            output: 0
-          - kind:
-              Load:
-                slot: 0
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin:
-                    BinaryNumeric:
-                      kind:
-                        Compare:
-                          kind: Greater
-                          invert: false
-                      integral: true
-                args:
-                  - 0
-                  - 1
-            output: 1
+          - Move:
+              src: 2
+              dest: 8
+          - Move:
+              src: 1
+              dest: 9
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind:
+                      Compare:
+                        kind: Greater
+                        invert: false
+                    integral: true
+              args:
+                - 8
+                - 9
+              dest: 7
         terminator:
           Branch:
-            cond: 2
+            cond: 7
             true_block: 4
             false_block: 5
       - instructions:
-          - kind:
-              Call:
-                func:
-                  Program: 1
-                args: []
-            output: 0
-        terminator:
-          Return: 0
+          - Call:
+              func:
+                Program: 1
+              args: []
+              dest: 0
+        terminator: Return
       - instructions: []
         terminator:
           Jump: 6
       - instructions:
-          - kind:
-              Call:
-                func:
-                  Program: 2
-                args: []
-            output: 0
-        terminator:
-          Return: 0
-    locals:
+          - Call:
+              func:
+                Program: 2
+              args: []
+              dest: 0
+        terminator: Return
+    places:
+      - 0
+      - 0
+      - 0
+      - 1
+      - 0
+      - 0
+      - 0
+      - 1
       - 0
       - 0
     types:
       - Primitive: 119
-      - Primitive: 118
+      - Primitive: 116
     constants: []

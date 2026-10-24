@@ -6,29 +6,27 @@ functions:
   - name: main
     is_pure: false
     args: []
-    ret_type: 1
+    ret_type: 0
     body:
       - instructions:
-          - kind:
-              Constant: 0
-            output: 0
-          - kind:
-              Call:
-                func:
-                  Builtin: Print
-                args:
-                  - 0
-            output: 1
-          - kind:
-              Constant: 1
-            output: 1
-        terminator:
-          Return: 2
-    locals: []
+          - Constant:
+              - 0
+              - 2
+          - Call:
+              func:
+                Builtin: Print
+              args:
+                - 2
+              dest: 1
+        terminator: Return
+    places:
+      - 0
+      - 0
+      - 1
     types:
-      - DynArray:
-          Primitive: 116
       - Unit
+      - DynArray:
+          - Primitive: 116
+          - 1
     constants:
       - String: "\"Greta loves Sam\""
-      - Unit
