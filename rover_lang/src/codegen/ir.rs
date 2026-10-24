@@ -13,7 +13,7 @@ index_vec::define_index_type! {
     pub struct FunctionKey = u32;
 }
 index_vec::define_index_type! {
-    pub struct InstrKey = u32;
+    pub struct PlaceKey = u32;
 }
 index_vec::define_index_type! {
     pub struct TypeKey = u32;
@@ -23,13 +23,6 @@ index_vec::define_index_type! {
 }
 index_vec::define_index_type! {
     pub struct StackSlotKey = u32;
-}
-
-impl InstrKey {
-    // TODO: better way to check against this?
-    pub fn invalid() -> Self {
-        InstrKey::from_raw(u32::MAX)
-    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -44,7 +37,7 @@ pub struct Function {
     pub args: Vec<(Ident, TypeKey)>,
     pub ret_type: TypeKey,
     pub body: IndexVec<BlockKey, Block>,
-    pub locals: IndexVec<LocalVarKey, TypeKey>,
+    pub places: IndexVec<PlaceKey, TypeKey>,
     pub types: IndexVec<TypeKey, RtType>,
     pub constants: IndexVec<ConstantKey, Literal>,
 }
@@ -53,60 +46,52 @@ impl Function {}
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Block {
-    pub instructions: IndexVec<InstrKey, Instr>,
+    pub instructions: Vec<Instr>,
     pub terminator: Option<TermInstr>,
 }
 
 impl Block {}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Instr {
-    pub kind: InstrKind,
-    pub output: TypeKey,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum InstrKind {
-    Constant(ConstantKey),
-    Immediate(Immediate),
+pub enum Instr {
+    Constant(ConstantKey, PlaceKey),
+    Immediate(Immediate, PlaceKey),
     Load {
-        slot: LocalVarKey,
-    },
-    PtrLoad {
         mem: Memory,
+        dest: PlaceKey,
+    },
+    Move {
+        src: PlaceKey,
+        dest: PlaceKey,
     },
     Store {
-        slot: LocalVarKey,
-        val: InstrKey,
-    },
-    PtrStore {
-        val: InstrKey,
+        src: PlaceKey,
         mem: Memory,
     },
     Call {
         func: CallTarget,
-        args: Vec<InstrKey>,
+        args: Vec<PlaceKey>,
+        dest: PlaceKey,
     },
     Alloc {
-        lengths: Vec<InstrKey>,
+        lengths: Vec<PlaceKey>,
+        dest: PlaceKey,
     },
     Index {
-        ptr: InstrKey,
+        ptr: PlaceKey,
         dim: usize,
         index: Index,
+        dest: PlaceKey,
     },
-    GetReturnSlot,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Memory {
-    pub ptr: InstrKey,
-    // TODO: how to prevent this being used with differing types!
-    // pub index: usize,
+    pub ptr: PlaceKey,
 }
 
 impl Memory {
-    fn at(ptr: InstrKey) -> Self {
+    fn at(ptr: PlaceKey) -> Self {
         Memory { ptr }
     }
 }
@@ -119,12 +104,11 @@ pub enum CallTarget {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum TermInstr {
-    Return(Option<InstrKey>),
+    Return,
     // Explicit Backedge for control flow
-    Loop(BlockKey),
     Jump(BlockKey),
     Branch {
-        cond: InstrKey,
+        cond: PlaceKey,
         true_block: BlockKey,
         false_block: BlockKey,
     },
@@ -147,8 +131,8 @@ pub enum Immediate {
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize)]
 pub enum Index {
-    Select(InstrKey),
-    Slice(Option<InstrKey>, Option<InstrKey>),
+    Select(PlaceKey),
+    Slice(Option<PlaceKey>, Option<PlaceKey>),
     Broadcast,
 }
 

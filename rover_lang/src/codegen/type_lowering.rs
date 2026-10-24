@@ -21,7 +21,7 @@ pub struct RtArray {
 pub enum RtVal {
     Unit,
     Primitive(Value),
-    AggregatePointer(Value),
+    // AggregatePointer(Value),
     DynArray(RtArray),
 }
 
@@ -45,7 +45,7 @@ impl RtVal {
         match self {
             RtVal::Unit => vec![],
             &RtVal::Primitive(value) => vec![value],
-            &RtVal::AggregatePointer(value) => vec![value],
+            // &RtVal::AggregatePointer(value) => vec![value],
             RtVal::DynArray(RtArray { base, offset, dims }) => {
                 let mut values = vec![*base, *offset];
                 values.extend(dims.iter().flat_map(|&d| [d.stride, d.len]));
@@ -119,16 +119,16 @@ impl RtType {
         }
     }
 
-    pub fn stack_slot(&self, pointer_type: Type) -> StackSlotData {
-        let layout = self.rt_layout(pointer_type);
-        assert!(layout.size > 0);
-        StackSlotData {
-            kind: StackSlotKind::ExplicitSlot,
-            size: u32::try_from(layout.size).unwrap(),
-            align_shift: layout.align_shift,
-            key: None,
-        }
-    }
+    // pub fn stack_slot(&self, pointer_type: Type) -> StackSlotData {
+    //     let layout = self.rt_layout(pointer_type);
+    //     assert!(layout.size > 0);
+    //     StackSlotData {
+    //         kind: StackSlotKind::ExplicitSlot,
+    //         size: u32::try_from(layout.size).unwrap(),
+    //         align_shift: layout.align_shift,
+    //         key: None,
+    //     }
+    // }
 }
 
 pub struct Layout {

@@ -12,7 +12,7 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, INTEGRAL, RtArray, RtDim},
+    ir::PlaceKey, runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, INTEGRAL, RtArray, RtDim},
 };
 use crate::{
     LocalVarKey,
@@ -26,7 +26,7 @@ use super::CodegenContext;
 
 pub struct FunctionTranslator<'a> {
     function: &'a ir::Function,
-    local_vars: IndexVec<LocalVarKey, Vec<Variable>>,
+    vars: IndexVec<PlaceKey, Vec<Variable>>,
     builder: FunctionBuilder<'a>,
     module: &'a mut JITModule,
     data_description: &'a mut DataDescription,
@@ -35,7 +35,6 @@ pub struct FunctionTranslator<'a> {
     runtime_ids: &'a mut RuntimeCache<FuncId>,
     runtime_local_ids: RuntimeCache<FuncRef>,
     block_ids: IndexVec<ir::BlockKey, Block>,
-    instr_results: IndexVec<ir::InstrKey, RtVal>,
     return_slot: Option<Value>,
 }
 
@@ -55,8 +54,8 @@ impl<'a> CodegenContext<'a> {
 
         let pointer_type = self.module.target_config().pointer_type();
 
-        let local_vars = function
-            .locals
+        let vars = function
+            .places
             .iter()
             .map(|&ty| {
                 function.types[ty]
@@ -69,7 +68,7 @@ impl<'a> CodegenContext<'a> {
 
         // Assign the block parameters to the variables
         let num_args = builder.block_params(entry_block).len();
-        for (arg_idx, &var) in (0..num_args).zip(local_vars.iter().flat_map(|v| v.iter())) {
+        for (arg_idx, &var) in (0..num_args).zip(vars[1..].iter().flat_map(|v| v.iter())) {
             let val = builder.block_params(entry_block)[arg_idx];
             builder.def_var(var, val);
         }
@@ -87,7 +86,7 @@ impl<'a> CodegenContext<'a> {
 
         let mut trans = FunctionTranslator {
             function,
-            local_vars,
+            vars,
             builder,
             module: &mut self.module,
             data_description: &mut self.data_description,
@@ -96,7 +95,6 @@ impl<'a> CodegenContext<'a> {
             local_function_ids: HashMap::new(),
             runtime_ids: &mut self.runtime_ids,
             runtime_local_ids: RuntimeCache::default(),
-            instr_results: IndexVec::new(),
             return_slot,
         };
 
