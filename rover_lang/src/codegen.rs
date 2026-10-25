@@ -1,5 +1,7 @@
 use cranelift_codegen::{
-    Context, ir::{AbiParam, Signature}, settings::{self, Configurable},
+    Context,
+    ir::{AbiParam, Signature},
+    settings::{self, Configurable},
 };
 use cranelift_frontend::FunctionBuilderContext;
 use cranelift_jit::{JITBuilder, JITModule};
@@ -110,7 +112,11 @@ mod tests {
     };
 
     use crate::{
-        CodegenContext, Runtime, check_program, codegen::{ir::translate::IrBuilder, runtime::RuntimeFn}, lexer, parser::grammar, test_foreach,
+        CodegenContext, Runtime, check_program,
+        codegen::{ir::translate::IrBuilder, runtime::RuntimeFn},
+        lexer,
+        parser::grammar,
+        test_foreach,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -154,7 +160,6 @@ mod tests {
         unsafe { f() };
         let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
         let result_string = String::from_utf8(result).unwrap();
-
 
         insta::assert_snapshot!(test_name, result_string, &test_desc);
     }

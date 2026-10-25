@@ -68,8 +68,9 @@ pub fn declare_builtin(rf: RuntimeFn, module: &mut impl Module) -> FuncId {
             signature.params = vec![AbiParam::new(c_size_t(module))];
             signature.returns = vec![AbiParam::new(c_pointer(module))];
             signature
-        },
+        }
     };
     module
-        .declare_function(rf.name(), Linkage::Import, &signature).unwrap()
+        .declare_function(rf.name(), Linkage::Import, &signature)
+        .unwrap()
 }

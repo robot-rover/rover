@@ -187,11 +187,14 @@ fn typify_expression(
                                 .iter()
                                 .map(|k| fs.vals.context.dim.probe_value(*k))
                                 .collect();
-                            Child::Program(typed.callees.push(ProgramFnCall {
-                                key: *prog_func_key,
-                                generics,
-                                dims,
-                            }), *vec_dims)
+                            Child::Program(
+                                typed.callees.push(ProgramFnCall {
+                                    key: *prog_func_key,
+                                    generics,
+                                    dims,
+                                }),
+                                *vec_dims,
+                            )
                         }
                     }
                 }

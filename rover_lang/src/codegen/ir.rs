@@ -1,5 +1,4 @@
 use index_vec::IndexVec;
-use ordered_float::OrderedFloat;
 use serde::{Deserialize, Serialize};
 
 use crate::{LocalVarKey, builtins::Builtin, codegen::type_lowering::RtType, parser::ast::Ident};
@@ -87,7 +86,7 @@ pub enum Instr {
         arr: PlaceKey,
         dim: usize,
         dest: PlaceKey,
-    }
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

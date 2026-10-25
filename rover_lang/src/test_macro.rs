@@ -8,7 +8,7 @@ macro_rules! test_foreach {
             $func(DIMS_PATH, DIMS_CONTENTS);
         }
 
-        #[rustfmt::skip]
+#[rustfmt::skip]
     mod simple {
       use super::$func;
 

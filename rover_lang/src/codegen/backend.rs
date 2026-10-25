@@ -4,7 +4,7 @@ use std::assert_matches;
 use std::ffi::CString;
 
 use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, MemFlagsData, TrapCode, Value};
-use cranelift_frontend::{FunctionBuilder, Variable};
+use cranelift_frontend::FunctionBuilder;
 use cranelift_jit::JITModule;
 use cranelift_module::{DataDescription, FuncId, Module};
 
@@ -13,14 +13,13 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    ir::PlaceKey, runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, FALSE, INTEGRAL, RtArray, RtDim, TRUE},
+    ir, translate_fn_signature,
+    type_lowering::{RtType, RtVal},
 };
-use crate::{
-    LocalVarKey,
-    codegen::{
-        ir, translate_fn_signature,
-        type_lowering::{RtType, RtVal},
-    },
+use crate::codegen::{
+    ir::PlaceKey,
+    runtime::{RuntimeCache, RuntimeFn},
+    type_lowering::{BOOLEAN, FALSE, INTEGRAL, TRUE},
 };
 
 use super::CodegenContext;
@@ -57,12 +56,11 @@ impl<'a> CodegenContext<'a> {
         let vars = function
             .places
             .iter()
-            .map(|&ty| {
-                RtVal::new(&mut builder, &function.types[ty], pointer_type)
-            })
+            .map(|&ty| RtVal::new(&mut builder, &function.types[ty], pointer_type))
             .collect::<IndexVec<_, _>>();
 
-        let arg_vars = &vars[PlaceKey::from_raw(1)..(PlaceKey::from_usize(function.args.len()) + 1)];
+        let arg_vars =
+            &vars[PlaceKey::from_raw(1)..(PlaceKey::from_usize(function.args.len()) + 1)];
 
         // Assign the block parameters to the variables
         let num_args = builder.block_params(entry_block).len();
@@ -101,7 +99,7 @@ impl<'a> CodegenContext<'a> {
 
             for instr in &block.instructions {
                 println!("translating instr {:?}", instr);
-                let result = trans.translate_instr(instr);
+                let _result = trans.translate_instr(instr);
             }
 
             trans.translate_term_instr(block.terminator.as_ref().unwrap());
@@ -124,17 +122,24 @@ impl<'a> FunctionTranslator<'a> {
                 self.translate_lit(&self.function.constants[constant], dest);
             }
             &ir::Instr::Load { arr, dest } => {
-                let RtVal::DynArray(arr) = &self.vars[arr] else { panic!() };
+                let RtVal::DynArray(arr) = &self.vars[arr] else {
+                    panic!()
+                };
                 assert!(arr.dims.is_empty());
                 let dest_ty = self.function.types[self.function.places[dest]].unwrap_prim();
                 let addr = self.builder.use_var(arr.start);
 
                 // TODO: give CL more guarantees here
-                let val = self.builder.ins().load(dest_ty, MemFlagsData::new(), addr, 0);
+                let val = self
+                    .builder
+                    .ins()
+                    .load(dest_ty, MemFlagsData::new(), addr, 0);
                 self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             }
             &ir::Instr::Store { src, arr } => {
-                let RtVal::DynArray(arr) = &self.vars[arr] else { panic!() };
+                let RtVal::DynArray(arr) = &self.vars[arr] else {
+                    panic!()
+                };
                 assert!(arr.dims.is_empty());
                 let addr = self.builder.use_var(arr.start);
                 let val = self.builder.use_var(self.vars[src].unwrap_prim());
@@ -150,7 +155,12 @@ impl<'a> FunctionTranslator<'a> {
             },
             &ir::Instr::Immediate(imm, dest) => self.translate_imm(imm, dest),
             ir::Instr::Alloc { lengths, dest } => self.allocate_buffer(lengths, *dest),
-            &ir::Instr::Index { arr, dim, index, dest } => self.index(arr, dim, index, dest),
+            &ir::Instr::Index {
+                arr,
+                dim,
+                index,
+                dest,
+            } => self.index(arr, dim, index, dest),
             &ir::Instr::Move { src, dest } => {
                 assert_eq!(self.function.places[src], self.function.places[dest]);
                 let src_vars = self.vars[src].to_vars();
@@ -159,9 +169,11 @@ impl<'a> FunctionTranslator<'a> {
                     let val = self.builder.use_var(src_var);
                     self.builder.def_var(dest_var, val);
                 }
-            },
+            }
             &ir::Instr::Len { arr, dim, dest } => {
-                let RtVal::DynArray(arr) = &self.vars[arr] else { panic!() };
+                let RtVal::DynArray(arr) = &self.vars[arr] else {
+                    panic!()
+                };
                 let val = self.builder.use_var(arr.dims[dim].len);
                 self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             }
@@ -172,13 +184,14 @@ impl<'a> FunctionTranslator<'a> {
         let val = match imm {
             ir::Immediate::Int(i) => self.builder.ins().iconst(INTEGRAL, i),
             ir::Immediate::Float(f) => self.builder.ins().f64const(f),
-            ir::Immediate::Boolean(b) => {
-                self.builder.ins().iconst(BOOLEAN, if b { TRUE } else { FALSE })
-            }
+            ir::Immediate::Boolean(b) => self
+                .builder
+                .ins()
+                .iconst(BOOLEAN, if b { TRUE } else { FALSE }),
             ir::Immediate::Unit => {
                 assert_matches!(self.vars[dest], RtVal::Unit);
                 return;
-            },
+            }
         };
 
         self.builder.def_var(self.vars[dest].unwrap_prim(), val);
@@ -202,11 +215,16 @@ impl<'a> FunctionTranslator<'a> {
                 let global = self
                     .module
                     .declare_data_in_func(data_id, &mut self.builder.func);
-                let RtVal::DynArray(arr) = &self.vars[dest] else { panic!() };
+                let RtVal::DynArray(arr) = &self.vars[dest] else {
+                    panic!()
+                };
                 let base = self.builder.ins().symbol_value(pointer, global);
-                let offset =  self.builder.ins().iconst(pointer, 0);
+                let offset = self.builder.ins().iconst(pointer, 0);
                 let stride = self.builder.ins().iconst(pointer, 1);
-                let len = self.builder.ins().iconst(pointer, i64::try_from(s.len()).unwrap());
+                let len = self
+                    .builder
+                    .ins()
+                    .iconst(pointer, i64::try_from(s.len()).unwrap());
                 arr.define(&mut self.builder, base, offset, vec![[stride, len]]);
             }
         }
@@ -230,16 +248,24 @@ impl<'a> FunctionTranslator<'a> {
             .collect::<Vec<_>>();
         let inst = self.builder.ins().call(func_ref, &arg_vals);
         let vals: Vec<Value> = self.builder.inst_results(inst).into();
-        println!("call return ty: {:?}", self.function.types[self.function.places[dest]]);
+        println!(
+            "call return ty: {:?}",
+            self.function.types[self.function.places[dest]]
+        );
         self.vars[dest].define(&mut self.builder, &dbg!(vals));
     }
 
     fn translate_term_instr(&mut self, terminator: &ir::TermInstr) {
         match *terminator {
             ir::TermInstr::Return => {
-                let result = self.vars.first().unwrap().to_vars().iter().map(|&var| {
-                    self.builder.use_var(var)
-                }).collect_vec();
+                let result = self
+                    .vars
+                    .first()
+                    .unwrap()
+                    .to_vars()
+                    .iter()
+                    .map(|&var| self.builder.use_var(var))
+                    .collect_vec();
                 self.builder.ins().return_(&result);
             }
             ir::TermInstr::Jump(block_key) => {
@@ -268,13 +294,26 @@ impl<'a> FunctionTranslator<'a> {
         let malloc = self.get_runtime_fn_ref(RuntimeFn::Malloc);
         let pointer = self.module.target_config().pointer_type();
 
-        let lengths = lengths.iter().map(|&key| self.builder.use_var(self.vars[key].unwrap_prim())).collect_vec();
+        let lengths = lengths
+            .iter()
+            .map(|&key| self.builder.use_var(self.vars[key].unwrap_prim()))
+            .collect_vec();
 
-        let length = lengths.iter().cloned().reduce(|lhs, rhs| self.builder.ins().imul(lhs, rhs)).unwrap_or(self.builder.ins().iconst(pointer, 1));
+        let length = lengths
+            .iter()
+            .cloned()
+            .reduce(|lhs, rhs| self.builder.ins().imul(lhs, rhs))
+            .unwrap_or(self.builder.ins().iconst(pointer, 1));
         let pointer_type = self.module.target_config().pointer_type();
-        let RtType::DynArray(elem_ty, dims) = &self.function.types[self.function.places[dest]] else { panic!() };
+        let RtType::DynArray(elem_ty, dims) = &self.function.types[self.function.places[dest]]
+        else {
+            panic!()
+        };
         assert!(*dims == lengths.len());
-        let size = self.builder.ins().imul_imm_u(length, i64::try_from(elem_ty.rt_layout(pointer_type).size).unwrap());
+        let size = self.builder.ins().imul_imm_u(
+            length,
+            i64::try_from(elem_ty.rt_layout(pointer_type).size).unwrap(),
+        );
 
         // TODO: don't call if size is 0
         let call_inst = self.builder.ins().call(malloc, &[size]);
@@ -284,17 +323,27 @@ impl<'a> FunctionTranslator<'a> {
         let stride = self.builder.ins().iconst(pointer, 1);
         let dims = lengths.iter().map(|&len| [stride, len]).collect();
 
-        let RtVal::DynArray(arr) = &self.vars[dest] else { panic!() };
+        let RtVal::DynArray(arr) = &self.vars[dest] else {
+            panic!()
+        };
         arr.define(&mut self.builder, base, offset, dims);
     }
 
     fn index(&mut self, arr: PlaceKey, dim: usize, index: ir::Index, dest: PlaceKey) {
-        let RtType::DynArray(src_ty, _) = &self.function.types[self.function.places[arr]] else { panic!() };
-        let RtType::DynArray(dest_ty, _) = &self.function.types[self.function.places[dest]] else { panic!() };
+        let RtType::DynArray(src_ty, _) = &self.function.types[self.function.places[arr]] else {
+            panic!()
+        };
+        let RtType::DynArray(dest_ty, _) = &self.function.types[self.function.places[dest]] else {
+            panic!()
+        };
         assert!(src_ty == dest_ty);
 
-        let RtVal::DynArray(arr) = &self.vars[arr] else { panic!() };
-        let RtVal::DynArray(dest_arr) = &self.vars[dest] else { panic!() };
+        let RtVal::DynArray(arr) = &self.vars[arr] else {
+            panic!()
+        };
+        let RtVal::DynArray(dest_arr) = &self.vars[dest] else {
+            panic!()
+        };
         let pointer_type = self.module.target_config().pointer_type();
         match index {
             ir::Index::Select(place_key) => {
@@ -311,26 +360,30 @@ impl<'a> FunctionTranslator<'a> {
                         let offset = self.builder.ins().imul(byte_stride, index);
                         let new_start = self.builder.ins().iadd(start, offset);
                         dest_arr.define(&mut self.builder, meta, new_start, vec![]);
-                    },
+                    }
                     _ => todo!(),
                 }
-            },
-            ir::Index::Slice(None, None) => {},
-            ir::Index::Slice(start, end) => todo!(),
+            }
+            ir::Index::Slice(None, None) => {}
+            ir::Index::Slice(_start, _end) => todo!(),
             ir::Index::Broadcast => {
                 assert!(dest_arr.dims.len() == arr.dims.len() + 1);
                 let meta = self.builder.use_var(arr.meta);
                 let start = self.builder.use_var(arr.start);
-                let mut dims = arr.dims.iter().map(|rd| {
-                    let stride = self.builder.use_var(rd.stride);
-                    let len = self.builder.use_var(rd.len);
-                    [len, stride]
-                }).collect_vec();
+                let mut dims = arr
+                    .dims
+                    .iter()
+                    .map(|rd| {
+                        let stride = self.builder.use_var(rd.stride);
+                        let len = self.builder.use_var(rd.len);
+                        [len, stride]
+                    })
+                    .collect_vec();
                 let one = self.builder.ins().iconst(pointer_type, 1);
                 let zero = self.builder.ins().iconst(pointer_type, 0);
                 dims.insert(dim, [zero, one]);
                 dest_arr.define(&mut self.builder, meta, start, dims);
-            },
+            }
         }
     }
 }
