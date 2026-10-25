@@ -110,7 +110,7 @@ mod tests {
     };
 
     use crate::{
-        check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_foreach,
+        CodegenContext, Runtime, check_program, codegen::{ir::translate::IrBuilder, runtime::RuntimeFn}, lexer, parser::grammar, test_foreach,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -133,16 +133,6 @@ mod tests {
         let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
         let typed_tree = check_program(&tree);
 
-        // let mut runtime = Runtime::new();
-        // runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
-        // let mut context = CodegenContext::new(runtime, &typed_tree);
-        // let f = context.translate(main_key);
-        // TEST_STDOUT.lock().unwrap().clear();
-        // unsafe { f() };
-        // let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
-        //
-        // let result_string = String::from_utf8(result).unwrap();
-
         let tst_main_key = typed_tree
             .functions
             .iter_enumerated()
@@ -152,10 +142,21 @@ mod tests {
             .0;
 
         let mut builder = IrBuilder::new(&typed_tree);
-        let _ir_main_key = builder.translate(tst_main_key);
+        let ir_main_key = builder.translate(tst_main_key);
         let ir_functions = builder.finish();
 
-        insta::assert_snapshot!(test_name, "", &test_desc);
+        let mut runtime = Runtime::new();
+        runtime.fn_ptrs[RuntimeFn::Puts] = test_puts as *const u8;
+        let mut context = CodegenContext::new(runtime, &ir_functions);
+        let f = context.compile(ir_main_key);
+
+        TEST_STDOUT.lock().unwrap().clear();
+        unsafe { f() };
+        let result = std::mem::take(&mut *TEST_STDOUT.lock().unwrap());
+        let result_string = String::from_utf8(result).unwrap();
+
+
+        insta::assert_snapshot!(test_name, result_string, &test_desc);
     }
 
     test_foreach!(sample_test);
