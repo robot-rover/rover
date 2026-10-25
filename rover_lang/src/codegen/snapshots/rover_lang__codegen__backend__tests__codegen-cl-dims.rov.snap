@@ -1,0 +1,119 @@
+---
+source: rover_lang/src/codegen/backend.rs
+expression: codegen cranelift test for dims.rov
+---
+main
+function u0:0() system_v {
+    gv0 = symbol colocated userextname0
+
+block0:
+    jump block1
+
+block1:
+    v0 = symbol_value.i64 gv0
+    v1 = iconst.i64 0
+    v2 = iconst.i64 1
+    v3 = iconst.i64 15
+    v4 = iconst.i64 1
+    return
+}
+
+test
+function u0:0() system_v {
+    sig0 = (i64) -> i64 system_v
+    fn0 = u0:3 sig0
+
+block0:
+    jump block1
+
+block1:
+    v0 = iconst.i64 0
+    v1 = iconst.i64 1
+    v2 = iconst.i64 8
+    v3 = imul v1, v2  ; v1 = 1, v2 = 8
+    v4 = call fn0(v3)
+    v5 = iconst.i64 0
+    v6 = iconst.i64 1
+    store v0, v5  ; v0 = 0, v5 = 0
+    v7 = iconst.i64 1
+    v8 = iconst.i64 0
+    v9 = iconst.i64 0
+    v10 = iconst.i64 20
+    v11 = isub v10, v9  ; v10 = 20, v9 = 0
+    v12 = iconst.i64 1
+    v13 = iconst.i64 8
+    v14 = imul v11, v13  ; v13 = 8
+    v15 = call fn0(v14)
+    v16 = iconst.i64 0
+    v17 = iconst.i64 1
+    v18 = iconst.i64 0
+    v19 = iconst.i64 1
+    jump block2(v18, v9)  ; v18 = 0, v9 = 0
+
+block2(v20: i64, v80: i64):
+    v22 = icmp slt v20, v11
+    brif v22, block3, block4
+
+block3:
+    v26 = iconst.i64 8
+    v27 = imul.i64 v17, v26  ; v17 = 1, v26 = 8
+    v29 = imul v27, v20
+    v30 = iadd.i64 v16, v29  ; v16 = 0
+    store.i64 v80, v30
+    v33 = iadd.i64 v80, v19  ; v19 = 1
+    v34 = iconst.i64 1
+    v35 = iadd.i64 v20, v34  ; v34 = 1
+    jump block2(v35, v33)
+
+block4:
+    v36 = iconst.i64 0
+    v37 = iconst.i64 20
+    v38 = isub v37, v36  ; v37 = 20, v36 = 0
+    v39 = iconst.i64 1
+    v40 = iconst.i64 8
+    v41 = imul v38, v40  ; v40 = 8
+    v42 = call fn0(v41)
+    v43 = iconst.i64 0
+    v44 = iconst.i64 1
+    v45 = iconst.i64 0
+    v46 = iconst.i64 1
+    jump block5(v45, v36)  ; v45 = 0, v36 = 0
+
+block5(v47: i64, v86: i64):
+    v49 = icmp slt v47, v38
+    brif v49, block6, block7
+
+block6:
+    v53 = iconst.i64 8
+    v54 = imul.i64 v44, v53  ; v44 = 1, v53 = 8
+    v56 = imul v54, v47
+    v57 = iadd.i64 v43, v56  ; v43 = 0
+    store.i64 v86, v57
+    v60 = iadd.i64 v86, v46  ; v46 = 1
+    v61 = iconst.i64 1
+    v62 = iadd.i64 v47, v61  ; v61 = 1
+    jump block5(v62, v60)
+
+block7:
+    v63 = iconst.i64 1
+    v68 = iconst.i64 1
+    v69 = iconst.i64 8
+    v70 = imul v68, v69  ; v68 = 1, v69 = 8
+    v71 = call fn0(v70)
+    v72 = iconst.i64 0
+    v73 = iconst.i64 1
+    store v63, v72  ; v63 = 1, v72 = 0
+    v74 = iconst.i64 1
+    v75 = iconst.i64 0
+    return
+}
+
+add
+function u0:0(i64, i64) -> i64 system_v {
+block0(v0: i64, v1: i64):
+    v6 = iconst.i64 0
+    jump block1
+
+block1:
+    return v6  ; v6 = 0
+}

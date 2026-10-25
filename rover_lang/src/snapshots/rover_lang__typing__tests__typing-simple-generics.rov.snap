@@ -296,25 +296,32 @@ functions:
         dims: []
     children_contract_map:
       - - Builtin:
-            BinaryNumeric:
-              kind:
-                Compare:
-                  kind: Less
-                  invert: false
-              integral: true
+            - BinaryNumeric:
+                kind:
+                  Compare:
+                    kind: Less
+                    invert: false
+                integral: true
+            - 0
         - Builtin:
-            UnaryNumeric:
-              kind: Negate
-              integral: true
+            - UnaryNumeric:
+                kind: Negate
+                integral: true
+            - 0
         - Builtin:
-            BinaryNumeric:
-              kind:
-                Compare:
-                  kind: Greater
-                  invert: false
-              integral: true
-        - Program: 1
-        - Program: 2
+            - BinaryNumeric:
+                kind:
+                  Compare:
+                    kind: Greater
+                    invert: false
+                integral: true
+            - 0
+        - Program:
+            - 1
+            - 0
+        - Program:
+            - 2
+            - 0
       - []
       - []
     locals: []

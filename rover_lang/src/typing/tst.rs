@@ -56,9 +56,9 @@ pub enum Index {
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Child {
-    Builtin(Builtin),
+    Builtin(Builtin, usize),
     Contract(ContractKey),
-    Program(ChildFnKey),
+    Program(ChildFnKey, usize),
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]

@@ -57,62 +57,8 @@ functions:
           body:
             Call:
               func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: sum
-                      args:
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Int: 5
-                                - body:
-                                    Literal:
-                                      Int: 5
-                      key: ~
-              key: ~
-      - Void:
-          body:
-            Call:
-              func:
                 name: test
               args: []
-              key: ~
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: is_tim
-                      args:
-                        - body:
-                            Literal:
-                              String: "\"Tim\""
-                      key: ~
-              key: ~
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: is_tim
-                      args:
-                        - body:
-                            Literal:
-                              String: "\"Not Tim\""
-                      key: ~
               key: ~
       - VarDef:
           is_val: true
@@ -294,21 +240,31 @@ functions:
                     Ident:
                       ident:
                         name: s
-                typ: AddAssign
+                typ: Assign
                 value:
                   body:
-                    Indexed:
-                      array:
-                        body:
-                          Ident:
-                            ident:
-                              name: a
-                      indicies:
-                        - Single:
-                            body:
-                              Ident:
-                                ident:
-                                  name: i
+                    Call:
+                      func:
+                        name: +
+                      args:
+                        - body:
+                            Ident:
+                              ident:
+                                name: s
+                        - body:
+                            Indexed:
+                              array:
+                                body:
+                                  Ident:
+                                    ident:
+                                      name: a
+                              indicies:
+                                - Single:
+                                    body:
+                                      Ident:
+                                        ident:
+                                          name: i
+                      key: ~
       - Ret:
           body:
             Ident:
@@ -522,17 +478,6 @@ functions:
                       Int: 0
                 indicies:
                   - Broadcast
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Ident:
-                      ident:
-                        name: vec
-              key: ~
       - VarDef:
           is_val: true
           name:
@@ -551,17 +496,6 @@ functions:
                 - body:
                     Literal:
                       Int: 20
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Ident:
-                      ident:
-                        name: arange
-              key: ~
       - VarDef:
           is_val: true
           name:

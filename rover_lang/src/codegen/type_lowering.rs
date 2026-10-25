@@ -90,6 +90,7 @@ impl RtVal {
 pub enum RtType {
     Unit,
     Primitive(Type),
+    // Pointer,
     // Array { element: Box<RtType>, length: u32 },
     DynArray(Box<RtType>, usize),
 }
@@ -99,6 +100,7 @@ impl RtType {
         match self {
             &RtType::Unit => Layout::zst(),
             &RtType::Primitive(cl_type) => Layout::of(cl_type),
+            // &RtType::Pointer => Layout::of(pointer_type),
             // RtType::Array { element, length } => {
             //     let mut layout = element.rt_layout(pointer_type);
             //     layout.size *= *length;
@@ -114,8 +116,7 @@ impl RtType {
 
     pub fn needs_slot(&self) -> bool {
         match self {
-            RtType::Unit | RtType::Primitive(_) => false,
-            RtType::DynArray(_, _) => true,
+            RtType::Unit | RtType::Primitive(_) | RtType::DynArray(_, _) => false,
         }
     }
 
@@ -123,6 +124,7 @@ impl RtType {
         match self {
             RtType::Unit => vec![],
             &RtType::Primitive(t) => vec![t],
+            // RtType::Pointer => vec![pointer_type],
             // TODO: allow SOA
             RtType::DynArray(_, dims) => vec![pointer_type; 2 + (*dims as usize)*2],
         }
@@ -193,10 +195,14 @@ pub const BOOLEAN: Type = types::I8;
 pub const FALSE: i64 = 0;
 pub const TRUE: i64 = 1;
 
-impl MonoCall {
-    pub fn lower_type(&self, ty: &ResolvedType) -> RtType {
-        let scalar = match ty.scalar {
-            Scalar::TyVar(idx) => self.pfc.generics[idx as usize],
+pub trait ToRtType {
+    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType;
+}
+
+impl ToRtType for ResolvedType {
+    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+        let scalar = match self.scalar {
+            Scalar::TyVar(idx) => mono_call.pfc.generics[idx as usize],
             other => other,
         };
 
@@ -212,15 +218,15 @@ impl MonoCall {
             Scalar::Unit => return RtType::Unit,
         };
 
-        if ty.dims.is_empty() {
+        if self.dims.is_empty() {
             return element;
         }
 
-        let subst_dims = ty
+        let subst_dims = self
             .dims
             .iter()
             .map(|&d| match d {
-                Dim::Variable(idx) =>self.pfc.dims[idx as usize],
+                Dim::Variable(idx) => mono_call.pfc.dims[idx as usize],
                 other => other,
             }).collect::<Vec<_>>();
 
@@ -235,3 +241,43 @@ impl MonoCall {
         RtType::DynArray(element.into(), subst_dims.len())
     }
 }
+
+impl ToRtType for Scalar {
+    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+        let scalar = match *self {
+            Scalar::TyVar(idx) => mono_call.pfc.generics[idx as usize],
+            other => other,
+        };
+
+        match scalar {
+            Scalar::Top | Scalar::TyVar(_) => panic!(),
+            Scalar::Integral => RtType::Primitive(INTEGRAL),
+            Scalar::Rational => RtType::Primitive(RATIONAL),
+            Scalar::String => {
+                let elem = RtType::Primitive(CHAR_FRAGMENT);
+                RtType::DynArray(elem.into(), 1)
+            }
+            Scalar::Boolean => RtType::Primitive(BOOLEAN),
+            Scalar::Unit => return RtType::Unit,
+        }
+    }
+}
+
+impl ToRtType for Type {
+    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+        RtType::Primitive(*self)
+    }
+}
+
+impl ToRtType for RtType {
+    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+        self.clone()
+    }
+}
+
+// pub struct Pointer;
+// impl ToRtType for Pointer {
+//     fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+//         RtType::Pointer
+//     }
+// }

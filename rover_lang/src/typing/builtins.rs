@@ -6,10 +6,6 @@ use crate::typing::{
     types::{ResolvedType, Scalar},
 };
 
-pub const INTEGER_SUB: Builtin = Builtin::BinaryNumeric { kind: BinaryNumeric::Subtract, integral: true };
-pub const INTEGER_ADD: Builtin = Builtin::BinaryNumeric { kind: BinaryNumeric::Add, integral: true };
-pub const INTEGER_LT: Builtin = Builtin::BinaryNumeric { kind: BinaryNumeric::Compare { kind: CompareKind::Less, invert: false }, integral: true };
-
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum Builtin {
     Print,

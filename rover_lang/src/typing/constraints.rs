@@ -288,6 +288,7 @@ pub fn solve_call<'a, 'ast, 'n>(
                 key,
                 generics: instance.generics,
                 dims: instance.dims,
+                vec_dims: 0,
             };
 
             return Ok(call_kind);
@@ -310,6 +311,7 @@ pub fn solve_call<'a, 'ast, 'n>(
                 key,
                 generics: instance.generics,
                 dims: instance.dims,
+                vec_dims: delta,
             };
             return Ok(call_kind);
         }

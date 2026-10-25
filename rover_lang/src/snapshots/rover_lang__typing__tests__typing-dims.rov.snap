@@ -73,83 +73,7 @@ functions:
           body:
             Call:
               func: "#"
-              args:
-                - body:
-                    Call:
-                      func: "#"
-                      args:
-                        - body:
-                            Literal:
-                              Array:
-                                - body:
-                                    Literal:
-                                      Int: 5
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                                - body:
-                                    Literal:
-                                      Int: 5
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                          typ:
-                            scalar: Integral
-                            dims:
-                              - Constant: 2
-                  typ:
-                    scalar: Integral
-                    dims: []
-          typ:
-            scalar: Unit
-            dims: []
-      - Void:
-          body:
-            Call:
-              func: "#"
               args: []
-          typ:
-            scalar: Unit
-            dims: []
-      - Void:
-          body:
-            Call:
-              func: "#"
-              args:
-                - body:
-                    Call:
-                      func: "#"
-                      args:
-                        - body:
-                            Literal:
-                              String: "\"Tim\""
-                          typ:
-                            scalar: String
-                            dims: []
-                  typ:
-                    scalar: Boolean
-                    dims: []
-          typ:
-            scalar: Unit
-            dims: []
-      - Void:
-          body:
-            Call:
-              func: "#"
-              args:
-                - body:
-                    Call:
-                      func: "#"
-                      args:
-                        - body:
-                            Literal:
-                              String: "\"Not Tim\""
-                          typ:
-                            scalar: String
-                            dims: []
-                  typ:
-                    scalar: Boolean
-                    dims: []
           typ:
             scalar: Unit
             dims: []
@@ -172,28 +96,10 @@ functions:
           slot: 0
     contracts: []
     callees:
-      - key: 6
-        generics:
-          - Integral
-        dims:
-          - Constant: 2
       - key: 8
         generics: []
         dims: []
-      - key: 10
-        generics: []
-        dims: []
-      - key: 10
-        generics: []
-        dims: []
-      - key: 4
-        generics: []
-        dims: []
     children_contract_map:
-      - - Program: 4
-      - []
-      - []
-      - []
       - []
     locals:
       - scalar: Integral
@@ -426,27 +332,42 @@ functions:
                     scalar:
                       TyVar: 0
                     dims: []
-                typ: AddAssign
+                typ: Assign
                 value:
                   body:
-                    Indexed:
-                      array:
-                        body:
-                          Ident:
-                            Local: 0
-                        typ:
-                          scalar:
-                            TyVar: 0
-                          dims:
-                            - Variable: 0
-                      indicies:
-                        - Single:
-                            body:
-                              Ident:
-                                Local: 2
-                            typ:
-                              scalar: Integral
-                              dims: []
+                    Call:
+                      func: "#"
+                      args:
+                        - body:
+                            Ident:
+                              Local: 1
+                          typ:
+                            scalar:
+                              TyVar: 0
+                            dims: []
+                        - body:
+                            Indexed:
+                              array:
+                                body:
+                                  Ident:
+                                    Local: 0
+                                typ:
+                                  scalar:
+                                    TyVar: 0
+                                  dims:
+                                    - Variable: 0
+                              indicies:
+                                - Single:
+                                    body:
+                                      Ident:
+                                        Local: 2
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                          typ:
+                            scalar:
+                              TyVar: 0
+                            dims: []
                   typ:
                     scalar:
                       TyVar: 0
@@ -462,6 +383,18 @@ functions:
     contracts:
       - name: zero
         args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+      - name: +
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
         ret:
           scalar:
             TyVar: 0
@@ -735,7 +668,14 @@ functions:
         generics: []
         dims: []
     children_contract_map:
-      - - Program: 1
+      - - Program:
+            - 1
+            - 0
+        - Builtin:
+            - BinaryNumeric:
+                kind: Add
+                integral: false
+            - 0
       - []
     locals:
       - scalar: Rational
@@ -784,22 +724,6 @@ functions:
               dims:
                 - Constant: 10
           slot: 0
-      - Void:
-          body:
-            Call:
-              func: "#"
-              args:
-                - body:
-                    Ident:
-                      Local: 0
-                  typ:
-                    scalar: Integral
-                    dims:
-                      - Constant: 10
-          typ:
-            scalar: Unit
-            dims:
-              - Constant: 10
       - VarDef:
           is_val: true
           value:
@@ -822,22 +746,6 @@ functions:
               dims:
                 - Dynamic
           slot: 1
-      - Void:
-          body:
-            Call:
-              func: "#"
-              args:
-                - body:
-                    Ident:
-                      Local: 1
-                  typ:
-                    scalar: Integral
-                    dims:
-                      - Dynamic
-          typ:
-            scalar: Unit
-            dims:
-              - Dynamic
       - VarDef:
           is_val: true
           value:

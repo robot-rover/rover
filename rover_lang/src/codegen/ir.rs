@@ -56,17 +56,17 @@ impl Block {}
 pub enum Instr {
     Constant(ConstantKey, PlaceKey),
     Immediate(Immediate, PlaceKey),
-    Load {
-        mem: Memory,
-        dest: PlaceKey,
-    },
     Move {
         src: PlaceKey,
         dest: PlaceKey,
     },
     Store {
         src: PlaceKey,
-        mem: Memory,
+        arr: PlaceKey,
+    },
+    Load {
+        arr: PlaceKey,
+        dest: PlaceKey,
     },
     Call {
         func: CallTarget,
@@ -78,13 +78,13 @@ pub enum Instr {
         dest: PlaceKey,
     },
     Index {
-        ptr: PlaceKey,
+        arr: PlaceKey,
         dim: usize,
         index: Index,
         dest: PlaceKey,
     },
     Len {
-        ptr: PlaceKey,
+        arr: PlaceKey,
         dim: usize,
         dest: PlaceKey,
     }
@@ -99,6 +99,12 @@ impl Memory {
     fn at(ptr: PlaceKey) -> Self {
         Memory { ptr }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct CallSite {
+    pub target: CallTarget,
+    pub vec_dims: usize,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -134,11 +140,29 @@ pub enum Immediate {
     Unit,
 }
 
+impl From<i64> for Immediate {
+    fn from(value: i64) -> Self {
+        Self::Int(value)
+    }
+}
+
+impl From<bool> for Immediate {
+    fn from(value: bool) -> Self {
+        Self::Boolean(value)
+    }
+}
+
+impl From<usize> for Immediate {
+    fn from(value: usize) -> Self {
+        Self::Int(i64::try_from(value).unwrap())
+    }
+}
+
 #[derive(Copy, Clone, Debug, Serialize, Deserialize)]
 pub enum Index {
     Select(PlaceKey),
     Slice(Option<PlaceKey>, Option<PlaceKey>),
-    Broadcast { insert: bool },
+    Broadcast,
 }
 
 #[cfg(test)]

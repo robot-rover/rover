@@ -173,10 +173,11 @@ fn typify_expression(
                     key,
                     generics,
                     dims,
+                    vec_dims,
                 } => {
                     let mfk = &fs.ms.functions[*key].0;
                     match mfk {
-                        ModuleFnKind::Builtin(builtin) => Child::Builtin(*builtin),
+                        ModuleFnKind::Builtin(builtin) => Child::Builtin(*builtin, *vec_dims),
                         ModuleFnKind::ProgramFn(prog_func_key) => {
                             let generics = generics
                                 .iter()
@@ -190,7 +191,7 @@ fn typify_expression(
                                 key: *prog_func_key,
                                 generics,
                                 dims,
-                            }))
+                            }), *vec_dims)
                         }
                     }
                 }

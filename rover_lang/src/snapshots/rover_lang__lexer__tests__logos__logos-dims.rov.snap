@@ -54,38 +54,12 @@ expression: Logos test for dims.rov
 - NewlineIndent: 2
 - NewlineIndent: 2
 - NewlineIndent: 2
-- Ident: print
-- OpenParen
-- Ident: sum
-- OpenParen
-- OpenBrace
-- IntLiteral: 5
-- Comma
-- Whitespace
-- IntLiteral: 5
-- CloseBrace
-- CloseParen
-- CloseParen
 - NewlineIndent: 2
 - Ident: test
 - OpenParen
 - CloseParen
 - NewlineIndent: 2
-- Ident: print
-- OpenParen
-- Ident: is_tim
-- OpenParen
-- StringLiteral: "\"Tim\""
-- CloseParen
-- CloseParen
 - NewlineIndent: 2
-- Ident: print
-- OpenParen
-- Ident: is_tim
-- OpenParen
-- StringLiteral: "\"Not Tim\""
-- CloseParen
-- CloseParen
 - NewlineIndent: 0
 - NewlineIndent: 2
 - Val
@@ -258,9 +232,15 @@ expression: Logos test for dims.rov
 - Ident: N
 - Colon
 - NewlineIndent: 4
+- NewlineIndent: 4
+- NewlineIndent: 4
 - Ident: s
 - Whitespace
-- AddAssign
+- Assign
+- Whitespace
+- Ident: s
+- Whitespace
+- Add
 - Whitespace
 - Ident: a
 - OpenBrace
@@ -433,10 +413,6 @@ expression: Logos test for dims.rov
 - Period
 - CloseBrace
 - NewlineIndent: 2
-- Ident: print
-- OpenParen
-- Ident: vec
-- CloseParen
 - NewlineIndent: 2
 - Val
 - Whitespace
@@ -454,10 +430,6 @@ expression: Logos test for dims.rov
 - DoublePeriod
 - IntLiteral: 20
 - NewlineIndent: 2
-- Ident: print
-- OpenParen
-- Ident: arange
-- CloseParen
 - NewlineIndent: 0
 - NewlineIndent: 2
 - Val

@@ -209,8 +209,9 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                         key,
                         generics,
                         dims,
+                        vec_dims,
                     }) => match module.functions[key].0 {
-                        ModuleFnKind::Builtin(builtin) => Child::Builtin(builtin),
+                        ModuleFnKind::Builtin(builtin) => Child::Builtin(builtin, vec_dims),
                         ModuleFnKind::ProgramFn(key) => {
                             // TODO: it should be fine for the resolution function to have contracts
                             // as long as they can be immediately resolved here
@@ -230,7 +231,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                             });
                             // Add an entry for the resolver
                             pccm.0.push(Some(IndexVec::new()));
-                            Child::Program(cfk)
+                            Child::Program(cfk, vec_dims)
                         }
                     },
                     Ok(CallKind::Contract(_)) => unreachable!(),

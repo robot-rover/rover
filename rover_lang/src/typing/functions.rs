@@ -25,6 +25,7 @@ pub enum CallKind<'ast> {
         key: ModuleFnKey,
         generics: Vec<ScalarKey>,
         dims: Vec<DimKey>,
+        vec_dims: usize,
     },
 }
 
