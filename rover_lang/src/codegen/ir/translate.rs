@@ -183,6 +183,8 @@ struct FunctionTranslator<'a> {
 
     places: IndexVec<PlaceKey, TypeKey>,
     body: IndexVec<BlockKey, Block>,
+    // TODO: types and places should be in substruct to enable getting type of place
+    // in a method
     // TODO: maybe dedupe at the ResolvedType level for speeeeed
     types: UniqueIndexVec<TypeKey, RtType>,
     constants: UniqueIndexVec<ConstantKey, Literal>,
@@ -424,27 +426,58 @@ impl<'a> FunctionTranslator<'a> {
             }
         };
 
-        self.translate_vector_call(func, args, dest);
+        if func.vec_dims == 0 {
+            self.push(Instr::Call { func: func.target, args, dest});
+        } else {
+            self.translate_vector_call(func, args, dest);
+        }
     }
 
     fn translate_vector_call(&mut self, func: CallSite, args: Vec<PlaceKey>, dest: PlaceKey) {
         let CallSite { target, vec_dims } = func;
 
         if vec_dims == 0 {
-            self.push(Instr::Call { func: target, args, dest });
+            let args = args.into_iter().map(|arg| {
+                if let RtType::DynArray(elem, 0) = self.types.get(self.places[arg]) {
+                    let elem = (**elem).clone();
+                    let new_arg = self.place(&elem);
+                    self.push(Instr::Load { arr: arg, dest: new_arg });
+                    new_arg
+                } else { arg }
+            }).collect();
+            if let RtType::DynArray(elem, 0) = self.types.get(self.places[dest]) {
+                let elem = (**elem).clone();
+                let new_dest = self.place(&elem);
+                self.push(Instr::Call { func: target, args, dest: new_dest });
+                self.push(Instr::Store { src: new_dest, arr: dest });
+            } else {
+                self.push(Instr::Call { func: target, args, dest });
+            };
         } else {
-            let inner_func = CallSite { target, vec_dims: vec_dims - 1 };            // TODO: if no return type, get dims from args
+            // TODO: if no return type, get dims from args
+            let inner_func = CallSite { target, vec_dims: vec_dims - 1 };
             let int = ResolvedType::scalar(Scalar::Integral);
             let loop_pl = self.place(&int);
+            self.imm(loop_pl, 0i64);
             let stop_pl = self.place(&int);
             // TODO hoist out of loop
             self.push(Instr::Len { arr: dest, dim: 0, dest: stop_pl });
 
             self.translate_arange(loop_pl, stop_pl, |ft| {
-                let args = todo!();
-                let dest = todo!();
-                ft.translate_vector_call(inner_func, args, dest);
-                // if dest dims is 1, need to store here
+                let inner_args = args.iter().map(|&arg| {
+                    let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[arg]) else { panic!() };
+                    let inner_type = RtType::DynArray(elem.clone(), ndims-1);
+                    let inner_arg = ft.place(&inner_type);
+                    ft.push(Instr::Index { arr: arg, dim: 0, index: Index::Select(loop_pl), dest: inner_arg });
+                    inner_arg
+                }).collect();
+
+                let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[dest]) else { panic!() };
+                let inner_dest_type = RtType::DynArray(elem.clone(), ndims-1);
+                let inner_dest = ft.place(&inner_dest_type);
+                ft.push(Instr::Index { arr: dest, dim: 0, index: Index::Select(loop_pl), dest: inner_dest });
+                ft.translate_vector_call(inner_func, inner_args, inner_dest);
+
                 false
             });
         }

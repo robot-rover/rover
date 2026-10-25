@@ -12,9 +12,29 @@ functions:
           - Constant:
               - 0
               - 3
+          - Call:
+              func:
+                Builtin: Print
+              args:
+                - 3
+              dest: 2
+          - Call:
+              func:
+                Program: 1
+              args: []
+              dest: 4
           - Immediate:
               - Int: 1
               - 5
+          - Call:
+              func:
+                Builtin:
+                  UnaryNumeric:
+                    kind: Negate
+                    integral: true
+              args:
+                - 5
+              dest: 1
         terminator: Return
     places:
       - 0
@@ -243,6 +263,85 @@ functions:
           - Move:
               src: 29
               dest: 26
+          - Immediate:
+              - Int: 0
+              - 30
+          - Len:
+              arr: 5
+              dim: 0
+              dest: 31
+        terminator:
+          Jump: 7
+      - instructions:
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind:
+                      Compare:
+                        kind: Less
+                        invert: false
+                    integral: true
+              args:
+                - 30
+                - 31
+              dest: 32
+        terminator:
+          Branch:
+            cond: 32
+            true_block: 8
+            false_block: 9
+      - instructions:
+          - Index:
+              arr: 25
+              dim: 0
+              index:
+                Select: 30
+              dest: 33
+          - Index:
+              arr: 26
+              dim: 0
+              index:
+                Select: 30
+              dest: 34
+          - Index:
+              arr: 5
+              dim: 0
+              index:
+                Select: 30
+              dest: 35
+          - Load:
+              arr: 33
+              dest: 36
+          - Load:
+              arr: 34
+              dest: 37
+          - Call:
+              func:
+                Program: 2
+              args:
+                - 36
+                - 37
+              dest: 38
+          - Store:
+              src: 38
+              arr: 35
+          - Immediate:
+              - Int: 1
+              - 39
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind: Add
+                    integral: true
+              args:
+                - 30
+                - 39
+              dest: 30
+        terminator:
+          Jump: 7
+      - instructions: []
         terminator: Return
     places:
       - 0
@@ -275,6 +374,16 @@ functions:
       - 2
       - 3
       - 1
+      - 2
+      - 2
+      - 4
+      - 3
+      - 3
+      - 3
+      - 2
+      - 2
+      - 2
+      - 2
     types:
       - Unit
       - DynArray:
@@ -302,6 +411,16 @@ functions:
           - Move:
               src: 2
               dest: 4
+          - Call:
+              func:
+                Builtin:
+                  BinaryNumeric:
+                    kind: Add
+                    integral: true
+              args:
+                - 3
+                - 4
+              dest: 0
         terminator: Return
     places:
       - 0
