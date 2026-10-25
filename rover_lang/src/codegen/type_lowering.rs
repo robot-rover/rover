@@ -19,6 +19,7 @@ pub struct RtArray {
 }
 
 impl RtArray {
+    // TODO: this would be better if we had an RtArray that had values rather than variables
     pub fn define(
         &self,
         builder: &mut FunctionBuilder,

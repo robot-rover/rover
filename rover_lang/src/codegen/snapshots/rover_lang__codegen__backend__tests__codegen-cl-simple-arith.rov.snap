@@ -26,19 +26,19 @@ block1:
     brif v2, block2, block3
 
 block2:
-    v3 = symbol_value.i64 gv0
-    v4 = iconst.i64 0
+    v3 = iconst.i64 0
+    v4 = symbol_value.i64 gv0
     v5 = iconst.i64 1
     v6 = iconst.i64 6
-    v7 = call fn0(v4)  ; v4 = 0
+    v7 = call fn0(v4)
     jump block4
 
 block3:
-    v8 = symbol_value.i64 gv1
-    v9 = iconst.i64 0
+    v8 = iconst.i64 0
+    v9 = symbol_value.i64 gv1
     v10 = iconst.i64 1
     v11 = iconst.i64 5
-    v12 = call fn0(v9)  ; v9 = 0
+    v12 = call fn0(v9)
     jump block4
 
 block4:
@@ -51,21 +51,21 @@ block5(v14: i64):
     brif v16, block6, block7
 
 block6:
-    v17 = symbol_value.i64 gv2
-    v18 = iconst.i64 0
+    v17 = iconst.i64 0
+    v18 = symbol_value.i64 gv2
     v19 = iconst.i64 1
     v20 = iconst.i64 3
-    v21 = call fn0(v18)  ; v18 = 0
+    v21 = call fn0(v18)
     v23 = iconst.i64 1
     v24 = iadd.i64 v14, v23  ; v23 = 1
     jump block5(v24)
 
 block7:
-    v25 = symbol_value.i64 gv3
-    v26 = iconst.i64 0
+    v25 = iconst.i64 0
+    v26 = symbol_value.i64 gv3
     v27 = iconst.i64 1
     v28 = iconst.i64 3
-    v29 = call fn0(v26)  ; v26 = 0
+    v29 = call fn0(v26)
     v30 = iconst.i64 4
     v31 = call fn1(v30)  ; v30 = 4
     v32 = iconst.i64 0
@@ -76,11 +76,11 @@ block8(v33: i64):
     brif v35, block9, block10
 
 block9:
-    v36 = symbol_value.i64 gv4
-    v37 = iconst.i64 0
+    v36 = iconst.i64 0
+    v37 = symbol_value.i64 gv4
     v38 = iconst.i64 1
     v39 = iconst.i64 3
-    v40 = call fn0(v37)  ; v37 = 0
+    v40 = call fn0(v37)
     v42 = iconst.i64 1
     v43 = iadd.i64 v33, v42  ; v42 = 1
     jump block8(v43)
@@ -90,11 +90,11 @@ block10:
     brif v44, block11, block12  ; v44 = 1
 
 block11:
-    v45 = symbol_value.i64 gv5
-    v46 = iconst.i64 0
+    v45 = iconst.i64 0
+    v46 = symbol_value.i64 gv5
     v47 = iconst.i64 1
     v48 = iconst.i64 6
-    v49 = call fn0(v46)  ; v46 = 0
+    v49 = call fn0(v46)
     jump block13
 
 block12:
@@ -105,11 +105,11 @@ block13:
     brif v50, block14, block15  ; v50 = 0
 
 block14:
-    v51 = symbol_value.i64 gv6
-    v52 = iconst.i64 0
+    v51 = iconst.i64 0
+    v52 = symbol_value.i64 gv6
     v53 = iconst.i64 1
     v54 = iconst.i64 7
-    v55 = call fn0(v52)  ; v52 = 0
+    v55 = call fn0(v52)
     jump block16
 
 block15:

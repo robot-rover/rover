@@ -218,14 +218,15 @@ impl<'a> FunctionTranslator<'a> {
                 let RtVal::DynArray(arr) = &self.vars[dest] else {
                     panic!()
                 };
-                let base = self.builder.ins().symbol_value(pointer, global);
-                let offset = self.builder.ins().iconst(pointer, 0);
+                // Meta is a null pointer since this is not GC'd memory
+                let meta = self.builder.ins().iconst(pointer, 0);
+                let start = self.builder.ins().symbol_value(pointer, global);
                 let stride = self.builder.ins().iconst(pointer, 1);
                 let len = self
                     .builder
                     .ins()
                     .iconst(pointer, i64::try_from(s.len()).unwrap());
-                arr.define(&mut self.builder, base, offset, vec![[stride, len]]);
+                arr.define(&mut self.builder, meta, start, vec![[stride, len]]);
             }
         }
     }
@@ -318,15 +319,14 @@ impl<'a> FunctionTranslator<'a> {
         // TODO: don't call if size is 0
         let call_inst = self.builder.ins().call(malloc, &[size]);
 
-        let base = self.builder.inst_results(call_inst)[0];
-        let offset = self.builder.ins().iconst(pointer, 0);
+        let start = self.builder.inst_results(call_inst)[0];
         let stride = self.builder.ins().iconst(pointer, 1);
         let dims = lengths.iter().map(|&len| [stride, len]).collect();
 
         let RtVal::DynArray(arr) = &self.vars[dest] else {
             panic!()
         };
-        arr.define(&mut self.builder, base, offset, dims);
+        arr.define(&mut self.builder, start, start, dims);
     }
 
     fn index(&mut self, arr: PlaceKey, dim: usize, index: ir::Index, dest: PlaceKey) {
