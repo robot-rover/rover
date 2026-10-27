@@ -4,23 +4,17 @@ use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope, ProgramFnKey,
+    ModScope,
+    indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
     typing::{
         constraints::solve_call,
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
-        tst::{Child, ChildFnKey, Program, ProgramFnCall},
+        tst::{Child, Program, ProgramFnCall},
         types::{Dim, ResolvedType, Scalar},
     },
     unique_index_vec::UniqueIndexVec,
 };
-
-index_vec::define_index_type! {
-    pub struct ContractKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct ResolvedContractKey = u32;
-}
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
 enum ParentContractKey {

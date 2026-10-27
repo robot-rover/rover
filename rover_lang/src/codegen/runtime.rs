@@ -53,8 +53,6 @@ impl Runtime {
 
 pub type RuntimeCache<T> = EnumMap<RuntimeFn, Option<T>>;
 
-const PUTS: &str = "puts";
-
 pub fn declare_builtin(rf: RuntimeFn, module: &mut impl Module) -> FuncId {
     let signature = match rf {
         RuntimeFn::Puts => {

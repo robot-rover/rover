@@ -10,13 +10,11 @@ mod typify;
 mod variable;
 mod visit;
 
-pub use contract::ContractKey;
-pub use functions::{CallKey, ProgramFnKey};
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey};
-pub use variable::{GlobalVarKey, LocalVarKey, VariableRef};
+pub use variable::VariableRef;
 
 use crate::{
     parser::ast,

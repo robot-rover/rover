@@ -3,21 +3,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     TypeKey,
+    indices::{ModuleFnKey, ProgramFnKey},
     typing::{
         builtins::Builtin,
         constraints::CallConstraint,
-        scope::ModuleFnKey,
         types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
-index_vec::define_index_type! {
-    pub struct ProgramFnKey = u32;
-}
-
-index_vec::define_index_type! {
-    pub struct CallKey = u32;
-}
 #[derive(Debug, Clone)]
 pub enum CallKind<'ast> {
     Contract(CallConstraint<'ast>),

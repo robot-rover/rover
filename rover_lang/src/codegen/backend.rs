@@ -13,13 +13,15 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    ir, translate_fn_signature,
-    type_lowering::{RtType, RtVal},
-};
-use crate::codegen::{
-    ir::PlaceKey,
     runtime::{RuntimeCache, RuntimeFn},
     type_lowering::{BOOLEAN, FALSE, INTEGRAL, TRUE},
+};
+use crate::{
+    codegen::{
+        ir, translate_fn_signature,
+        type_lowering::{RtType, RtVal},
+    },
+    indices::{BlockKey, FunctionKey, PlaceKey},
 };
 
 use super::CodegenContext;
@@ -30,15 +32,15 @@ pub struct FunctionTranslator<'a> {
     pub builder: FunctionBuilder<'a>,
     module: &'a mut JITModule,
     data_description: &'a mut DataDescription,
-    function_ids: &'a IndexVec<ir::FunctionKey, FuncId>,
+    function_ids: &'a IndexVec<FunctionKey, FuncId>,
     local_function_ids: HashMap<FuncId, FuncRef>,
     runtime_ids: &'a mut RuntimeCache<FuncId>,
     runtime_local_ids: RuntimeCache<FuncRef>,
-    block_ids: IndexVec<ir::BlockKey, Block>,
+    block_ids: IndexVec<BlockKey, Block>,
 }
 
 impl<'a> CodegenContext<'a> {
-    pub fn compile_fn(&mut self, func_id: ir::FunctionKey) {
+    pub fn compile_fn(&mut self, func_id: FunctionKey) {
         self.module.clear_context(&mut self.ctx);
 
         let function = &self.program.functions[func_id];
@@ -231,12 +233,7 @@ impl<'a> FunctionTranslator<'a> {
         }
     }
 
-    fn translate_call_inst(
-        &mut self,
-        func_key: ir::FunctionKey,
-        args: &[PlaceKey],
-        dest: PlaceKey,
-    ) {
+    fn translate_call_inst(&mut self, func_key: FunctionKey, args: &[PlaceKey], dest: PlaceKey) {
         let func_id = self.function_ids[func_key];
         let func_ref = *self.local_function_ids.entry(func_id).or_insert_with(|| {
             self.module

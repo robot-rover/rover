@@ -11,10 +11,10 @@ use crate::{
     builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric},
     codegen::{
         backend::FunctionTranslator,
-        ir::PlaceKey,
         runtime::{RuntimeFn, declare_builtin},
         type_lowering::{RtArray, RtVal},
     },
+    indices::PlaceKey,
 };
 
 impl<'a> FunctionTranslator<'a> {

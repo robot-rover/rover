@@ -6,14 +6,11 @@ use index_vec::{IndexVec, index_vec};
 use crate::builtins::{BinaryNumeric, CompareKind};
 use crate::codegen::ir::*;
 use crate::codegen::type_lowering::ToRtType;
+use crate::indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey};
+use crate::tst::ProgramFnCall;
 use crate::unique_index_vec::UniqueIndexVec;
-use crate::{ContractKey, ProgramFnKey, tst::ProgramFnCall};
 use crate::{Dim, ResolvedType, Scalar};
-use crate::{
-    VariableRef,
-    parser::ast::AssignType,
-    tst::{self, ChildFnKey},
-};
+use crate::{VariableRef, parser::ast::AssignType, tst};
 
 pub const INTEGER_SUB: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
     kind: BinaryNumeric::Subtract,
@@ -146,7 +143,6 @@ impl<'a> IrBuilder<'a> {
         let current_block = body.push(Block::default());
 
         let mut trans = FunctionTranslator {
-            func_id,
             tst_function,
             function_ids,
             mono_call: &mono_call,
@@ -196,7 +192,6 @@ impl<'a> IrBuilder<'a> {
 }
 
 struct FunctionTranslator<'a> {
-    func_id: FunctionKey,
     current_block: BlockKey,
     tst_function: &'a tst::FuncDef,
     function_ids: IndexVec<ChildFnKey, FunctionKey>,

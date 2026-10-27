@@ -7,12 +7,12 @@ use multimap::MultiMap;
 
 use crate::{
     VariableRef,
+    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
     parser::ast::*,
     typing::{
         format::{RenderedFunc, RenderedType},
-        functions::{CallKey, CallKind, FuncInstance, FuncType, ModuleFnKind},
+        functions::{CallKind, FuncInstance, FuncType, ModuleFnKind},
         types::ResolvedType,
-        variable::{GlobalVarKey, LocalVarKey},
     },
 };
 
@@ -20,10 +20,6 @@ use super::{
     constraints::Constraint,
     types::{Dim, Scalar, Type, TypeKey},
 };
-
-index_vec::define_index_type! {
-    pub struct ModuleFnKey = u32;
-}
 
 #[derive(Debug, Default)]
 pub struct ModScope<'ast> {

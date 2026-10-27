@@ -4,7 +4,8 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    CallKey, ModScope, MultiMapExt,
+    ModScope, MultiMapExt,
+    indices::CallKey,
     typing::{
         format::Types,
         functions::{CallKind, FuncInstance, FuncType},

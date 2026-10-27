@@ -9,7 +9,10 @@ use cranelift_module::{DataDescription, FuncId, Linkage, Module};
 
 use index_vec::IndexVec;
 
-use crate::codegen::runtime::{Runtime, RuntimeCache};
+use crate::{
+    codegen::runtime::{Runtime, RuntimeCache},
+    indices::FunctionKey,
+};
 
 mod backend;
 pub mod ir;
@@ -21,7 +24,7 @@ pub struct CodegenContext<'a> {
     ctx: Context,
     data_description: DataDescription,
     module: JITModule,
-    function_ids: IndexVec<ir::FunctionKey, FuncId>,
+    function_ids: IndexVec<FunctionKey, FuncId>,
     runtime_ids: RuntimeCache<FuncId>,
     program: &'a ir::Program,
 }
@@ -63,7 +66,7 @@ impl<'a> CodegenContext<'a> {
         }
     }
 
-    pub fn compile(&mut self, main_id: ir::FunctionKey) -> unsafe fn() {
+    pub fn compile(&mut self, main_id: FunctionKey) -> unsafe fn() {
         let main_cl_id = self.function_ids[main_id];
 
         for func_id in self.program.functions.indices() {

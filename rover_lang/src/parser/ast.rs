@@ -3,7 +3,11 @@ use std::cell::Cell;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
-use crate::{CallKey, LocalVarKey, ProgramFnKey, VariableRef, typing::TypeKey};
+use crate::{
+    VariableRef,
+    indices::{CallKey, LocalVarKey, ProgramFnKey},
+    typing::TypeKey,
+};
 
 // Basics
 

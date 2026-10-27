@@ -1,28 +1,14 @@
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
-use crate::{LocalVarKey, builtins::Builtin, codegen::type_lowering::RtType, parser::ast::Ident};
+use crate::{
+    builtins::Builtin,
+    codegen::type_lowering::RtType,
+    indices::{BlockKey, ConstantKey, FunctionKey, PlaceKey, TypeKey},
+    parser::ast::Ident,
+};
 
 pub mod translate;
-
-index_vec::define_index_type! {
-    pub struct BlockKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct FunctionKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct PlaceKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct TypeKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct ConstantKey = u32;
-}
-index_vec::define_index_type! {
-    pub struct StackSlotKey = u32;
-}
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Program {
@@ -87,17 +73,6 @@ pub enum Instr {
         dim: usize,
         dest: PlaceKey,
     },
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct Memory {
-    pub ptr: PlaceKey,
-}
-
-impl Memory {
-    fn at(ptr: PlaceKey) -> Self {
-        Memory { ptr }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
