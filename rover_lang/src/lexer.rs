@@ -1,4 +1,4 @@
-use std::num;
+use std::{num, range::Range};
 
 use logos::Logos;
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,14 @@ pub enum LexerError {
     InvalidToken,
     #[error("Invalid whitespace")]
     WhitespaceError,
+}
+
+#[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SpannedLexerError {
+    #[serde(skip)]
+    error: LexerError,
+    #[serde(with = "crate::util::range_serde")]
+    span: Range<usize>,
 }
 
 #[derive(Clone, Debug, Logos, PartialEq, Serialize, Deserialize)]
@@ -115,10 +123,17 @@ pub enum Token {
 
 pub type Spanned<Tok, Loc, Error> = Result<(Loc, Tok, Loc), Error>;
 
+fn in_span(res: Result<Token, LexerError>, span: Range<usize>) -> Spanned<Token, usize, SpannedLexerError> {
+    match res {
+        Ok(tok) => Ok((span.start, tok, span.end)),
+        Err(error) => Err(SpannedLexerError { error, span }),
+    }
+}
+
 pub struct Lexer<'a> {
     first: bool,
     indent_stack: Vec<usize>,
-    peeked: Vec<Token>,
+    peeked: Vec<(Token, Range<usize>)>,
     logos: logos::Lexer<'a, Token>,
 }
 
@@ -132,81 +147,92 @@ impl<'a> Lexer<'a> {
         }
     }
 
+    fn span(&self) -> Range<usize> {
+        self.logos.span().into()
+    }
+
     fn current_indent(&self) -> usize {
         self.indent_stack.last().cloned().unwrap_or(0)
     }
 
-    fn handle_newline(&mut self, mut amt: usize) -> Result<(), LexerError> {
+    fn handle_newline(&mut self, mut amt: usize) -> Spanned<Token, usize, SpannedLexerError> {
         // Skip empty lines
+        let mut whitespace_span = self.span();
         loop {
-            match self.logos.next().transpose()? {
-                Some(Token::NewlineIndent(new_amt)) => amt = new_amt,
-                Some(other_tok) => {
-                    self.peeked.push(other_tok);
+            match self.logos.next() {
+                Some(Ok(Token::NewlineIndent(new_amt))) => {
+                    amt = new_amt;
+                    whitespace_span = self.span();
+                },
+                Some(Ok(other_tok)) => {
+                    self.peeked.push((other_tok, self.span()));
                     break;
                 }
                 None => break,
+                Some(Err(e)) => return in_span(Err(e), self.span()),
             }
         }
 
         let mut closed = false;
-        while let Some(&st_amt) = self.indent_stack.last() {
+        while let Some(st_amt) = self.indent_stack.pop() {
             if st_amt > amt {
                 closed = true;
-                self.indent_stack.pop().unwrap();
                 // TODO: Indicies
-                self.peeked.push(Token::CloseBlock);
+                self.peeked.push((Token::CloseBlock, whitespace_span));
             } else {
+                self.indent_stack.push(st_amt);
                 break;
             }
         }
 
         if self.current_indent() < amt && !closed {
-            self.peeked.push(Token::OpenBlock);
+            self.peeked.push((Token::OpenBlock, whitespace_span));
             self.indent_stack.push(amt);
         }
 
-        if self.current_indent() != amt {
+        let res = if self.current_indent() != amt {
             // TODO: Recover to next reasonable whitespace
             Err(LexerError::WhitespaceError)
         } else {
-            Ok(())
-        }
+            Ok(Token::Newline)
+        };
+        in_span(res, whitespace_span)
     }
 }
 
 impl<'a> Iterator for Lexer<'a> {
-    type Item = Spanned<Token, usize, LexerError>;
+    type Item = Spanned<Token, usize, SpannedLexerError>;
 
     fn next(&mut self) -> Option<Self::Item> {
-        if let Some(peeked) = self.peeked.pop() {
-            let span = self.logos.span();
-            return Some(Ok((span.start, peeked, span.end)));
+        // Return pending tokens
+        if let Some((tok, span)) = self.peeked.pop() {
+            return Some(in_span(Ok(tok), span));
         }
 
-        let res = self
-            .logos
-            .next()
-            .and_then(|tok| match tok {
-                Ok(Token::Whitespace) if self.first => Some(Err(LexerError::WhitespaceError)),
-                Ok(Token::Whitespace) => self.logos.next(),
-                Ok(Token::NewlineIndent(amt)) => {
-                    Some(self.handle_newline(amt).map(|_unit| Token::Newline))
-                }
-                other => Some(other),
-            })?
-            .map(|tok| {
-                let span = self.logos.span();
-                (span.start, tok, span.end)
-            });
+        // Skip whitespace
+        let next = loop {
+            match self.logos.next()? {
+                Ok(Token::Whitespace) if self.first => break Err(LexerError::WhitespaceError),
+                Ok(Token::Whitespace) => {},
+                other => break other,
+            }
+        };
         self.first = false;
-        return Some(res);
+
+        // If it is a newline indent, update the whitespace stack and return a
+        // normal newline token.
+        if let Ok(Token::NewlineIndent(amt)) = next {
+            Some(self.handle_newline(amt))
+        } else {
+            Some(in_span(next, self.span()))
+        }
+
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{Lexer, test_simple};
+    use crate::{Lexer, lexer::Token, test_lexer, test_simple};
 
     fn lexer_test(file_name: &str, file_contents: &str) {
         let test_name = format!("lexer-{}", file_name.replace("/", "-"));
@@ -216,30 +242,18 @@ mod tests {
 
         let actual_data = tokens
             .into_iter()
-            .map(|res| res.map(|(_, tok, _)| tok))
-            .collect::<Result<Vec<_>, _>>()
-            .unwrap();
+            .map(|res| res.map(|(_s, tok, _e)| tok))
+            .collect::<Vec<_>>();
 
-        insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
-    }
-    test_simple!(lexer_test);
-
-    mod logos {
-        use logos::Logos;
-
-        use crate::{lexer::Token, test_simple};
-
-        fn logos_test(file_name: &str, file_contents: &str) {
-            let test_name = format!("logos-{}", file_name.replace("/", "-"));
-            let test_desc = format!("Logos test for {}", file_name);
-
-            let tokens = Token::lexer(file_contents);
-
-            let actual_data = tokens.into_iter().collect::<Result<Vec<_>, _>>().unwrap();
-
+        if let Ok(clean) = actual_data.iter().cloned().collect::<Result<Vec<_>, _>>() {
+            insta::assert_yaml_snapshot!(test_name, clean, &test_desc);
+        } else {
             insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
         }
-
-        test_simple!(logos_test);
     }
+
+    test_simple!(lexer_test);
+
+    // TODO: should render compiler errors for these ones
+    test_lexer!(lexer_test);
 }

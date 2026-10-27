@@ -1,0 +1,48 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for lexer/bad_indent.rov
+---
+- Ok:
+    Ident: def
+- Ok:
+    Ident: main
+- Ok: OpenParen
+- Ok: CloseParen
+- Ok: Colon
+- Ok: Newline
+- Ok: OpenBlock
+- Ok: If
+- Ok:
+    BoolLiteral: true
+- Ok: Colon
+- Ok: Newline
+- Ok: OpenBlock
+- Ok: While
+- Ok:
+    BoolLiteral: false
+- Ok: Colon
+- Err:
+    span:
+      start: 39
+      end: 43
+- Ok: CloseBlock
+- Ok:
+    Ident: print
+- Ok: OpenParen
+- Ok:
+    StringLiteral: "\"I'm evil\""
+- Ok: CloseParen
+- Ok: Newline
+- Ok: Else
+- Ok: Colon
+- Ok: Newline
+- Ok: OpenBlock
+- Ok: Ret
+- Err:
+    span:
+      start: 76
+      end: 78
+- Ok: CloseBlock
+- Ok: CloseBlock
+- Ok: Ret
+- Ok: Newline

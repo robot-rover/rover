@@ -1,5 +1,5 @@
 use super::super::{
-  lexer::{Token, LexerError},
+  lexer::{Token, SpannedLexerError},
   parser::ast::*,
 };
 
@@ -223,7 +223,7 @@ FuncArg = { <Ident> ":" <Type> }
 
 extern {
   type Location = usize;
-  type Error = LexerError;
+  type Error = SpannedLexerError;
 
   enum Token {
     "\n" => Token::Newline,
