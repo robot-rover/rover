@@ -1,6 +1,6 @@
-use std::range::Range;
+use std::ops::Range;
 
-use ariadne::{Color, Config, Label, Report, Span};
+use ariadne::{Color, Config, Label, Report};
 use lalrpop_util::ParseError;
 
 use crate::{
@@ -8,19 +8,21 @@ use crate::{
     parser::ParserError,
 };
 
-#[derive(Clone, Copy, Debug)]
-pub struct RoverSpan<'a> {
+pub type Span = Range<usize>;
+
+#[derive(Clone, Debug)]
+pub struct FSpan<'a> {
     pub src: &'a str,
-    pub range: Range<usize>,
+    pub range: Span,
 }
 
-impl<'a> RoverSpan<'a> {
+impl<'a> FSpan<'a> {
     pub fn new(src: &'a str, range: Range<usize>) -> Self {
         Self { src, range }
     }
 }
 
-impl<'a> Span for RoverSpan<'a> {
+impl<'a> ariadne::Span for FSpan<'a> {
     type SourceId = &'a str;
 
     fn source(&self) -> &Self::SourceId {
@@ -40,15 +42,15 @@ pub fn render_lexer_error<'a>(
     error: &SpannedLexerError,
     file_name: &'a str,
     config: Config,
-) -> Report<'a, RoverSpan<'a>> {
+) -> Report<'a, FSpan<'a>> {
     let SpannedLexerError { span, error } = error;
-    let span = RoverSpan::new(file_name, *span);
+    let span = FSpan::new(file_name, span.clone());
     let message = format!("{}", error);
-    let builder = Report::build(ariadne::ReportKind::Error, span)
+    let builder = Report::build(ariadne::ReportKind::Error, span.clone())
         .with_config(config)
         .with_message(message)
         .with_label(
-            Label::new(span)
+            Label::new(span.clone())
                 .with_message("Here".to_owned())
                 .with_color(Color::Red),
         );
@@ -69,7 +71,7 @@ pub fn render_parser_error<'a>(
     error: &ParserError,
     file_name: &'a str,
     config: Config,
-) -> Report<'a, RoverSpan<'a>> {
+) -> Report<'a, FSpan<'a>> {
     let (message, span, expected) = match error {
         ParseError::UnrecognizedEof { location, expected } => (
             "Unexpected end of file".into(),
@@ -95,12 +97,12 @@ pub fn render_parser_error<'a>(
         ParseError::User { error } => return render_lexer_error(error, file_name, config),
         ParseError::InvalidToken { .. } => unreachable!("Not using the lalrpop lexer"),
     };
-    let span = RoverSpan::new(file_name, span.into());
-    let mut builder = Report::build(ariadne::ReportKind::Error, span)
+    let span = FSpan::new(file_name, span.clone());
+    let mut builder = Report::build(ariadne::ReportKind::Error, span.clone())
         .with_config(config)
         .with_message(message)
         .with_label(
-            Label::new(span)
+            Label::new(span.clone())
                 .with_message("Here".to_owned())
                 .with_color(Color::Red),
         );

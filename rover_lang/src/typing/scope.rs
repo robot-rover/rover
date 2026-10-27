@@ -45,18 +45,18 @@ pub struct ModScope<'ast> {
 // }
 
 #[derive(Clone, Debug)]
-pub enum IndexKind {
+pub enum IndexDelta {
     Reduce,
     Keep,
     New,
 }
 
-impl From<&Index> for IndexKind {
+impl From<&Index> for IndexDelta {
     fn from(value: &Index) -> Self {
-        match value {
-            Index::Single(_) => IndexKind::Reduce,
-            Index::Sliced(_, _) => IndexKind::Keep,
-            Index::Broadcast => IndexKind::New,
+        match &value.kind {
+            IndexKind::Single(_) => IndexDelta::Reduce,
+            IndexKind::Sliced(_, _) => IndexDelta::Keep,
+            IndexKind::Broadcast => IndexDelta::New,
         }
     }
 }
@@ -108,18 +108,18 @@ impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
 
 impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     fn parse_src_dim(&self, dim: &'ast SrcDim) -> Dim {
-        match dim {
-            &SrcDim::Sized(size) => Dim::Constant(size.try_into().unwrap()),
-            SrcDim::Generic(ident) => {
+        match &dim.kind {
+            &SrcDimKind::Sized(size) => Dim::Constant(size.try_into().unwrap()),
+            SrcDimKind::Generic(ident) => {
                 let key = self.vals_vis.get(ident.name.as_str()).expect(&ident.name);
                 key.as_dim().unwrap()
             }
-            SrcDim::Elided => Dim::Top,
+            SrcDimKind::Elided => Dim::Top,
         }
     }
 
     pub fn parse_type_sig(&self, sig: &'ast TypeSig) -> ResolvedType {
-        let TypeSig { scalar, dims } = sig;
+        let TypeSig { scalar, dims, span: _ } = sig;
         let scalar = *self
             .types_vis
             .get(scalar.name.as_str())
@@ -131,44 +131,35 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         ResolvedType { scalar, dims }
     }
 
-    pub fn parse_func_type<S: AsRef<str>>(&mut self, func_def: &'ast FuncDef) -> FuncType<S>
-    where
-        S: From<&'ast str>,
-    {
+    pub fn parse_func_type(&mut self, func_def: &'ast FuncDef) -> FuncType<&'ast Ident> {
         self.scoped_borrow(|mut ty_scope| {
-            let generics = func_def
-                .generics
-                .iter()
-                .map(|g| g.name.as_str())
-                .collect::<Vec<_>>();
+            let generics = func_def.generics.iter().collect_vec();
 
             for (idx, name) in generics.iter().enumerate() {
-                ty_scope.new_parsed_type(name, Scalar::TyVar(idx.try_into().unwrap()));
+                ty_scope.new_parsed_type(&name.name, Scalar::TyVar(idx.try_into().unwrap()));
             }
-            let generics = generics.into_iter().map(S::from).collect();
 
             let named_dims = func_def
                 .args
                 .iter()
                 .flat_map(|(_, ty)| ty.dims.iter())
                 .filter_map(|dim| {
-                    if let SrcDim::Generic(ident) = dim {
-                        Some(ident.name.as_str())
+                    if let SrcDimKind::Generic(ident) = &dim.kind {
+                        Some(ident)
                     } else {
                         None
                     }
                 })
-                .unique()
+                .unique_by(|ident| &ident.name)
                 .collect::<Vec<_>>();
             for (idx, name) in named_dims.iter().enumerate() {
-                ty_scope.new_parsed_dim(name, Dim::Variable(idx.try_into().unwrap()));
+                ty_scope.new_parsed_dim(&name.name, Dim::Variable(idx.try_into().unwrap()));
             }
-            let named_dims = named_dims.into_iter().map(S::from).collect();
 
             let args = func_def
                 .args
                 .iter()
-                .map(|(ident, ty)| (S::from(ident.name.as_str()), ty_scope.parse_type_sig(ty)))
+                .map(|(ident, ty)| (ident, ty_scope.parse_type_sig(ty)))
                 .collect();
 
             let ret = func_def

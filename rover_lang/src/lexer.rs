@@ -1,4 +1,4 @@
-use std::{num, range::Range};
+use std::{num, ops::Range};
 
 use logos::Logos;
 use serde::{Deserialize, Serialize};
@@ -22,7 +22,6 @@ pub enum LexerError {
 pub struct SpannedLexerError {
     #[serde(skip)]
     pub error: LexerError,
-    #[serde(with = "crate::util::range_serde")]
     pub span: Range<usize>,
 }
 
@@ -182,7 +181,7 @@ impl<'a> Lexer<'a> {
             if st_amt > amt {
                 closed = true;
                 // TODO: Indicies
-                self.peeked.push((Token::CloseBlock, whitespace_span));
+                self.peeked.push((Token::CloseBlock, whitespace_span.clone()));
             } else {
                 self.indent_stack.push(st_amt);
                 break;
@@ -190,7 +189,7 @@ impl<'a> Lexer<'a> {
         }
 
         if self.current_indent() < amt && !closed {
-            self.peeked.push((Token::OpenBlock, whitespace_span));
+            self.peeked.push((Token::OpenBlock, whitespace_span.clone()));
             self.indent_stack.push(amt);
         }
 

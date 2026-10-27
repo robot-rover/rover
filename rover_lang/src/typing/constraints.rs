@@ -16,7 +16,7 @@ use crate::{
 
 use super::{
     TypeKey,
-    scope::{FuncScope, IndexKind},
+    scope::{FuncScope, IndexDelta},
 };
 
 #[derive(Clone, Debug)]
@@ -36,18 +36,18 @@ pub enum Constraint<'ast> {
     IndexFrom {
         array_ty: TypeKey,
         ret_ty: TypeKey,
-        index: Vec<IndexKind>,
+        index: Vec<IndexDelta>,
     },
     Call(CallConstraint<'ast>, CallKey),
 }
 
-fn dims_delta(indicies: &Vec<IndexKind>) -> i32 {
+fn dims_delta(indicies: &Vec<IndexDelta>) -> i32 {
     indicies
         .iter()
         .map(|ik| match ik {
-            IndexKind::Reduce => -1,
-            IndexKind::Keep => 0,
-            IndexKind::New => 1,
+            IndexDelta::Reduce => -1,
+            IndexDelta::Keep => 0,
+            IndexDelta::New => 1,
         })
         .sum()
 }
@@ -166,13 +166,13 @@ pub fn solve_constraints(fs: &mut FuncScope) {
 
                     for index_type in index.iter() {
                         match index_type {
-                            IndexKind::Reduce => {
+                            IndexDelta::Reduce => {
                                 arr_it.next().unwrap();
                             }
-                            IndexKind::New => {
+                            IndexDelta::New => {
                                 ret_it.next().unwrap();
                             }
-                            IndexKind::Keep => {
+                            IndexDelta::Keep => {
                                 let a = arr_it.next().unwrap();
                                 let r = ret_it.next().unwrap();
                                 fs.vals.context.dim.unify_var_var(a, r).unwrap();

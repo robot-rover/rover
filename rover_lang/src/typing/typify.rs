@@ -13,7 +13,7 @@ use crate::{
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
-    func_type: &FuncType<&'ast str>,
+    func_type: &FuncType<Ident>,
     fs: &mut FuncScope,
 ) -> tst::FuncDef {
     let args = func
@@ -23,13 +23,7 @@ pub fn typify_function<'ast>(
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
-    let named_dims = func_type
-        .named_dims
-        .iter()
-        .map(|s| Ident {
-            name: s.to_string(),
-        })
-        .collect();
+    let named_dims = func_type.named_dims.clone();
 
     // TODO: don't clone here when resolve and friends can be called on just `vals`
     let locals = fs
@@ -68,16 +62,16 @@ fn typify_statement(
     typed: &mut tst::FuncDef,
 ) -> tst::Statement {
     println!("statement: {:?}", stmt);
-    match stmt {
-        ast::Statement::Void(expression) => {
+    match &stmt.body {
+        ast::StatementBody::Void(expression) => {
             tst::Statement::Void(Box::new(typify_expression(expression, fs, typed)))
         }
-        ast::Statement::VarDef(var_def) => tst::Statement::VarDef(tst::VarDef {
+        ast::StatementBody::VarDef(var_def) => tst::Statement::VarDef(tst::VarDef {
             is_val: var_def.is_val,
             value: Box::new(typify_expression(&var_def.value, fs, typed)),
             slot: var_def.var_key.get().unwrap(),
         }),
-        ast::Statement::Assign(assign) => {
+        ast::StatementBody::Assign(assign) => {
             let target = Box::new(typify_expression(&assign.target, fs, typed));
             let value = Box::new(typify_expression(&assign.value, fs, typed));
             tst::Statement::Assign(tst::Assign {
@@ -86,7 +80,7 @@ fn typify_statement(
                 typ: assign.typ,
             })
         }
-        ast::Statement::ForLoop(for_loop) => {
+        ast::StatementBody::ForLoop(for_loop) => {
             let var = for_loop.var_key.get().unwrap();
             let range = Box::new(typify_expression(&for_loop.range, fs, typed));
             let body = for_loop
@@ -96,7 +90,7 @@ fn typify_statement(
                 .collect();
             tst::Statement::ForLoop(tst::ForLoop { var, range, body })
         }
-        ast::Statement::WhileLoop(while_loop) => {
+        ast::StatementBody::WhileLoop(while_loop) => {
             let cond = Box::new(typify_expression(&while_loop.cond, fs, typed));
             let body = while_loop
                 .body
@@ -105,7 +99,7 @@ fn typify_statement(
                 .collect();
             tst::Statement::WhileLoop(tst::WhileLoop { cond, body })
         }
-        ast::Statement::IfStmt(if_stmt) => {
+        ast::StatementBody::IfStmt(if_stmt) => {
             let cond = Box::new(typify_expression(&if_stmt.cond, fs, typed));
             let body = if_stmt
                 .body
@@ -123,10 +117,10 @@ fn typify_statement(
                 else_body,
             })
         }
-        ast::Statement::Ret(expression) => {
+        ast::StatementBody::Ret(expression) => {
             tst::Statement::Ret(Box::new(typify_expression(expression, fs, typed)))
         }
-        ast::Statement::Empty => tst::Statement::Empty,
+        ast::StatementBody::Empty => tst::Statement::Empty,
     }
 }
 
@@ -250,11 +244,11 @@ fn typify_indexed(
     let indicies = indexed
         .indicies
         .iter()
-        .map(|index| match index {
-            ast::Index::Single(expression) => {
+        .map(|index| match &index.kind {
+            ast::IndexKind::Single(expression) => {
                 tst::Index::Single(Box::new(typify_expression(expression, fs, typed)))
             }
-            ast::Index::Sliced(start, end) => {
+            ast::IndexKind::Sliced(start, end) => {
                 let start = start
                     .as_ref()
                     .map(|e| Box::new(typify_expression(e, fs, typed)));
@@ -264,7 +258,7 @@ fn typify_indexed(
 
                 tst::Index::Sliced(start, end)
             }
-            ast::Index::Broadcast => tst::Index::Broadcast,
+            ast::IndexKind::Broadcast => tst::Index::Broadcast,
         })
         .collect();
     tst::Indexed { array, indicies }

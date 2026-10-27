@@ -24,30 +24,34 @@ Box<T>: Box<T> = {
 // Basics
 
 Type: TypeSig = {
-  <scalar:Ident> => TypeSig { <>, dims: Vec::new() },
-  <scalar:Ident> "[" <dims:Comma<Dim>> "]"
-    => TypeSig { <> },
+  <l: @L> <scalar:Ident> <r: @R> => TypeSig { scalar, dims: Vec::new(), span: l..r },
+  <l: @L> <scalar:Ident> "[" <dims:Comma<Dim>> "]" <r: @R>
+    => TypeSig { scalar, dims, span: l..r },
 }
 
+DimInner: SrcDimKind = {
+  <int_lit> => SrcDimKind::Sized(<>),
+  <name:Ident> => SrcDimKind::Generic(<>),
+  "." => SrcDimKind::Elided,
+}
 Dim: SrcDim = {
-  <int_lit> => SrcDim::Sized(<>),
-  <name:Ident> => SrcDim::Generic(<>),
-  "." => SrcDim::Elided,
+  <l: @L> <kind: DimInner> <r: @R> => SrcDim { kind, span: l..r }
 }
 
 pub Ident: Ident = {
-  <name:ident> => Ident { <> }
+  <l: @L> <name:ident> <r: @R> => Ident { name, span: l..r }
 }
 
 // Expressions
 
 Term: Expression = {
-  Literal => Expression::new(ExpressionBody::Literal(<>)),
-  Ident => Expression::new(ExpressionBody::Ident(IdentRef::new(<>))),
+  <l: @L> <lit:Literal> <r: @R> => Expression::new(ExpressionBody::Literal(lit), l..r),
+  <l: @L> <id:Ident> <r: @R> => Expression::new(ExpressionBody::Ident(IdentRef::new(id)), l..r),
   "(" <Expression> ")",
 
   // TODO: Eventually this will have to support arb expressions
-  <func: Ident> "(" <args: Comma<Expression>> ")" => Expression::new(ExpressionBody::Call(Call { <>, key: None.into() })),
+  <l: @L> <func: Ident> "(" <args: Comma<Expression>> ")" <r: @R>
+    => Expression::new(ExpressionBody::Call(Call { func, args, key: None.into() }), l..r),
 }
 
 Trm: Expr = { Term => Box::new(<>) }
@@ -57,43 +61,43 @@ Expression: Expression = {
   Term,
 
   #[precedence(level="1")]
-  Indexed => Expression::new(ExpressionBody::Indexed(<>)),
+  <l: @L> <i:Indexed> <r: @R> => Expression::new(ExpressionBody::Indexed(i), l..r),
 
   #[precedence(level="2")]
-  "!" <val: Expression>
-    => Expression::new(ExpressionBody::Call(Call::unop("!", <>))),
-  "-" <val: Expression>
-    => Expression::new(ExpressionBody::Call(Call::unop("-", <>))),
+  <@L> "!" <@R> <Expression> <@R>
+    => Call::unop("!", <>),
+  <@L> "-" <@R> <Expression> <@R>
+    => Call::unop("-", <>),
 
   #[precedence(level="3")] #[assoc(side="left")]
-  <lhs: Expression> "*" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("*", <>))),
-  <lhs: Expression> "/" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("/", <>))),
+  <@L> <Expression> <@L> "*" <@R> <Expression> <@R>
+    => Call::binop("*", <>),
+  <@L> <Expression> <@L> "/" <@R> <Expression> <@R>
+    => Call::binop("/", <>),
 
   #[precedence(level="4")] #[assoc(side="left")]
-  <lhs: Expression> "+" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("+", <>))),
-  <lhs: Expression> "-" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("-", <>))),
+  <@L> <Expression> <@L> "+" <@R> <Expression> <@R>
+    => Call::binop("+", <>),
+  <@L> <Expression> <@L> "-" <@R> <Expression> <@R>
+    => Call::binop("-", <>),
 
   #[precedence(level="5")] #[assoc(side="left")]
-  <lhs: Box<Expression>> ".." <rhs: Box<Expression>>
-    => Expression::new(ExpressionBody::Range(<>)),
+  <l: @L> <lhs: Box<Expression>> ".." <rhs: Box<Expression>> <r: @R>
+    => Expression::new(ExpressionBody::Range(lhs, rhs), l..r),
 
   #[precedence(level="6")] #[assoc(side="left")]
-  <lhs: Expression> "<" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("<", <>))),
-  <lhs: Expression> ">" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop(">", <>))),
-  <lhs: Expression> "<" "=" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("<=", <>))),
-  <lhs: Expression> ">" "=" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop(">=", <>))),
+  <@L> <Expression> <@L> "<" <@R> <Expression> <@R>
+    => Call::binop("<", <>),
+  <@L> <Expression> <@L> ">" <@R> <Expression> <@R>
+    => Call::binop(">", <>),
+  <@L> <Expression> <@L> "<" "=" <@R> <Expression> <@R>
+    => Call::binop("<=", <>),
+  <@L> <Expression> <@L> ">" "=" <@R> <Expression> <@R>
+    => Call::binop(">=", <>),
 
   #[precedence(level="7")] #[assoc(side="left")]
-  <lhs: Expression> "==" <rhs: Expression>
-    => Expression::new(ExpressionBody::Call(Call::binop("==", <>))),
+  <@L> <Expression> <@L> "==" <@R> <Expression> <@R>
+    => Call::binop("==", <>),
 }
 
 Expr: Expr = {
@@ -112,10 +116,13 @@ Indexed: Indexed = {
   <array: Trm> "[" <indicies: Comma<Index>> "]" => Indexed { <> }
 }
 
+IndexInner: IndexKind = {
+  <Expr> => IndexKind::Single(<>),
+  "." => IndexKind::Broadcast,
+  <Expr?> ":" <Expr?> => IndexKind::Sliced(<>),
+}
 Index: Index = {
-  <Expr> => Index::Single(<>),
-  "." => Index::Broadcast,
-  <Expr?> ":" <Expr?> => Index::Sliced(<>),
+  <l: @L> <kind: IndexInner> <r: @R> => Index { kind, span: l..r }
 }
 
 // Statements
@@ -129,18 +136,24 @@ Block: Vec<Statement> = {
 }
 
 
+SimpleStatementInner: StatementBody = {
+  <Expr> => StatementBody::Void(<>),
+  VarDef => StatementBody::VarDef(<>),
+  Assign => StatementBody::Assign(<>),
+  "ret" <Expr> => StatementBody::Ret(<>),
+  "pass" => StatementBody::Empty,
+}
 SimpleStatement: Statement = {
-  <Expr> => Statement::Void(<>),
-  VarDef => Statement::VarDef(<>),
-  Assign => Statement::Assign(<>),
-  "ret" <Expr> => Statement::Ret(<>),
-  "pass" => Statement::Empty,
+  <l: @L> <body: SimpleStatementInner> <r: @R> => Statement { body, span: l..r }
 }
 
+ComplexStatementInner: StatementBody = {
+  ForLoop => StatementBody::ForLoop(<>),
+  WhileLoop => StatementBody::WhileLoop(<>),
+  IfStmt => StatementBody::IfStmt(<>),
+}
 ComplexStatement: Statement = {
-  ForLoop => Statement::ForLoop(<>),
-  WhileLoop => Statement::WhileLoop(<>),
-  IfStmt => Statement::IfStmt(<>),
+  <l: @L> <body: ComplexStatementInner> <r: @R> => Statement { body, span: l..r }
 }
 
 Statement: Statement = {

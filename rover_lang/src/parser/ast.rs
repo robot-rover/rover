@@ -4,9 +4,7 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    VariableRef,
-    indices::{CallKey, LocalVarKey, ProgramFnKey},
-    typing::TypeKey,
+    VariableRef, error::Span, indices::{CallKey, LocalVarKey, ProgramFnKey}, typing::TypeKey,
 };
 
 // Basics
@@ -15,10 +13,17 @@ use crate::{
 pub struct TypeSig {
     pub scalar: Ident,
     pub dims: Vec<SrcDim>,
+    pub span: Span,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum SrcDim {
+pub struct SrcDim {
+    pub kind: SrcDimKind,
+    pub span: Span,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum SrcDimKind {
     Sized(i64),
     Generic(Ident),
     Elided,
@@ -27,20 +32,23 @@ pub enum SrcDim {
 #[derive(Hash, PartialEq, Eq, Debug, Serialize, Deserialize, Clone)]
 pub struct Ident {
     pub name: String,
+    pub span: Span,
 }
 
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Expression {
     pub body: ExpressionBody,
+    pub span: Span,
     #[serde(skip)]
     pub typ: Cell<Option<TypeKey>>,
 }
 
 impl Expression {
-    pub fn new(body: ExpressionBody) -> Self {
+    pub fn new(body: ExpressionBody, span: Span) -> Self {
         Expression {
             body,
+            span,
             typ: None.into(),
         }
     }
@@ -89,7 +97,12 @@ pub struct Indexed {
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum Index {
+pub struct Index {
+    pub kind: IndexKind,
+    pub span: Span,
+}
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum IndexKind {
     Single(Expr),
     Sliced(Option<Expr>, Option<Expr>),
     Broadcast,
@@ -103,31 +116,41 @@ pub struct Call {
 }
 
 impl Call {
-    pub fn binop(op: &str, lhs: Expression, rhs: Expression) -> Self {
-        Call {
+    pub fn binop(op: &str, start: usize, lhs: Expression, op_start: usize, op_end: usize, rhs: Expression, end: usize) -> Expression {
+        let call = Call {
             func: Ident {
                 name: op.to_owned(),
+                span: op_start..op_end,
             },
             args: vec![lhs, rhs],
             key: None.into(),
-        }
+        };
+        Expression::new(ExpressionBody::Call(call), start..end)
     }
 
-    pub fn unop(op: &str, val: Expression) -> Self {
-        Call {
+    pub fn unop(op: &str, start: usize, op_end: usize, val: Expression, end: usize) -> Expression {
+        let call = Call {
             func: Ident {
                 name: op.to_owned(),
+                span: start..op_end,
             },
             args: vec![val],
             key: None.into(),
-        }
+        };
+        Expression::new(ExpressionBody::Call(call), start..end)
     }
 }
 
 // Statements
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
-pub enum Statement {
+pub struct Statement {
+    pub body: StatementBody,
+    pub span: Span,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub enum StatementBody {
     Void(Expr),
     VarDef(VarDef),
     Assign(Assign),
