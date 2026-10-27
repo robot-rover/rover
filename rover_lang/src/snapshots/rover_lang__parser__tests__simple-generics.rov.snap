@@ -1,173 +1,247 @@
 ---
 source: rover_lang/src/parser.rs
-expression: parser test for simple/generics.rov
+expression: actual_data
 ---
 functions:
   - is_pure: true
     name:
       name: cmp
+      span: "#"
     generics:
       - name: T
+        span: "#"
     args:
       - - name: l
+          span: "#"
         - scalar:
             name: T
+            span: "#"
           dims: []
+          span: "#"
       - - name: r
+          span: "#"
         - scalar:
             name: T
+            span: "#"
           dims: []
+          span: "#"
     ret_type:
       scalar:
         name: T
+        span: "#"
       dims: []
+      span: "#"
     body:
-      - IfStmt:
-          cond:
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "<"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: l
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: r
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
+            body:
+              - body:
+                  Ret:
+                    body:
+                      Call:
+                        func:
+                          name: "-"
+                          span: "#"
+                        args:
+                          - body:
+                              Call:
+                                func:
+                                  name: one
+                                  span: "#"
+                                args: []
+                                key: ~
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: ">"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: r
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: l
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
+            body:
+              - body:
+                  Ret:
+                    body:
+                      Call:
+                        func:
+                          name: one
+                          span: "#"
+                        args: []
+                        key: ~
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"
+      - body:
+          Ret:
             body:
               Call:
                 func:
-                  name: "<"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: l
-                  - body:
-                      Ident:
-                        ident:
-                          name: r
+                  name: zero
+                  span: "#"
+                args: []
                 key: ~
-          body:
-            - Ret:
-                body:
-                  Call:
-                    func:
-                      name: "-"
-                    args:
-                      - body:
-                          Call:
-                            func:
-                              name: one
-                            args: []
-                            key: ~
-                    key: ~
-          else_body: []
-      - IfStmt:
-          cond:
-            body:
-              Call:
-                func:
-                  name: ">"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: r
-                  - body:
-                      Ident:
-                        ident:
-                          name: l
-                key: ~
-          body:
-            - Ret:
-                body:
-                  Call:
-                    func:
-                      name: one
-                    args: []
-                    key: ~
-          else_body: []
-      - Ret:
-          body:
-            Call:
-              func:
-                name: zero
-              args: []
-              key: ~
+            span: "#"
+        span: "#"
   - is_pure: true
     name:
       name: one
+      span: "#"
     generics: []
     args: []
     ret_type:
       scalar:
         name: int
+        span: "#"
       dims: []
+      span: "#"
     body:
-      - Ret:
-          body:
-            Literal:
-              Int: 1
+      - body:
+          Ret:
+            body:
+              Literal:
+                Int: 1
+            span: "#"
+        span: "#"
   - is_pure: true
     name:
       name: zero
+      span: "#"
     generics: []
     args: []
     ret_type:
       scalar:
         name: int
+        span: "#"
       dims: []
+      span: "#"
     body:
-      - Ret:
-          body:
-            Literal:
-              Int: 0
+      - body:
+          Ret:
+            body:
+              Literal:
+                Int: 0
+            span: "#"
+        span: "#"
   - is_pure: false
     name:
       name: main
+      span: "#"
     generics: []
     args: []
     ret_type: ~
     body:
-      - IfStmt:
-          cond:
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "=="
+                    span: "#"
+                  args:
+                    - body:
+                        Call:
+                          func:
+                            name: cmp
+                            span: "#"
+                          args:
+                            - body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 3
+                              span: "#"
+                          key: ~
+                      span: "#"
+                    - body:
+                        Call:
+                          func:
+                            name: "-"
+                            span: "#"
+                          args:
+                            - body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                          key: ~
+                      span: "#"
+                  key: ~
+              span: "#"
             body:
-              Call:
-                func:
-                  name: "=="
-                args:
-                  - body:
+              - body:
+                  Void:
+                    body:
                       Call:
                         func:
-                          name: cmp
+                          name: print
+                          span: "#"
                         args:
                           - body:
                               Literal:
-                                Int: 1
-                          - body:
-                              Literal:
-                                Int: 3
+                                String: "\"Yes!\""
+                            span: "#"
                         key: ~
-                  - body:
+                    span: "#"
+                span: "#"
+            else_body:
+              - body:
+                  Void:
+                    body:
                       Call:
                         func:
-                          name: "-"
+                          name: print
+                          span: "#"
                         args:
                           - body:
                               Literal:
-                                Int: 1
+                                String: "\"No!\""
+                            span: "#"
                         key: ~
-                key: ~
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"Yes!\""
-                    key: ~
-          else_body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"No!\""
-                    key: ~
+                    span: "#"
+                span: "#"
+        span: "#"

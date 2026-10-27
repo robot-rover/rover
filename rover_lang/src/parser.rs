@@ -21,13 +21,14 @@ mod tests {
 
     fn parser_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");
-        let test_desc = format!("parser test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);
 
         let actual_data = grammar::ProgramParser::new().parse(lexer).unwrap();
 
-        insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
+        insta::assert_yaml_snapshot!(test_name, actual_data, {
+            ".**.span" => "#"
+        });
     }
     test_simple!(parser_test);
 

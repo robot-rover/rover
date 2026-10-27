@@ -7,13 +7,16 @@ functions:
     is_pure: true
     generics:
       - name: T
+        span: "#"
     named_dims: []
     args:
       - - name: l
+          span: "#"
         - scalar:
             TyVar: 0
           dims: []
       - - name: r
+          span: "#"
         - scalar:
             TyVar: 0
           dims: []

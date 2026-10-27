@@ -119,7 +119,11 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     }
 
     pub fn parse_type_sig(&self, sig: &'ast TypeSig) -> ResolvedType {
-        let TypeSig { scalar, dims, span: _ } = sig;
+        let TypeSig {
+            scalar,
+            dims,
+            span: _,
+        } = sig;
         let scalar = *self
             .types_vis
             .get(scalar.name.as_str())

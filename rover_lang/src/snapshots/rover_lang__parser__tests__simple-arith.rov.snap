@@ -1,343 +1,493 @@
 ---
 source: rover_lang/src/parser.rs
-expression: parser test for simple/arith.rov
+expression: actual_data
 ---
 functions:
   - is_pure: true
     name:
       name: fib
+      span: "#"
     generics: []
     args:
       - - name: i
+          span: "#"
         - scalar:
             name: int
+            span: "#"
           dims: []
+          span: "#"
     ret_type:
       scalar:
         name: int
+        span: "#"
       dims: []
+      span: "#"
     body:
-      - IfStmt:
-          cond:
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "<"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Literal:
+                          Int: 0
+                      span: "#"
+                  key: ~
+              span: "#"
             body:
-              Call:
-                func:
-                  name: "<"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: i
-                  - body:
+              - body:
+                  Ret:
+                    body:
                       Literal:
                         Int: 0
-                key: ~
-          body:
-            - Ret:
-                body:
-                  Literal:
-                    Int: 0
-          else_body: []
-      - IfStmt:
-          cond:
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "=="
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Literal:
+                          Int: 1
+                      span: "#"
+                  key: ~
+              span: "#"
+            body:
+              - body:
+                  Ret:
+                    body:
+                      Literal:
+                        Int: 1
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"
+      - body:
+          Ret:
             body:
               Call:
                 func:
-                  name: "=="
+                  name: +
+                  span: "#"
                 args:
                   - body:
-                      Ident:
-                        ident:
-                          name: i
+                      Call:
+                        func:
+                          name: fib
+                          span: "#"
+                        args:
+                          - body:
+                              Call:
+                                func:
+                                  name: "-"
+                                  span: "#"
+                                args:
+                                  - body:
+                                      Ident:
+                                        ident:
+                                          name: i
+                                          span: "#"
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Int: 1
+                                    span: "#"
+                                key: ~
+                            span: "#"
+                        key: ~
+                    span: "#"
                   - body:
-                      Literal:
-                        Int: 1
+                      Call:
+                        func:
+                          name: fib
+                          span: "#"
+                        args:
+                          - body:
+                              Call:
+                                func:
+                                  name: "-"
+                                  span: "#"
+                                args:
+                                  - body:
+                                      Ident:
+                                        ident:
+                                          name: i
+                                          span: "#"
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Int: 2
+                                    span: "#"
+                                key: ~
+                            span: "#"
+                        key: ~
+                    span: "#"
                 key: ~
-          body:
-            - Ret:
-                body:
-                  Literal:
-                    Int: 1
-          else_body: []
-      - Ret:
-          body:
-            Call:
-              func:
-                name: +
-              args:
-                - body:
-                    Call:
-                      func:
-                        name: fib
-                      args:
-                        - body:
-                            Call:
-                              func:
-                                name: "-"
-                              args:
-                                - body:
-                                    Ident:
-                                      ident:
-                                        name: i
-                                - body:
-                                    Literal:
-                                      Int: 1
-                              key: ~
-                      key: ~
-                - body:
-                    Call:
-                      func:
-                        name: fib
-                      args:
-                        - body:
-                            Call:
-                              func:
-                                name: "-"
-                              args:
-                                - body:
-                                    Ident:
-                                      ident:
-                                        name: i
-                                - body:
-                                    Literal:
-                                      Int: 2
-                              key: ~
-                      key: ~
-              key: ~
+            span: "#"
+        span: "#"
   - is_pure: false
     name:
       name: main
+      span: "#"
     generics: []
     args: []
     ret_type: ~
     body:
-      - VarDef:
-          is_val: true
-          name:
-            name: a
-          typ: ~
-          value:
+      - body:
+          VarDef:
+            is_val: true
+            name:
+              name: a
+              span: "#"
+            typ: ~
+            value:
+              body:
+                Literal:
+                  Int: 2
+              span: "#"
+        span: "#"
+      - body:
+          VarDef:
+            is_val: true
+            name:
+              name: b
+              span: "#"
+            typ: ~
+            value:
+              body:
+                Literal:
+                  Int: 2
+              span: "#"
+        span: "#"
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "=="
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: a
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: b
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
             body:
-              Literal:
-                Int: 2
-      - VarDef:
-          is_val: true
-          name:
-            name: b
-          typ: ~
-          value:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"Yes!\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+            else_body:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"No!\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+        span: "#"
+      - body:
+          VarDef:
+            is_val: false
+            name:
+              name: i
+              span: "#"
+            typ: ~
+            value:
+              body:
+                Literal:
+                  Int: 0
+              span: "#"
+        span: "#"
+      - body:
+          WhileLoop:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "<"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Literal:
+                          Int: 10
+                      span: "#"
+                  key: ~
+              span: "#"
             body:
-              Literal:
-                Int: 2
-      - IfStmt:
-          cond:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"#\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+              - body:
+                  Assign:
+                    target:
+                      body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    typ: Assign
+                    value:
+                      body:
+                        Call:
+                          func:
+                            name: +
+                            span: "#"
+                          args:
+                            - body:
+                                Ident:
+                                  ident:
+                                    name: i
+                                    span: "#"
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                          key: ~
+                      span: "#"
+                span: "#"
+        span: "#"
+      - body:
+          Void:
             body:
               Call:
                 func:
-                  name: "=="
+                  name: print
+                  span: "#"
                 args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: a
-                  - body:
-                      Ident:
-                        ident:
-                          name: b
-                key: ~
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"Yes!\""
-                    key: ~
-          else_body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"No!\""
-                    key: ~
-      - VarDef:
-          is_val: false
-          name:
-            name: i
-          typ: ~
-          value:
-            body:
-              Literal:
-                Int: 0
-      - WhileLoop:
-          cond:
-            body:
-              Call:
-                func:
-                  name: "<"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: i
                   - body:
                       Literal:
-                        Int: 10
+                        String: "\" \""
+                    span: "#"
                 key: ~
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"#\""
-                    key: ~
-            - Assign:
-                target:
-                  body:
-                    Ident:
-                      ident:
-                        name: i
-                typ: Assign
-                value:
-                  body:
-                    Call:
-                      func:
-                        name: +
-                      args:
-                        - body:
-                            Ident:
-                              ident:
-                                name: i
-                        - body:
-                            Literal:
-                              Int: 1
-                      key: ~
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Literal:
-                      String: "\" \""
-              key: ~
-      - VarDef:
-          is_val: true
-          name:
-            name: fib4
-          typ: ~
-          value:
+            span: "#"
+        span: "#"
+      - body:
+          VarDef:
+            is_val: true
+            name:
+              name: fib4
+              span: "#"
+            typ: ~
+            value:
+              body:
+                Call:
+                  func:
+                    name: fib
+                    span: "#"
+                  args:
+                    - body:
+                        Literal:
+                          Int: 4
+                      span: "#"
+                  key: ~
+              span: "#"
+        span: "#"
+      - body:
+          Assign:
+            target:
+              body:
+                Ident:
+                  ident:
+                    name: i
+                    span: "#"
+              span: "#"
+            typ: Assign
+            value:
+              body:
+                Literal:
+                  Int: 0
+              span: "#"
+        span: "#"
+      - body:
+          WhileLoop:
+            cond:
+              body:
+                Call:
+                  func:
+                    name: "<"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: fib4
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
             body:
-              Call:
-                func:
-                  name: fib
-                args:
-                  - body:
-                      Literal:
-                        Int: 4
-                key: ~
-      - Assign:
-          target:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"f\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+              - body:
+                  Assign:
+                    target:
+                      body:
+                        Ident:
+                          ident:
+                            name: i
+                            span: "#"
+                      span: "#"
+                    typ: Assign
+                    value:
+                      body:
+                        Call:
+                          func:
+                            name: +
+                            span: "#"
+                          args:
+                            - body:
+                                Ident:
+                                  ident:
+                                    name: i
+                                    span: "#"
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                          key: ~
+                      span: "#"
+                span: "#"
+        span: "#"
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Literal:
+                  Boolean: true
+              span: "#"
             body:
-              Ident:
-                ident:
-                  name: i
-          typ: Assign
-          value:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"true\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"
+      - body:
+          IfStmt:
+            cond:
+              body:
+                Literal:
+                  Boolean: false
+              span: "#"
             body:
-              Literal:
-                Int: 0
-      - WhileLoop:
-          cond:
-            body:
-              Call:
-                func:
-                  name: "<"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: i
-                  - body:
-                      Ident:
-                        ident:
-                          name: fib4
-                key: ~
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"f\""
-                    key: ~
-            - Assign:
-                target:
-                  body:
-                    Ident:
-                      ident:
-                        name: i
-                typ: Assign
-                value:
-                  body:
-                    Call:
-                      func:
-                        name: +
-                      args:
-                        - body:
-                            Ident:
-                              ident:
-                                name: i
-                        - body:
-                            Literal:
-                              Int: 1
-                      key: ~
-      - IfStmt:
-          cond:
-            body:
-              Literal:
-                Boolean: true
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"true\""
-                    key: ~
-          else_body: []
-      - IfStmt:
-          cond:
-            body:
-              Literal:
-                Boolean: false
-          body:
-            - Void:
-                body:
-                  Call:
-                    func:
-                      name: print
-                    args:
-                      - body:
-                          Literal:
-                            String: "\"false\""
-                    key: ~
-          else_body: []
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"false\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+            else_body: []
+        span: "#"

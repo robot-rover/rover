@@ -99,16 +99,19 @@ impl<'a, S> FuncType<S> {
         }
     }
 
-    pub fn convert_idents<N: From<S>>(self) -> FuncType<N> {
+    pub fn convert_idents<F, N>(&self, mut f: F) -> FuncType<N>
+    where
+        F: FnMut(&S) -> N,
+    {
         FuncType {
             args: self
                 .args
-                .into_iter()
-                .map(|(name, ty)| (N::from(name), ty))
+                .iter()
+                .map(|(name, ty)| (f(name), ty.clone()))
                 .collect(),
-            generics: self.generics.into_iter().map(N::from).collect(),
-            named_dims: self.named_dims.into_iter().map(N::from).collect(),
-            ret: self.ret,
+            generics: self.generics.iter().map(&mut f).collect(),
+            named_dims: self.named_dims.iter().map(&mut f).collect(),
+            ret: self.ret.clone(),
         }
     }
 }

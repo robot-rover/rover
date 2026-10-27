@@ -4,7 +4,10 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    VariableRef, error::Span, indices::{CallKey, LocalVarKey, ProgramFnKey}, typing::TypeKey,
+    VariableRef,
+    error::Span,
+    indices::{CallKey, LocalVarKey, ProgramFnKey},
+    typing::TypeKey,
 };
 
 // Basics
@@ -116,7 +119,15 @@ pub struct Call {
 }
 
 impl Call {
-    pub fn binop(op: &str, start: usize, lhs: Expression, op_start: usize, op_end: usize, rhs: Expression, end: usize) -> Expression {
+    pub fn binop(
+        op: &str,
+        start: usize,
+        lhs: Expression,
+        op_start: usize,
+        op_end: usize,
+        rhs: Expression,
+        end: usize,
+    ) -> Expression {
         let call = Call {
             func: Ident {
                 name: op.to_owned(),

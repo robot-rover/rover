@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/codegen/ir.rs
-expression: codegen ir test for simple/arith.rov
+expression: ir_functions
 ---
 functions:
   - name: main
@@ -304,6 +304,7 @@ functions:
     is_pure: true
     args:
       - - name: i
+          span: "#"
         - 0
     ret_type: 0
     body:

@@ -9,6 +9,7 @@ functions:
     named_dims: []
     args:
       - - name: i
+          span: "#"
         - scalar: Integral
           dims: []
     ret_type:

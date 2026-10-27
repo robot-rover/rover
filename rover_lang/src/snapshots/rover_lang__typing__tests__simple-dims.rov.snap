@@ -9,9 +9,11 @@ functions:
     named_dims: []
     args:
       - - name: a
+          span: "#"
         - scalar: Integral
           dims: []
       - - name: b
+          span: "#"
         - scalar: Integral
           dims: []
     ret_type:
@@ -108,13 +110,16 @@ functions:
     is_pure: true
     generics:
       - name: T
+        span: "#"
     named_dims: []
     args:
       - - name: a
+          span: "#"
         - scalar:
             TyVar: 0
           dims: []
       - - name: b
+          span: "#"
         - scalar:
             TyVar: 0
           dims: []
@@ -170,12 +175,15 @@ functions:
     generics: []
     named_dims:
       - name: N
+        span: "#"
     args:
       - - name: a
+          span: "#"
         - scalar: Integral
           dims:
             - Variable: 0
       - - name: b
+          span: "#"
         - scalar: Integral
           dims:
             - Variable: 0
@@ -275,10 +283,13 @@ functions:
     is_pure: true
     generics:
       - name: T
+        span: "#"
     named_dims:
       - name: N
+        span: "#"
     args:
       - - name: a
+          span: "#"
         - scalar:
             TyVar: 0
           dims:
@@ -416,15 +427,20 @@ functions:
     generics: []
     named_dims:
       - name: I
+        span: "#"
       - name: J
+        span: "#"
       - name: K
+        span: "#"
     args:
       - - name: a
+          span: "#"
         - scalar: Rational
           dims:
             - Variable: 0
             - Variable: 1
       - - name: b
+          span: "#"
         - scalar: Rational
           dims:
             - Variable: 1
@@ -839,8 +855,10 @@ functions:
     generics: []
     named_dims:
       - name: N
+        span: "#"
     args:
       - - name: a
+          span: "#"
         - scalar: Integral
           dims:
             - Variable: 0
@@ -1158,6 +1176,7 @@ functions:
     named_dims: []
     args:
       - - name: maybe_tim
+          span: "#"
         - scalar: String
           dims: []
     ret_type:

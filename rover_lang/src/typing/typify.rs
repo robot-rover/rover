@@ -13,7 +13,7 @@ use crate::{
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
-    func_type: &FuncType<Ident>,
+    func_type: &FuncType<&'ast Ident>,
     fs: &mut FuncScope,
 ) -> tst::FuncDef {
     let args = func
@@ -23,7 +23,7 @@ pub fn typify_function<'ast>(
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
-    let named_dims = func_type.named_dims.clone();
+    let named_dims = func_type.named_dims.iter().map(|&id| id.clone()).collect();
 
     // TODO: don't clone here when resolve and friends can be called on just `vals`
     let locals = fs

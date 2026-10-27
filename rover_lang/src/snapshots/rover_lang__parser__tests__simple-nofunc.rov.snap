@@ -1,22 +1,28 @@
 ---
 source: rover_lang/src/parser.rs
-expression: parser test for simple/nofunc.rov
+expression: actual_data
 ---
 functions:
   - is_pure: false
     name:
       name: main
+      span: "#"
     generics: []
     args: []
     ret_type: ~
     body:
-      - Void:
-          body:
-            Call:
-              func:
-                name: print
-              args:
-                - body:
-                    Literal:
-                      String: "\"Greta loves Sam\""
-              key: ~
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: print
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        String: "\"Greta loves Sam\""
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"

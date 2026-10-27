@@ -40,9 +40,10 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         .iter_enumerated()
         .map(|(key, f)| {
             let func_ty = ty_env.as_scope().parse_func_type(f);
-            let func_key = functions.push((ModuleFnKind::ProgramFn(key), todo!("{:?}", func_ty)));
+            let func_ty_str = func_ty.convert_idents(|id| id.name.as_str());
+            let func_key = functions.push((ModuleFnKind::ProgramFn(key), func_ty_str));
             function_vis.insert(f.name.name.as_str(), func_key);
-            (f, func_key)
+            (f, func_ty)
         })
         .collect::<Vec<_>>();
 
@@ -55,12 +56,12 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
 
     let typed_funcs = prog_funcs
         .into_iter()
-        .map(|(func, func_key)| {
+        .map(|(func, func_ty)| {
             let mut fs = visit_function(&ms, func);
 
             solve_constraints(&mut fs);
 
-            typify_function(func, todo!("{:?}", &ms.functions[func_key].1), &mut fs)
+            typify_function(func, &func_ty, &mut fs)
         })
         .collect();
 
@@ -88,7 +89,8 @@ mod tests {
         let typed_tree = check_program(&tree);
 
         insta::assert_yaml_snapshot!(test_name, typed_tree, {
-            ".**.body.func" => "#"
+            ".**.body.func" => "#",
+            ".**.span" => "#"
         });
     }
 

@@ -181,7 +181,8 @@ impl<'a> Lexer<'a> {
             if st_amt > amt {
                 closed = true;
                 // TODO: Indicies
-                self.peeked.push((Token::CloseBlock, whitespace_span.clone()));
+                self.peeked
+                    .push((Token::CloseBlock, whitespace_span.clone()));
             } else {
                 self.indent_stack.push(st_amt);
                 break;
@@ -189,7 +190,8 @@ impl<'a> Lexer<'a> {
         }
 
         if self.current_indent() < amt && !closed {
-            self.peeked.push((Token::OpenBlock, whitespace_span.clone()));
+            self.peeked
+                .push((Token::OpenBlock, whitespace_span.clone()));
             self.indent_stack.push(amt);
         }
 

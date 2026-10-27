@@ -167,7 +167,9 @@ mod tests {
         let _ir_main_key = builder.translate(tst_main_key);
         let ir_functions = builder.finish();
 
-        insta::assert_yaml_snapshot!(test_name, ir_functions, &test_desc);
+        insta::assert_yaml_snapshot!(test_name, ir_functions, {
+            ".**.span" => "#"
+        });
     }
 
     test_simple!(sample_test);
