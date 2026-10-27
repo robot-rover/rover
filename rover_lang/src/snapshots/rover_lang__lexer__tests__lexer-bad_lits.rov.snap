@@ -1,0 +1,31 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for lexer/bad_lits.rov
+---
+Error: Invalid whitespace
+   ,-[ lexer/bad_lits.rov:1:1 ]
+   |
+ 1 |               # this is allowed
+   | ^^^^^^^|^^^^^^
+   |        `-------- Here
+   |
+   | Note: This indentation level does not match any blocks above it
+---'
+Error: Invalid integer literal
+   ,-[ lexer/bad_lits.rov:6:11 ]
+   |
+ 6 |   let b = 10000000000000000000000000000000
+   |           ^^^^^^^^^^^^^^^^|^^^^^^^^^^^^^^^
+   |                           `----------------- Here
+   |
+   | Note: number too large to fit in target type
+---'
+Error: Invalid integer literal
+   ,-[ lexer/bad_lits.rov:7:12 ]
+   |
+ 7 |   let c = -1000000000000000000000000000000
+   |            ^^^^^^^^^^^^^^^|^^^^^^^^^^^^^^^
+   |                           `----------------- Here
+   |
+   | Note: number too large to fit in target type
+---'

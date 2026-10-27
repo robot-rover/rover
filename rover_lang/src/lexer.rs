@@ -20,9 +20,9 @@ pub enum LexerError {
 #[derive(Default, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SpannedLexerError {
     #[serde(skip)]
-    error: LexerError,
+    pub error: LexerError,
     #[serde(with = "crate::util::range_serde")]
-    span: Range<usize>,
+    pub span: Range<usize>,
 }
 
 #[derive(Clone, Debug, Logos, PartialEq, Serialize, Deserialize)]
@@ -123,7 +123,10 @@ pub enum Token {
 
 pub type Spanned<Tok, Loc, Error> = Result<(Loc, Tok, Loc), Error>;
 
-fn in_span(res: Result<Token, LexerError>, span: Range<usize>) -> Spanned<Token, usize, SpannedLexerError> {
+fn in_span(
+    res: Result<Token, LexerError>,
+    span: Range<usize>,
+) -> Spanned<Token, usize, SpannedLexerError> {
     match res {
         Ok(tok) => Ok((span.start, tok, span.end)),
         Err(error) => Err(SpannedLexerError { error, span }),
@@ -163,7 +166,7 @@ impl<'a> Lexer<'a> {
                 Some(Ok(Token::NewlineIndent(new_amt))) => {
                     amt = new_amt;
                     whitespace_span = self.span();
-                },
+                }
                 Some(Ok(other_tok)) => {
                     self.peeked.push((other_tok, self.span()));
                     break;
@@ -191,7 +194,9 @@ impl<'a> Lexer<'a> {
         }
 
         let res = if self.current_indent() != amt {
-            // TODO: Recover to next reasonable whitespace
+            // Don't include the newline character
+            whitespace_span.start += 1;
+            self.indent_stack.push(amt);
             Err(LexerError::WhitespaceError)
         } else {
             Ok(Token::Newline)
@@ -213,7 +218,7 @@ impl<'a> Iterator for Lexer<'a> {
         let next = loop {
             match self.logos.next()? {
                 Ok(Token::Whitespace) if self.first => break Err(LexerError::WhitespaceError),
-                Ok(Token::Whitespace) => {},
+                Ok(Token::Whitespace) => {}
                 other => break other,
             }
         };
@@ -226,16 +231,18 @@ impl<'a> Iterator for Lexer<'a> {
         } else {
             Some(in_span(next, self.span()))
         }
-
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{Lexer, lexer::Token, test_lexer, test_simple};
+    use ariadne::{CharSet, Config, Source};
+    use itertools::Itertools;
+
+    use crate::{Lexer, error::render_lexer_error, test_lexer, test_simple, test_util::{test_config, trim_ends}};
 
     fn lexer_test(file_name: &str, file_contents: &str) {
-        let test_name = format!("lexer-{}", file_name.replace("/", "-"));
+        let test_name = file_name.replace("/", "-");
         let test_desc = format!("lexer test for {}", file_name);
 
         let tokens = Lexer::new(file_contents);
@@ -243,17 +250,34 @@ mod tests {
         let actual_data = tokens
             .into_iter()
             .map(|res| res.map(|(_s, tok, _e)| tok))
-            .collect::<Vec<_>>();
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap();
 
-        if let Ok(clean) = actual_data.iter().cloned().collect::<Result<Vec<_>, _>>() {
-            insta::assert_yaml_snapshot!(test_name, clean, &test_desc);
-        } else {
-            insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
-        }
+        insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
-
     test_simple!(lexer_test);
 
-    // TODO: should render compiler errors for these ones
-    test_lexer!(lexer_test);
+    fn error_test(file_name: &str, file_contents: &str) {
+        let test_name = file_name.replace("/", "-");
+        let test_desc = format!("lexer test for {}", file_name);
+
+        let tokens = Lexer::new(file_contents);
+
+        let errors = tokens.into_iter().filter_map(|res| res.err()).collect_vec();
+
+        let mut report = Vec::new();
+        let config = test_config();
+
+        for error in errors {
+            let message = render_lexer_error(&error, file_name, config);
+            message
+                .write_for_stdout((file_name, Source::from(file_contents)), &mut report)
+                .unwrap();
+        }
+
+        let report_string = trim_ends(String::from_utf8(report).unwrap());
+
+        insta::assert_snapshot!(test_name, report_string, &test_desc);
+    }
+    test_lexer!(error_test);
 }

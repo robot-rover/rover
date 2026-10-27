@@ -2,6 +2,7 @@ def main():
   if true:
     while false:
    print("I'm evil")
+   print("But I'm okay!")
   else:
     ret
  ret

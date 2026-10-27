@@ -1,0 +1,22 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for lexer/bad_indent.rov
+---
+Error: Invalid whitespace
+   ,-[ lexer/bad_indent.rov:4:1 ]
+   |
+ 4 |    print("I'm evil")
+   | ^|^
+   |  `--- Here
+   |
+   | Note: This indentation level does not match any blocks above it
+---'
+Error: Invalid whitespace
+   ,-[ lexer/bad_indent.rov:8:1 ]
+   |
+ 8 |  ret
+   | |
+   | `-- Here
+   |
+   | Note: This indentation level does not match any blocks above it
+---'

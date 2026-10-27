@@ -22,7 +22,7 @@ mod tests {
     use crate::test_simple;
 
     fn sample_test(file_name: &str, file_contents: &str) {
-        let test_name = format!("parser-{}", file_name.replace("/", "-"));
+        let test_name = file_name.replace("/", "-");
         let test_desc = format!("parser test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);

@@ -1,0 +1,7 @@
+              # this is allowed
+              print("But this isn't!")
+
+proc main():
+  let a = 1.0
+  let b = 10000000000000000000000000000000
+  let c = -1000000000000000000000000000000

@@ -1,4 +1,5 @@
 mod codegen;
+mod error;
 mod indices;
 mod lexer;
 mod multi;
@@ -17,17 +18,17 @@ pub use typing::*;
 #[macro_use]
 mod test_macro;
 
-pub fn add(left: u64, right: u64) -> u64 {
-    left + right
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
+mod test_util {
+    use ariadne::{CharSet, Config};
 
-    #[test]
-    fn it_works() {
-        let result = add(2, 2);
-        assert_eq!(result, 4);
+    pub fn test_config() -> Config {
+        Config::new()
+            .with_color(false)
+            .with_char_set(CharSet::Ascii)
+    }
+
+    pub fn trim_ends(s: String) -> String {
+        s.lines().map(|l| l.trim_end()).collect::<Vec<&str>>().join("\n")
     }
 }

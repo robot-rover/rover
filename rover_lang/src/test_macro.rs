@@ -32,6 +32,11 @@ macro_rules! test_lexer {
         fn bad_indent() {
             $func(BAD_INDENT_PATH, BAD_INDENT_CONTENTS);
         }
+
+        #[test]
+        fn bad_lits() {
+            $func(BAD_LITS_PATH, BAD_LITS_CONTENTS);
+        }
     };
 }
 
@@ -52,5 +57,8 @@ pub mod data {
     pub mod lexer {
         pub const BAD_INDENT_PATH: &str = "lexer/bad_indent.rov";
         pub const BAD_INDENT_CONTENTS: &str = include_str!("../../samples/lexer/bad_indent.rov");
+
+        pub const BAD_LITS_PATH: &str = "lexer/bad_lits.rov";
+        pub const BAD_LITS_CONTENTS: &str = include_str!("../../samples/lexer/bad_lits.rov");
     }
 }
