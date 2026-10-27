@@ -119,7 +119,7 @@ mod tests {
         codegen::{ir::translate::IrBuilder, runtime::RuntimeFn},
         lexer,
         parser::grammar,
-        test_foreach,
+        test_simple,
     };
 
     static TEST_STDOUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
@@ -167,5 +167,5 @@ mod tests {
         insta::assert_snapshot!(test_name, result_string, &test_desc);
     }
 
-    test_foreach!(sample_test);
+    test_simple!(sample_test);
 }

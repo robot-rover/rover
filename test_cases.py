@@ -8,6 +8,7 @@ from tqdm import tqdm
 SAMPLES = Path('samples')
 MACRO_FILE = Path('rover_lang/src/test_macro.rs')
 CONTENTS_REL_PATH = "../../samples"
+INDENT = ' '*4
 
 class Script:
     def __init__(self, path):
@@ -16,15 +17,15 @@ class Script:
         self.script_upper = self.script_name.upper()
 
     def render_case(self):
-        return dedent(f'''
+        return dedent(f'''\
             #[test]
             fn {self.script_name}() {{
-              $func({self.script_upper}_PATH, {self.script_upper}_CONTENTS);
+                $func({self.script_upper}_PATH, {self.script_upper}_CONTENTS);
             }}
             ''')
 
     def render_const(self, hier):
-        return dedent(f'''
+        return dedent(f'''\
             pub const {self.script_upper}_PATH: &str = "{hier}{self.path}";
             pub const {self.script_upper}_CONTENTS: &str = include_str!("{CONTENTS_REL_PATH}/{hier}{self.path}");
             ''')
@@ -38,13 +39,12 @@ class Module:
     def render_case(self, hier, name=None):
         name = name or self.name
         components = []
-        components.append(dedent(f"""
-        #[rustfmt::skip]
+        components.append(dedent(f"""\
         mod {name} {{
-          use super::$func;
+            use super::$func;
         """))
 
-        components.append(indent(self.render_case_body(hier), '  '))
+        components.append(indent(self.render_case_body(hier), INDENT))
 
         components.append("}")
         return '\n'.join(components)
@@ -71,12 +71,12 @@ class Module:
         components = []
         components.append(f'pub mod {name} {{')
         components.extend(
-            indent(script.render_const(hier), '  ')
+            indent(script.render_const(hier), INDENT)
             for script in self.scripts
         )
 
         components.extend(
-            indent(mod.render_constants(f'{hier}{mod_name}/'), '  ')
+            indent(mod.render_constants(f'{hier}{mod_name}/'), INDENT)
             for mod_name, mod in self.submodules.items()
         )
 
@@ -94,19 +94,21 @@ for dirpath, dirnames, filenames in SAMPLES.walk():
     for file in filenames:
         this_mod.scripts.append(Script(Path(file)))
 
+assert len(root_mod.scripts) == 0
 components = []
-components.append(dedent('''
-    #[macro_export]
-    macro_rules! test_foreach {
-      ($func:ident) => {
-    '''))
-components.append(indent(root_mod.render_case_body(''), ' '*4))
-components.append(dedent('''
-      };
-    }
-    #[rustfmt::skip]
-    '''))
+for mod in root_mod.submodules.values():
+    components.append(dedent(f'''\
+        #[macro_export]
+        macro_rules! test_{mod.name} {{
+            ($func:ident) => {{
+        '''))
+    components.append(indent(mod.render_case_body(f'{mod.name}::'), 2*INDENT))
+    components.append(dedent('''\
+            };
+        }
+        '''))
+
 components.append(root_mod.render_constants('', 'data'))
 
 with open(MACRO_FILE, 'wt') as handle:
-    handle.write('\n'.join(components))
+    handle.write('\n'.join(components) + '\n')

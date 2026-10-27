@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/parser.rs
-expression: parser test for dims.rov
+expression: parser test for simple/dims.rov
 ---
 functions:
   - is_pure: true

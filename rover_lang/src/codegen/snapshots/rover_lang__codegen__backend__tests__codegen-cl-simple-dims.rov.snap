@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/codegen/backend.rs
-expression: codegen cranelift test for dims.rov
+expression: codegen cranelift test for simple/dims.rov
 ---
 main
 function u0:0() system_v {

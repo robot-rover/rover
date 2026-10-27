@@ -143,7 +143,7 @@ pub enum Index {
 mod tests {
 
     use crate::{
-        check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_foreach,
+        check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_simple,
     };
 
     fn sample_test(file_name: &str, file_contents: &str) {
@@ -170,5 +170,5 @@ mod tests {
         insta::assert_yaml_snapshot!(test_name, ir_functions, &test_desc);
     }
 
-    test_foreach!(sample_test);
+    test_simple!(sample_test);
 }

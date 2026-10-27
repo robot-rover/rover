@@ -139,19 +139,18 @@ impl<'a> Lexer<'a> {
     fn handle_newline(&mut self, mut amt: usize) -> Result<(), LexerError> {
         // Skip empty lines
         loop {
-            match self.logos.next() {
-                Some(Ok(Token::NewlineIndent(new_amt))) => amt = new_amt,
-                Some(Ok(other_tok)) => {
+            match self.logos.next().transpose()? {
+                Some(Token::NewlineIndent(new_amt)) => amt = new_amt,
+                Some(other_tok) => {
                     self.peeked.push(other_tok);
                     break;
                 }
-                Some(Err(err)) => return Err(err),
                 None => break,
             }
         }
 
         let mut closed = false;
-        while let Some(st_amt) = self.indent_stack.last().cloned() {
+        while let Some(&st_amt) = self.indent_stack.last() {
             if st_amt > amt {
                 closed = true;
                 self.indent_stack.pop().unwrap();
@@ -207,7 +206,7 @@ impl<'a> Iterator for Lexer<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Lexer, test_foreach};
+    use crate::{Lexer, test_simple};
 
     fn lexer_test(file_name: &str, file_contents: &str) {
         let test_name = format!("lexer-{}", file_name.replace("/", "-"));
@@ -223,12 +222,12 @@ mod tests {
 
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
-    test_foreach!(lexer_test);
+    test_simple!(lexer_test);
 
     mod logos {
         use logos::Logos;
 
-        use crate::{lexer::Token, test_foreach};
+        use crate::{lexer::Token, test_simple};
 
         fn logos_test(file_name: &str, file_contents: &str) {
             let test_name = format!("logos-{}", file_name.replace("/", "-"));
@@ -241,6 +240,6 @@ mod tests {
             insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
         }
 
-        test_foreach!(logos_test);
+        test_simple!(logos_test);
     }
 }

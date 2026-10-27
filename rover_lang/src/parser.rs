@@ -19,7 +19,7 @@ mod tests {
 
     use super::*;
 
-    use crate::test_foreach;
+    use crate::test_simple;
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = format!("parser-{}", file_name.replace("/", "-"));
@@ -52,5 +52,5 @@ mod tests {
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
 
-    test_foreach!(sample_test);
+    test_simple!(sample_test);
 }

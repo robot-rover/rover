@@ -1,6 +1,6 @@
 ---
 source: rover_lang/src/codegen/ir.rs
-expression: codegen ir test for dims.rov
+expression: codegen ir test for simple/dims.rov
 ---
 functions:
   - name: main

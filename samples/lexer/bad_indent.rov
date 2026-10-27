@@ -1,0 +1,7 @@
+def main():
+  if true:
+    while false:
+   print("I'm evil")
+  else:
+    ret
+ ret

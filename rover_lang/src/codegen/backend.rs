@@ -395,7 +395,7 @@ mod tests {
         codegen::{CodegenContext, ir::translate::IrBuilder, runtime::Runtime},
         lexer,
         parser::grammar,
-        test_foreach,
+        test_simple,
     };
 
     fn sample_test(file_name: &str, file_contents: &str) {
@@ -435,5 +435,5 @@ mod tests {
         insta::assert_snapshot!(test_name, result, &test_desc);
     }
 
-    test_foreach!(sample_test);
+    test_simple!(sample_test);
 }
