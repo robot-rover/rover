@@ -1,0 +1,13 @@
+---
+source: rover_lang/src/parser.rs
+expression: parser test for parser/end_early.rov
+---
+Error: Unexpected end of file
+   ,-[ parser/end_early.rov:4:11 ]
+   |
+ 4 | proc b():
+   |           |
+   |           `- Here
+   |
+   | Note: Expected tokens: ["{"]
+---'

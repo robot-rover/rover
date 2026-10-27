@@ -1,8 +1,12 @@
 use std::range::Range;
 
-use ariadne::{Cache, Color, Config, Label, Report, Span};
+use ariadne::{Color, Config, Label, Report, Span};
+use lalrpop_util::ParseError;
 
-use crate::lexer::{LexerError, SpannedLexerError};
+use crate::{
+    lexer::{LexerError, SpannedLexerError},
+    parser::ParserError,
+};
 
 #[derive(Clone, Copy, Debug)]
 pub struct RoverSpan<'a> {
@@ -57,6 +61,52 @@ pub fn render_lexer_error<'a>(
         }
         _ => builder,
     };
+
+    builder.finish()
+}
+
+pub fn render_parser_error<'a>(
+    error: &ParserError,
+    file_name: &'a str,
+    config: Config,
+) -> Report<'a, RoverSpan<'a>> {
+    let (message, span, expected) = match error {
+        ParseError::UnrecognizedEof { location, expected } => (
+            "Unexpected end of file".into(),
+            *location..*location,
+            Some(expected),
+        ),
+        ParseError::UnrecognizedToken {
+            token: (start, tok, end),
+            expected,
+        } => (
+            // TODO: this won't match "expected", can copy __TERMINALS from grammar.rs to fix
+            format!("Unexpected token: `{}`", Into::<&str>::into(tok)),
+            *start..*end,
+            Some(expected),
+        ),
+        ParseError::ExtraToken {
+            token: (start, tok, end),
+        } => (
+            format!("Extra token: `{}`", Into::<&str>::into(tok)),
+            *start..*end,
+            None,
+        ),
+        ParseError::User { error } => return render_lexer_error(error, file_name, config),
+        ParseError::InvalidToken { .. } => unreachable!("Not using the lalrpop lexer"),
+    };
+    let span = RoverSpan::new(file_name, span.into());
+    let mut builder = Report::build(ariadne::ReportKind::Error, span)
+        .with_config(config)
+        .with_message(message)
+        .with_label(
+            Label::new(span)
+                .with_message("Here".to_owned())
+                .with_color(Color::Red),
+        );
+    if let Some(expected) = expected {
+        builder = builder.with_note(format!("Expected tokens: [{}]", expected.join(", ")));
+    }
 
     builder.finish()
 }

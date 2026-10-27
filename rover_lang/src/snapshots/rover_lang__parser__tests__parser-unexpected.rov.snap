@@ -1,0 +1,13 @@
+---
+source: rover_lang/src/parser.rs
+expression: parser test for parser/unexpected.rov
+---
+Error: Unexpected token: `OpenBrace`
+   ,-[ parser/unexpected.rov:1:10 ]
+   |
+ 1 | proc main[]:
+   |          |
+   |          `-- Here
+   |
+   | Note: Expected tokens: ["(", "<"]
+---'

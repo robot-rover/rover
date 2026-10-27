@@ -1,4 +1,4 @@
-def main():
+proc main():
   if true:
     while false:
    print("I'm evil")
@@ -6,3 +6,4 @@ def main():
   else:
     ret
  ret
+

@@ -1,0 +1,25 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for lexer/unrecognized.rov
+---
+Error: Invalid token
+   ,-[ lexer/unrecognized.rov:2:5 ]
+   |
+ 2 |   a $$$ b
+   |     |
+   |     `-- Here
+---'
+Error: Invalid token
+   ,-[ lexer/unrecognized.rov:2:6 ]
+   |
+ 2 |   a $$$ b
+   |      |
+   |      `-- Here
+---'
+Error: Invalid token
+   ,-[ lexer/unrecognized.rov:2:7 ]
+   |
+ 2 |   a $$$ b
+   |       |
+   |       `-- Here
+---'

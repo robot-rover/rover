@@ -2,6 +2,7 @@ use std::{num, range::Range};
 
 use logos::Logos;
 use serde::{Deserialize, Serialize};
+use strum_macros::IntoStaticStr;
 use thiserror::Error;
 
 #[derive(Default, Clone, Debug, Error, PartialEq)]
@@ -25,7 +26,7 @@ pub struct SpannedLexerError {
     pub span: Range<usize>,
 }
 
-#[derive(Clone, Debug, Logos, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Logos, PartialEq, Serialize, Deserialize, IntoStaticStr)]
 #[logos(error = LexerError)]
 #[logos(skip r"#[^\n]*")]
 pub enum Token {
@@ -239,7 +240,12 @@ mod tests {
     use ariadne::{CharSet, Config, Source};
     use itertools::Itertools;
 
-    use crate::{Lexer, error::render_lexer_error, test_lexer, test_simple, test_util::{test_config, trim_ends}};
+    use crate::{
+        Lexer,
+        error::render_lexer_error,
+        test_lexer, test_simple,
+        test_util::{test_config, trim_ends},
+    };
 
     fn lexer_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");

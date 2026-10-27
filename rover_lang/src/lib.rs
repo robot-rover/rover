@@ -29,6 +29,9 @@ mod test_util {
     }
 
     pub fn trim_ends(s: String) -> String {
-        s.lines().map(|l| l.trim_end()).collect::<Vec<&str>>().join("\n")
+        s.lines()
+            .map(|l| l.trim_end())
+            .collect::<Vec<&str>>()
+            .join("\n")
     }
 }

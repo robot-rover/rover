@@ -1,56 +1,53 @@
-use lalrpop_util::lalrpop_mod;
-use thiserror::Error;
+use lalrpop_util::{ParseError, lalrpop_mod};
 
-use crate::lexer;
+use crate::lexer::{SpannedLexerError, Token};
 
 pub mod ast;
 lalrpop_mod!(pub grammar);
 
-#[derive(Debug, Error)]
-pub enum ParserError {
-    #[error("Invalid token: {0}")]
-    LexerError(#[from] lexer::LexerError),
-}
+pub type ParserError = ParseError<usize, Token, SpannedLexerError>;
 
 #[cfg(test)]
 mod tests {
-    use ariadne::{Color, Label, Report, Source};
-    use lalrpop_util::ParseError;
+    use ariadne::Source;
 
     use super::*;
 
-    use crate::test_simple;
+    use crate::{
+        error::render_parser_error,
+        lexer, test_lexer, test_parser, test_simple,
+        test_util::{test_config, trim_ends},
+    };
 
-    fn sample_test(file_name: &str, file_contents: &str) {
+    fn parser_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");
         let test_desc = format!("parser test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);
 
-        let actual_data = match grammar::ProgramParser::new().parse(lexer) {
-            Ok(tree) => tree,
-            Err(ParseError::UnrecognizedToken {
-                token: (start, _tok, end),
-                expected,
-            }) => {
-                Report::build(ariadne::ReportKind::Error, (file_name, start..end))
-                    .with_message("Encountered unexpected token!")
-                    .with_label(
-                        Label::new((file_name, start..end))
-                            .with_message("Here".to_owned())
-                            .with_color(Color::Red),
-                    )
-                    .with_note(format!("Expected tokens: [{}]", expected.join(", ")))
-                    .finish()
-                    .print((file_name, Source::from(file_contents)))
-                    .unwrap();
-                panic!();
-            }
-            Err(err) => panic!("{:?}", err),
-        };
+        let actual_data = grammar::ProgramParser::new().parse(lexer).unwrap();
 
         insta::assert_yaml_snapshot!(test_name, actual_data, &test_desc);
     }
+    test_simple!(parser_test);
 
-    test_simple!(sample_test);
+    fn error_test(file_name: &str, file_contents: &str) {
+        let test_name = file_name.replace("/", "-");
+        let test_desc = format!("parser test for {}", file_name);
+
+        let lexer = lexer::Lexer::new(file_contents);
+
+        let error = grammar::ProgramParser::new().parse(lexer).unwrap_err();
+
+        let mut report = Vec::new();
+        let message = render_parser_error(&error, file_name, test_config());
+        message
+            .write_for_stdout((file_name, Source::from(file_contents)), &mut report)
+            .unwrap();
+        let report_string = trim_ends(String::from_utf8(report).unwrap());
+
+        insta::assert_snapshot!(test_name, report_string, &test_desc);
+    }
+    test_lexer!(error_test);
+    test_parser!(error_test);
 }

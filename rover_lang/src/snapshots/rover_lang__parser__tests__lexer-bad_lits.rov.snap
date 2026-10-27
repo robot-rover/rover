@@ -1,0 +1,13 @@
+---
+source: rover_lang/src/parser.rs
+expression: parser test for lexer/bad_lits.rov
+---
+Error: Invalid whitespace
+   ,-[ lexer/bad_lits.rov:1:1 ]
+   |
+ 1 |               # this is allowed
+   | ^^^^^^^|^^^^^^
+   |        `-------- Here
+   |
+   | Note: This indentation level does not match any blocks above it
+---'

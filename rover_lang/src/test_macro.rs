@@ -37,6 +37,27 @@ macro_rules! test_lexer {
         fn bad_lits() {
             $func(BAD_LITS_PATH, BAD_LITS_CONTENTS);
         }
+
+        #[test]
+        fn unrecognized() {
+            $func(UNRECOGNIZED_PATH, UNRECOGNIZED_CONTENTS);
+        }
+    };
+}
+
+#[macro_export]
+macro_rules! test_parser {
+    ($func:ident) => {
+        use crate::test_macro::data::parser::*;
+        #[test]
+        fn end_early() {
+            $func(END_EARLY_PATH, END_EARLY_CONTENTS);
+        }
+
+        #[test]
+        fn unexpected() {
+            $func(UNEXPECTED_PATH, UNEXPECTED_CONTENTS);
+        }
     };
 }
 
@@ -60,5 +81,16 @@ pub mod data {
 
         pub const BAD_LITS_PATH: &str = "lexer/bad_lits.rov";
         pub const BAD_LITS_CONTENTS: &str = include_str!("../../samples/lexer/bad_lits.rov");
+
+        pub const UNRECOGNIZED_PATH: &str = "lexer/unrecognized.rov";
+        pub const UNRECOGNIZED_CONTENTS: &str =
+            include_str!("../../samples/lexer/unrecognized.rov");
+    }
+    pub mod parser {
+        pub const END_EARLY_PATH: &str = "parser/end_early.rov";
+        pub const END_EARLY_CONTENTS: &str = include_str!("../../samples/parser/end_early.rov");
+
+        pub const UNEXPECTED_PATH: &str = "parser/unexpected.rov";
+        pub const UNEXPECTED_CONTENTS: &str = include_str!("../../samples/parser/unexpected.rov");
     }
 }
