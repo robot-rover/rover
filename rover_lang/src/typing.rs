@@ -37,7 +37,6 @@ pub enum TypingError {
     UnknownIdent(Ident),
     VariableInDimContext(Ident),
     UnknownType(Ident),
-    TooLargeInternal(Span),
     AmbiguousType(MaybeType, Span),
 }
 

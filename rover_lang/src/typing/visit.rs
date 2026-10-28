@@ -1,5 +1,5 @@
 use crate::{
-    TypingError, VariableRef,
+    VariableRef,
     parser::ast::*,
     typing::{constraints::CallConstraint, scope::TypeScope, types::ResolvedType},
 };
@@ -22,17 +22,13 @@ pub fn visit_function<'ast, 'm>(
     let func_ty = fs.as_scope().parse_func_type(func);
 
     for (idx, ident) in func_ty.generics.iter().enumerate() {
-        let scalar = Scalar::ty_var(idx, ident.span.clone())
-            .map_err(|err| fs.errors.push(err))
-            .unwrap_or(Scalar::Top);
-        fs.as_scope().new_parsed_type(&ident.name, scalar);
+        fs.as_scope()
+            .new_parsed_type(&ident.name, Scalar::ty_var(idx));
     }
 
     for (idx, ident) in func_ty.named_dims.iter().enumerate() {
-        let dim = Dim::variable(idx, ident.span.clone())
-            .map_err(|err| fs.errors.push(err))
-            .unwrap_or(Dim::Top);
-        fs.as_scope().new_parsed_dim(&ident.name, dim);
+        fs.as_scope()
+            .new_parsed_dim(&ident.name, Dim::variable(idx));
     }
 
     for (name, typ) in &func.args {

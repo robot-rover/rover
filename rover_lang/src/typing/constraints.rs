@@ -266,12 +266,12 @@ pub fn solve_call<'a, 'ast, 'n>(
             .as_slice()
         {
             [] | [0] => ty_scope.scoped_borrow(|ts| {
-                if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_ok() {
+                if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_some() {
                     valid_funcs.push(func_key);
                 }
             }),
             &[delta] if delta > 0 => ty_scope.scoped_borrow(|ts| {
-                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_ok() {
+                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_some() {
                     valid_vectored_funcs.push((func_key, delta as usize));
                 }
             }),
@@ -344,9 +344,9 @@ fn unify_vectored_fn_call<'ast>(
     args_ty: &[TypeKey],
     ret_ty: TypeKey,
     vectored_dims: usize,
-) -> Result<FuncInstance, ()> {
+) -> Option<FuncInstance> {
     if func_ty.args.len() != args_ty.len() {
-        return Err(());
+        return None;
     }
 
     let instance = func_ty.instantiate(&mut ts.vals);
@@ -362,14 +362,19 @@ fn unify_vectored_fn_call<'ast>(
         ts.vals
             .context
             .scalar
-            .unify_var_var(param_ty.scalar, arg_ty.scalar)?;
+            .unify_var_var(param_ty.scalar, arg_ty.scalar)
+            .ok()?;
 
         match (param_ty.dims, arg_ty.dims) {
             (Some(param_dims), Some(arg_dims)) => {
                 for (param_dim, arg_dim) in
                     param_dims.iter().zip(arg_dims.iter().skip(vectored_dims))
                 {
-                    ts.vals.context.dim.unify_var_var(*param_dim, *arg_dim)?;
+                    ts.vals
+                        .context
+                        .dim
+                        .unify_var_var(*param_dim, *arg_dim)
+                        .ok()?;
                 }
             }
             (None, Some(arg_dims)) => {
@@ -377,7 +382,7 @@ fn unify_vectored_fn_call<'ast>(
                     scalar: param_ty.scalar,
                     dims: Some(arg_dims[vectored_dims..].to_vec()),
                 };
-                ts.vals.unify_var_value(*param_tk, new_param_ty)?;
+                ts.vals.unify_var_value(*param_tk, new_param_ty).ok()?;
             }
             (Some(param_dims), None) => {
                 let new_arg_dims = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top))
@@ -388,7 +393,7 @@ fn unify_vectored_fn_call<'ast>(
                     scalar: arg_ty.scalar,
                     dims: Some(new_arg_dims),
                 };
-                ts.vals.unify_var_value(*arg_tk, new_arg_ty)?;
+                ts.vals.unify_var_value(*arg_tk, new_arg_ty).ok()?;
             }
             (None, None) => {}
         };
@@ -402,11 +407,12 @@ fn unify_vectored_fn_call<'ast>(
             ts.vals
                 .context
                 .dim
-                .unify_var_var(ty.dims.unwrap()[vectored_dim_idx], vectored_dim_key)?;
+                .unify_var_var(ty.dims.unwrap()[vectored_dim_idx], vectored_dim_key)
+                .ok()?;
         }
     }
 
-    Ok(instance)
+    Some(instance)
 }
 
 fn unify_fn_call<'ast>(
@@ -414,18 +420,18 @@ fn unify_fn_call<'ast>(
     func_ty: &FuncType<&'ast str>,
     args_ty: &[TypeKey],
     ret_ty: TypeKey,
-) -> Result<FuncInstance, ()> {
+) -> Option<FuncInstance> {
     if func_ty.args.len() != args_ty.len() {
-        return Err(());
+        return None;
     }
 
     let instance = func_ty.instantiate(&mut ts.vals);
 
     for (param_ty, arg_ty) in args_ty.iter().zip(instance.args.iter()) {
-        ts.vals.unify_var_var(*param_ty, *arg_ty)?;
+        ts.vals.unify_var_var(*param_ty, *arg_ty).ok()?;
     }
 
-    ts.vals.unify_var_var(ret_ty, instance.ret)?;
+    ts.vals.unify_var_var(ret_ty, instance.ret).ok()?;
 
-    Ok(instance)
+    Some(instance)
 }

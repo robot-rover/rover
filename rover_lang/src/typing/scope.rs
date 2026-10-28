@@ -159,10 +159,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             let generics = func_def.generics.iter().collect_vec();
 
             for (idx, name) in generics.iter().enumerate() {
-                let scalar = Scalar::ty_var(idx, name.span.clone())
-                    .map_err(|err| ty_scope.errors.push(err))
-                    .unwrap_or(Scalar::Top);
-                ty_scope.new_parsed_type(&name.name, scalar);
+                ty_scope.new_parsed_type(&name.name, Scalar::ty_var(idx));
             }
 
             let named_dims = func_def
@@ -179,10 +176,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .unique_by(|ident| &ident.name)
                 .collect::<Vec<_>>();
             for (idx, name) in named_dims.iter().enumerate() {
-                let dim = Dim::variable(idx, name.span.clone())
-                    .map_err(|err| ty_scope.errors.push(err))
-                    .unwrap_or(Dim::Top);
-                ty_scope.new_parsed_dim(&name.name, dim);
+                ty_scope.new_parsed_dim(&name.name, Dim::variable(idx));
             }
 
             let args = func_def
