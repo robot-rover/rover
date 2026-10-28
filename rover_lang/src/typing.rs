@@ -13,16 +13,27 @@ mod visit;
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
+use serde::{Deserialize, Serialize};
 pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::VariableRef;
 
 use crate::{
-    parser::ast,
-    typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
-        functions::ModuleFnKind, scope::TypeScope, typify::typify_function, visit::visit_function,
+    error::Span, parser::ast::{self, Ident, SrcDim}, typing::{
+        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, functions::ModuleFnKind, scope::{MaybeType, TypeScope}, typify::typify_function, visit::visit_function,
     },
 };
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum TypingError {
+    FixedDimTooLarge(i64, Span),
+    UnknownIdent(Ident),
+    VariableInDimContext(Ident),
+    UnknownType(Ident),
+    TooLargeInternal(Span),
+    AmbiguousType(MaybeType, Span),
+}
+
+pub type TypingResult<T> = Result<T, TypingError>;
 
 pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
     let mut ty_env = Builtin::get_types();
@@ -71,7 +82,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
 
     resolve_contracts(&mut tst, &ms);
 
-    tst
+   tst
 }
 
 #[cfg(test)]

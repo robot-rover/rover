@@ -1,15 +1,31 @@
 use index_vec::IndexVec;
+use itertools::Itertools;
 
 use crate::{
-    parser::ast::{self, Ident},
-    typing::{
-        constraints::CallConstraint,
-        contract::{ChildContractMap, Contract},
-        functions::{CallKind, FuncType, ModuleFnKind},
-        scope::{FuncScope, TypeScope},
-        tst::{self, Child, ProgramFnCall},
+    Dim, ResolvedType, Scalar, TypingError, error::Span, parser::ast::{self, Ident}, typing::{
+        constraints::CallConstraint, contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, MaybeType, TypeScope}, tst::{self, Child, ProgramFnCall},
     },
 };
+
+const VISITOR_SETS: &str = "The AST visitor, visit_function, sets this cell";
+
+fn validate_type(ty: MaybeType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
+    let invalid = match &ty {
+        Ok(ty) => {
+            matches!(ty.scalar, Scalar::Top) || ty.dims.iter().any(|d| matches!(d, Dim::Top))
+        },
+        Err(_scalar) => true,
+    };
+
+    if invalid {
+        errors.push(TypingError::AmbiguousType(ty.clone(), span));
+    }
+
+    match ty {
+        Ok(ty) => ty,
+        Err(scalar) => ResolvedType::scalar(scalar),
+    }
+}
 
 pub fn typify_function<'ast>(
     func: &ast::FuncDef,
@@ -30,7 +46,7 @@ pub fn typify_function<'ast>(
         .locals
         .clone()
         .into_iter()
-        .map(|tk| fs.as_scope().resolve_key(tk))
+        .map(|(tk, ident)| validate_type(fs.as_scope().resolve_key(tk), ident.span, &mut fs.errors))
         .collect();
 
     let mut result = tst::FuncDef {
@@ -45,6 +61,7 @@ pub fn typify_function<'ast>(
         children_contract_map: ChildContractMap::default(),
         callees: IndexVec::new(),
         locals,
+        errors: std::mem::take(&mut fs.errors),
     };
 
     result.body = func
@@ -69,7 +86,7 @@ fn typify_statement(
         ast::StatementBody::VarDef(var_def) => tst::Statement::VarDef(tst::VarDef {
             is_val: var_def.is_val,
             value: Box::new(typify_expression(&var_def.value, fs, typed)),
-            slot: var_def.var_key.get().unwrap(),
+            slot: var_def.var_key.get().expect(VISITOR_SETS),
         }),
         ast::StatementBody::Assign(assign) => {
             let target = Box::new(typify_expression(&assign.target, fs, typed));
@@ -81,7 +98,7 @@ fn typify_statement(
             })
         }
         ast::StatementBody::ForLoop(for_loop) => {
-            let var = for_loop.var_key.get().unwrap();
+            let var = for_loop.var_key.get().expect(VISITOR_SETS);
             let range = Box::new(typify_expression(&for_loop.range, fs, typed));
             let body = for_loop
                 .body
@@ -137,62 +154,63 @@ fn typify_expression(
             tst::ExpressionBody::Indexed(typify_indexed(indexed, fs, typed))
         }
         ast::ExpressionBody::Ident(ident_ref) => {
-            tst::ExpressionBody::Ident(ident_ref.var_key.get().unwrap())
+            tst::ExpressionBody::Ident(ident_ref.var_key.get().expect(VISITOR_SETS))
         }
         ast::ExpressionBody::Call(call) => {
-            let call_key = call.key.get().unwrap();
-            let call_kind = fs.calls.get(call_key).unwrap().as_ref().unwrap();
-            let child = match call_kind {
-                CallKind::Contract(constraint) => {
-                    // TODO: can remove this clone if I rework resolve/resolve_key to borrow just `vals`
-                    // rather than all of `fs`
-                    let CallConstraint {
-                        func,
-                        args_ty,
-                        ret_ty,
-                    } = constraint.clone();
-                    let args = args_ty
-                        .iter()
-                        .map(|&k| fs.as_scope().resolve_key(k))
-                        .collect::<Vec<_>>();
-                    let ret = fs.as_scope().resolve_key(ret_ty);
-                    let contract = Contract {
-                        name: func.to_string(),
-                        args,
-                        ret,
-                    };
-                    Child::Contract(typed.contracts.push(contract))
-                }
-                CallKind::ModuleFn {
-                    key,
-                    generics,
-                    dims,
-                    vec_dims,
-                } => {
-                    let mfk = &fs.ms.functions[*key].0;
-                    match mfk {
-                        ModuleFnKind::Builtin(builtin) => Child::Builtin(*builtin, *vec_dims),
-                        ModuleFnKind::ProgramFn(prog_func_key) => {
-                            let generics = generics
-                                .iter()
-                                .map(|k| fs.vals.context.scalar.probe_value(*k))
-                                .collect();
-                            let dims = dims
-                                .iter()
-                                .map(|k| fs.vals.context.dim.probe_value(*k))
-                                .collect();
-                            Child::Program(
-                                typed.callees.push(ProgramFnCall {
-                                    key: *prog_func_key,
-                                    generics,
-                                    dims,
-                                }),
-                                *vec_dims,
-                            )
+            let call_key = call.key.get().expect(VISITOR_SETS);
+            let child = if let Some(call_kind) = &fs.calls[call_key] {
+                match call_kind {
+                    CallKind::Contract(constraint) => {
+                        // TODO: can remove this clone if I rework resolve/resolve_key to borrow just `vals`
+                        // rather than all of `fs`
+                        let CallConstraint {
+                            func,
+                            args_ty,
+                            ret_ty,
+                        } = constraint.clone();
+                        let args = args_ty
+                            .iter().zip_eq(call.args.iter())
+                            .map(|(&k, arg_expr)| validate_type(fs.as_scope().resolve_key(k), arg_expr.span.clone(), &mut typed.errors))
+                            .collect::<Vec<_>>();
+                        let ret = validate_type(fs.as_scope().resolve_key(ret_ty), expr.span.clone(), &mut typed.errors);
+                        let contract = Contract {
+                            name: func.to_string(),
+                            args,
+                            ret,
+                        };
+                        Some(Child::Contract(typed.contracts.push(contract)))
+                    }
+                    CallKind::ModuleFn {
+                        key,
+                        generics,
+                        dims,
+                        vec_dims,
+                    } => {
+                        let mfk = &fs.ms.functions[*key].0;
+                        match mfk {
+                            ModuleFnKind::Builtin(builtin) => Some(Child::Builtin(*builtin, *vec_dims)),
+                            ModuleFnKind::ProgramFn(prog_func_key) => {
+                                let generics = generics
+                                    .iter()
+                                    .map(|k| fs.vals.context.scalar.probe_value(*k))
+                                    .collect();
+                                let dims = dims
+                                    .iter()
+                                    .map(|k| fs.vals.context.dim.probe_value(*k))
+                                    .collect();
+                                Some(Child::Program(
+                                    typed.callees.push(ProgramFnCall {
+                                        key: *prog_func_key,
+                                        generics,
+                                        dims,
+                                    }),
+                                    *vec_dims,
+                                ))
+                            }
                         }
                     }
                 }
-            };
+            } else { None };
             let args = call
                 .args
                 .iter()
@@ -209,9 +227,9 @@ fn typify_expression(
     };
 
     println!("expression: {:#?}", expr);
-    let tk = expr.typ.get().unwrap();
+    let tk = expr.typ.get().expect(VISITOR_SETS);
     println!("expression typ key: {:?}", fs.as_scope().render_key(tk));
-    let typ = fs.as_scope().resolve_key(tk);
+    let typ = validate_type(fs.as_scope().resolve_key(tk), expr.span.clone(), &mut typed.errors);
 
     tst::Expression { body, typ }
 }

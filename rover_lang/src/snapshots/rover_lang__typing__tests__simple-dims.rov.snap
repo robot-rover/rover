@@ -48,6 +48,7 @@ functions:
         dims: []
       - scalar: Integral
         dims: []
+    errors: []
   - name: main
     is_pure: false
     generics: []
@@ -106,6 +107,7 @@ functions:
     locals:
       - scalar: Integral
         dims: []
+    errors: []
   - name: mult_generic
     is_pure: true
     generics:
@@ -170,6 +172,7 @@ functions:
       - scalar:
           TyVar: 0
         dims: []
+    errors: []
   - name: sub_vec
     is_pure: true
     generics: []
@@ -239,6 +242,7 @@ functions:
       - scalar: Integral
         dims:
           - Variable: 0
+    errors: []
   - name: zero
     is_pure: true
     generics: []
@@ -259,6 +263,7 @@ functions:
     callees: []
     children_contract_map: []
     locals: []
+    errors: []
   - name: zero
     is_pure: true
     generics: []
@@ -279,6 +284,7 @@ functions:
     callees: []
     children_contract_map: []
     locals: []
+    errors: []
   - name: sum
     is_pure: true
     generics:
@@ -422,6 +428,7 @@ functions:
         dims: []
       - scalar: Integral
         dims: []
+    errors: []
   - name: mat_mult
     is_pure: true
     generics: []
@@ -712,6 +719,7 @@ functions:
         dims: []
       - scalar: Rational
         dims: []
+    errors: []
   - name: test
     is_pure: false
     generics: []
@@ -850,6 +858,7 @@ functions:
       - scalar: Integral
         dims:
           - Dynamic
+    errors: []
   - name: bubble_sort
     is_pure: true
     generics: []
@@ -1170,6 +1179,7 @@ functions:
         dims: []
       - scalar: Integral
         dims: []
+    errors: []
   - name: is_tim
     is_pure: true
     generics: []
@@ -1233,3 +1243,4 @@ functions:
     locals:
       - scalar: String
         dims: []
+    errors: []

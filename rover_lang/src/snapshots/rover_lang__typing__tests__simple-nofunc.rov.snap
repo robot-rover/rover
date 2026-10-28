@@ -30,3 +30,4 @@ functions:
     callees: []
     children_contract_map: []
     locals: []
+    errors: []

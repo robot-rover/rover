@@ -446,7 +446,7 @@ impl<'a> FunctionTranslator<'a> {
             .map(|arg| self.translate_expr_new(arg))
             .collect::<Vec<_>>();
 
-        let func = match call.func {
+        let func = match call.func.expect("This is Some if typechecking succeeds") {
             tst::Child::Builtin(builtin, vec_dims) => {
                 let target = CallTarget::Builtin(builtin);
                 CallSite { target, vec_dims }

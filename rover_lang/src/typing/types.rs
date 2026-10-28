@@ -1,6 +1,8 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use serde::{Deserialize, Serialize};
 
+use crate::{TypingError, error::Span};
+
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
         impl UnifyKey for $type {
@@ -37,7 +39,7 @@ pub enum Scalar {
     Rational,
     String,
     Boolean,
-    TyVar(u8),
+    TyVar(u32),
     Unit,
 }
 
@@ -47,6 +49,10 @@ impl Scalar {
             Scalar::TyVar(idx) => type_args[idx as usize],
             other => other,
         }
+    }
+
+    pub fn ty_var(idx: usize, span: Span, errors: &mut Vec<TypingError>) -> Self {
+        u32::try_from(idx).map(Scalar::TyVar).map_err(|_| errors.push(TypingError::TooLargeInternal(span))).unwrap_or(Scalar::Top)
     }
 }
 
@@ -70,7 +76,7 @@ impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 pub enum Dim {
     Top,
     Constant(u32),
-    Variable(u8),
+    Variable(u32),
     Dynamic,
     Broadcast,
 }
@@ -81,6 +87,10 @@ impl Dim {
             Dim::Variable(idx) => dim_args[idx as usize],
             other => other,
         }
+    }
+
+    pub fn variable(idx: usize, span: Span, errors: &mut Vec<TypingError>) -> Self {
+        u32::try_from(idx).map(Dim::Variable).map_err(|_| errors.push(TypingError::TooLargeInternal(span))).unwrap_or(Dim::Top)
     }
 }
 

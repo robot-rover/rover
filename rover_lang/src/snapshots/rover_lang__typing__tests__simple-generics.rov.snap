@@ -165,6 +165,7 @@ functions:
       - scalar:
           TyVar: 0
         dims: []
+    errors: []
   - name: one
     is_pure: true
     generics: []
@@ -185,6 +186,7 @@ functions:
     callees: []
     children_contract_map: []
     locals: []
+    errors: []
   - name: zero
     is_pure: true
     generics: []
@@ -205,6 +207,7 @@ functions:
     callees: []
     children_contract_map: []
     locals: []
+    errors: []
   - name: main
     is_pure: false
     generics: []
@@ -328,3 +331,4 @@ functions:
       - []
       - []
     locals: []
+    errors: []

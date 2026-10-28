@@ -1,7 +1,5 @@
 use crate::{
-    VariableRef,
-    parser::ast::*,
-    typing::{constraints::CallConstraint, scope::TypeScope, types::ResolvedType},
+    TypingError, VariableRef, parser::ast::*, typing::{constraints::CallConstraint, scope::TypeScope, types::ResolvedType},
 };
 
 use super::{
@@ -22,19 +20,21 @@ pub fn visit_function<'ast, 'm>(
     let func_ty = fs.as_scope().parse_func_type(func);
 
     for (idx, ident) in func_ty.generics.iter().enumerate() {
+        let scalar = Scalar::ty_var(idx, ident.span.clone(), &mut fs.errors);
         fs.as_scope()
-            .new_parsed_type(&ident.name, Scalar::TyVar(idx.try_into().unwrap()));
+            .new_parsed_type(&ident.name, scalar);
     }
 
     for (idx, ident) in func_ty.named_dims.iter().enumerate() {
+        let dim = Dim::variable(idx, ident.span.clone(), &mut fs.errors);
         fs.as_scope()
-            .new_parsed_dim(&ident.name, Dim::Variable(idx.try_into().unwrap()));
+            .new_parsed_dim(&ident.name, dim);
     }
 
     for (name, typ) in &func.args {
         let resolved_type = fs.as_scope().parse_type_sig(typ);
         let type_key = fs.as_scope().resolved_key(&resolved_type);
-        let var_key = fs.locals.push(type_key);
+        let var_key = fs.locals.push((type_key, name.clone()));
         fs.as_scope()
             .new_value(name, type_key, VariableRef::Local(var_key));
     }
@@ -69,7 +69,7 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
                 let ty = ts.vals.context.top();
                 ts.typed_key(ty)
             };
-            let slot = bc.fs.locals.push(type_key);
+            let slot = bc.fs.locals.push((type_key, var_def.name.clone()));
             assert!(var_def.var_key.replace(Some(slot)).is_none());
 
             let var_key =
@@ -93,7 +93,7 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
             // TODO: need to constrain the loop variable to the iterator's type
             let ty = inner_bc.fs.vals.context.top();
             let type_key = inner_bc.fs.vals.new_key(ty);
-            let slot = inner_bc.fs.locals.push(type_key);
+            let slot = inner_bc.fs.locals.push((type_key, for_loop.var.clone()));
             assert!(for_loop.var_key.replace(Some(slot)).is_none());
             inner_bc
                 .as_scope()

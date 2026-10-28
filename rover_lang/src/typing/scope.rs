@@ -6,10 +6,7 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    VariableRef,
-    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
-    parser::ast::*,
-    typing::{
+    TypingError, TypingResult, VariableRef, error::Span, indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
         format::{RenderedFunc, RenderedType},
         functions::{CallKind, FuncInstance, FuncType, ModuleFnKind},
         types::ResolvedType,
@@ -76,6 +73,8 @@ impl DimOrVar {
     }
 }
 
+pub type MaybeType = Result<ResolvedType, Scalar>;
+
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
 pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrVar>;
 
@@ -83,6 +82,7 @@ pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
     pub vals_vis: &'a mut ValVis<'ast>,
     pub vals: &'a mut InPlaceUnificationTable<TypeKey>,
+    pub errors: &'a mut Vec<TypingError>,
 }
 pub trait TypeScope<'ast> {
     fn as_scope<'a>(&'a mut self) -> TypeScopeParts<'a, 'ast>;
@@ -94,6 +94,8 @@ pub struct TypeEnvironment<'ast> {
 
     vals_vis: ValVis<'ast>,
     vals: InPlaceUnificationTable<TypeKey>,
+
+    errors: Vec<TypingError>,
 }
 
 impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
@@ -102,33 +104,43 @@ impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
             types_vis: &mut self.types_vis,
             vals_vis: &mut self.vals_vis,
             vals: &mut self.vals,
+            errors: &mut self.errors,
         }
     }
 }
 
 impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
-    fn parse_src_dim(&self, dim: &'ast SrcDim) -> Dim {
+    fn parse_src_dim(&self, dim: &'ast SrcDim) -> TypingResult<Dim> {
         match &dim.kind {
-            &SrcDimKind::Sized(size) => Dim::Constant(size.try_into().unwrap()),
-            SrcDimKind::Generic(ident) => {
-                let key = self.vals_vis.get(ident.name.as_str()).expect(&ident.name);
-                key.as_dim().unwrap()
-            }
-            SrcDimKind::Elided => Dim::Top,
+            &SrcDimKind::Sized(size) => u32::try_from(size)
+                .map(|s| Dim::Constant(s))
+                .map_err(|_| TypingError::FixedDimTooLarge(size, dim.span.clone())),
+            SrcDimKind::Generic(ident) => self
+                .vals_vis
+                .get(ident.name.as_str())
+                .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?
+                .as_dim()
+                .ok_or_else(|| TypingError::VariableInDimContext(ident.clone())),
+            SrcDimKind::Elided => Ok(Dim::Top),
         }
     }
 
-    pub fn parse_type_sig(&self, sig: &'ast TypeSig) -> ResolvedType {
-        let TypeSig {
-            scalar,
-            dims,
-            span: _,
-        } = sig;
-        let scalar = *self
+    pub fn parse_type_sig(
+        &mut self,
+        sig: &'ast TypeSig,
+    ) -> ResolvedType {
+        let scalar = self
             .types_vis
-            .get(scalar.name.as_str())
-            .expect(&scalar.name);
-        let dims: Vec<Dim> = dims.iter().map(|dim| self.parse_src_dim(dim)).collect();
+            .get(sig.scalar.name.as_str())
+            .cloned()
+            .ok_or_else(|| self.errors.push(TypingError::UnknownType(sig.scalar.clone())))
+            .unwrap_or(Scalar::Top);
+        let dims: Vec<Dim> = sig.dims
+            .iter()
+            .map(|dim| {
+                self.parse_src_dim(dim).map_err(|e| self.errors.push(e)).unwrap_or(Dim::Top)
+            })
+            .collect();
 
         // Don't use the resolved type constructor as type sigs are allowed to have Top in them
         // for Elided dims
@@ -140,7 +152,8 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             let generics = func_def.generics.iter().collect_vec();
 
             for (idx, name) in generics.iter().enumerate() {
-                ty_scope.new_parsed_type(&name.name, Scalar::TyVar(idx.try_into().unwrap()));
+                let scalar = Scalar::ty_var(idx, name.span.clone(), &mut ty_scope.errors);
+                ty_scope.new_parsed_type(&name.name, scalar);
             }
 
             let named_dims = func_def
@@ -157,7 +170,8 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .unique_by(|ident| &ident.name)
                 .collect::<Vec<_>>();
             for (idx, name) in named_dims.iter().enumerate() {
-                ty_scope.new_parsed_dim(&name.name, Dim::Variable(idx.try_into().unwrap()));
+                let dim = Dim::variable(idx, name.span.clone(), &mut ty_scope.errors);
+                ty_scope.new_parsed_dim(&name.name, dim);
             }
 
             let args = func_def
@@ -170,7 +184,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .ret_type
                 .as_ref()
                 .map(|r| ty_scope.parse_type_sig(r))
-                .unwrap_or(ResolvedType::scalar(Scalar::Unit));
+                .unwrap_or(ResolvedType::unit());
 
             FuncType {
                 args,
@@ -238,12 +252,12 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         RenderedFunc { args, ret }
     }
 
-    pub fn resolve(&mut self, ty: Type) -> ResolvedType {
+    pub fn resolve(&mut self, ty: Type) -> MaybeType {
         let scalar = self.vals.context.scalar.probe_value(ty.scalar);
         let dims = ty
             .dims
             .as_ref()
-            .unwrap()
+            .ok_or(scalar)?
             .iter()
             .map(|&dim| {
                 let res_dim = self.vals.context.dim.probe_value(dim);
@@ -251,9 +265,9 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             })
             .collect();
 
-        ResolvedType::new(scalar, dims)
+        Ok(ResolvedType::new(scalar, dims))
     }
-    pub fn resolve_key(&mut self, key: TypeKey) -> ResolvedType {
+    pub fn resolve_key(&mut self, key: TypeKey) -> MaybeType {
         let ty = self.vals.probe_value(key);
         self.resolve(ty)
     }
@@ -270,6 +284,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             types_vis: &mut types_vis,
             vals_vis: &mut vals_vis,
             vals: &mut self.vals,
+            errors: &mut self.errors,
         });
         self.vals.rollback_to(type_snapshot);
         self.vals.context.rollback_to(context_snapshot);
@@ -282,7 +297,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
 pub struct FuncScope<'ast, 'm> {
     pub ms: &'m ModScope<'ast>,
 
-    pub locals: IndexVec<LocalVarKey, TypeKey>,
+    pub locals: IndexVec<LocalVarKey, (TypeKey, Ident)>,
 
     pub types_vis: TypeVis<'ast>,
 
@@ -292,6 +307,8 @@ pub struct FuncScope<'ast, 'm> {
 
     pub constraints: VecDeque<Constraint<'ast>>,
     pub calls: IndexVec<CallKey, Option<CallKind<'ast>>>,
+
+    pub errors: Vec<TypingError>,
 }
 
 impl<'ast, 'm> FuncScope<'ast, 'm> {
@@ -312,6 +329,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             locals: IndexVec::new(),
             constraints: VecDeque::new(),
             calls: IndexVec::new(),
+            errors: Vec::new(),
         }
     }
 
@@ -331,6 +349,7 @@ impl<'ast, 'm> TypeScope<'ast> for FuncScope<'ast, 'm> {
             types_vis: &mut self.types_vis,
             vals_vis: &mut self.vals_vis,
             vals: &mut self.vals,
+            errors: &mut self.errors,
         }
     }
 }
@@ -342,12 +361,6 @@ pub struct BlockScope<'ast, 'm, 'f> {
 }
 
 impl<'ast, 'm, 'f> BlockScope<'ast, 'm, 'f> {
-    // pub fn resolve_val(&mut self, ident: &Ident) -> DimOrTypeKey {
-    //     let ikey = self.vals_vis.get(ident.name.as_str()).unwrap();
-    //     self.fs.ident_resolve.insert(ident, *ikey);
-    //     self.fs.idents[ikey.0 as usize].key
-    // }
-
     pub fn reborrow<'nb>(&'nb mut self) -> BlockScope<'ast, 'm, 'nb> {
         BlockScope {
             fs: &mut self.fs,
@@ -362,6 +375,7 @@ impl<'ast, 'm, 'f> TypeScope<'ast> for BlockScope<'ast, 'm, 'f> {
             types_vis: &mut self.fs.types_vis,
             vals_vis: &mut self.vals_vis,
             vals: &mut self.fs.vals,
+            errors: &mut self.fs.errors,
         }
     }
 }

@@ -2,10 +2,7 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    VariableRef,
-    indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey},
-    parser::ast::{AssignType, Ident},
-    typing::{
+    TypingError, VariableRef, indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey}, parser::ast::{AssignType, Ident}, typing::{
         builtins::Builtin,
         contract::{ChildContractMap, Contract},
         types::{Dim, ResolvedType, Scalar},
@@ -88,7 +85,7 @@ impl ProgramFnCall {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Call {
-    pub func: Child,
+    pub func: Option<Child>,
     pub args: Vec<Expression>,
 }
 
@@ -160,4 +157,5 @@ pub struct FuncDef {
     pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
     pub children_contract_map: ChildContractMap,
     pub locals: IndexVec<LocalVarKey, ResolvedType>,
+    pub errors: Vec<TypingError>,
 }
