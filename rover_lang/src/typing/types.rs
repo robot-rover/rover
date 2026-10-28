@@ -1,7 +1,7 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use serde::{Deserialize, Serialize};
 
-use crate::{TypingError, error::Span};
+use crate::{TypingError, TypingResult, error::Span};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -51,8 +51,10 @@ impl Scalar {
         }
     }
 
-    pub fn ty_var(idx: usize, span: Span, errors: &mut Vec<TypingError>) -> Self {
-        u32::try_from(idx).map(Scalar::TyVar).map_err(|_| errors.push(TypingError::TooLargeInternal(span))).unwrap_or(Scalar::Top)
+    pub fn ty_var(idx: usize, span: Span) -> TypingResult<Self> {
+        u32::try_from(idx)
+            .map(Scalar::TyVar)
+            .map_err(|_| TypingError::TooLargeInternal(span))
     }
 }
 
@@ -89,8 +91,10 @@ impl Dim {
         }
     }
 
-    pub fn variable(idx: usize, span: Span, errors: &mut Vec<TypingError>) -> Self {
-        u32::try_from(idx).map(Dim::Variable).map_err(|_| errors.push(TypingError::TooLargeInternal(span))).unwrap_or(Dim::Top)
+    pub fn variable(idx: usize, span: Span) -> TypingResult<Self> {
+        u32::try_from(idx)
+            .map(Dim::Variable)
+            .map_err(|_| TypingError::TooLargeInternal(span))
     }
 }
 

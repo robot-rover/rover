@@ -18,8 +18,16 @@ pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::VariableRef;
 
 use crate::{
-    error::Span, parser::ast::{self, Ident, SrcDim}, typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, functions::ModuleFnKind, scope::{MaybeType, TypeScope}, typify::typify_function, visit::visit_function,
+    error::Span,
+    parser::ast::{self, Ident, SrcDim},
+    typing::{
+        builtins::Builtin,
+        constraints::solve_constraints,
+        contract::resolve_contracts,
+        functions::ModuleFnKind,
+        scope::{MaybeType, TypeScope},
+        typify::typify_function,
+        visit::visit_function,
     },
 };
 
@@ -82,7 +90,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
 
     resolve_contracts(&mut tst, &ms);
 
-   tst
+    tst
 }
 
 #[cfg(test)]

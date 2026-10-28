@@ -2,8 +2,15 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    Dim, ResolvedType, Scalar, TypingError, error::Span, parser::ast::{self, Ident}, typing::{
-        constraints::CallConstraint, contract::{ChildContractMap, Contract}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, MaybeType, TypeScope}, tst::{self, Child, ProgramFnCall},
+    Dim, ResolvedType, Scalar, TypingError,
+    error::Span,
+    parser::ast::{self, Ident},
+    typing::{
+        constraints::CallConstraint,
+        contract::{ChildContractMap, Contract},
+        functions::{CallKind, FuncType, ModuleFnKind},
+        scope::{FuncScope, MaybeType, TypeScope},
+        tst::{self, Child, ProgramFnCall},
     },
 };
 
@@ -11,9 +18,7 @@ const VISITOR_SETS: &str = "The AST visitor, visit_function, sets this cell";
 
 fn validate_type(ty: MaybeType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
     let invalid = match &ty {
-        Ok(ty) => {
-            matches!(ty.scalar, Scalar::Top) || ty.dims.iter().any(|d| matches!(d, Dim::Top))
-        },
+        Ok(ty) => matches!(ty.scalar, Scalar::Top) || ty.dims.iter().any(|d| matches!(d, Dim::Top)),
         Err(_scalar) => true,
     };
 
@@ -169,10 +174,21 @@ fn typify_expression(
                             ret_ty,
                         } = constraint.clone();
                         let args = args_ty
-                            .iter().zip_eq(call.args.iter())
-                            .map(|(&k, arg_expr)| validate_type(fs.as_scope().resolve_key(k), arg_expr.span.clone(), &mut typed.errors))
+                            .iter()
+                            .zip_eq(call.args.iter())
+                            .map(|(&k, arg_expr)| {
+                                validate_type(
+                                    fs.as_scope().resolve_key(k),
+                                    arg_expr.span.clone(),
+                                    &mut typed.errors,
+                                )
+                            })
                             .collect::<Vec<_>>();
-                        let ret = validate_type(fs.as_scope().resolve_key(ret_ty), expr.span.clone(), &mut typed.errors);
+                        let ret = validate_type(
+                            fs.as_scope().resolve_key(ret_ty),
+                            expr.span.clone(),
+                            &mut typed.errors,
+                        );
                         let contract = Contract {
                             name: func.to_string(),
                             args,
@@ -188,7 +204,9 @@ fn typify_expression(
                     } => {
                         let mfk = &fs.ms.functions[*key].0;
                         match mfk {
-                            ModuleFnKind::Builtin(builtin) => Some(Child::Builtin(*builtin, *vec_dims)),
+                            ModuleFnKind::Builtin(builtin) => {
+                                Some(Child::Builtin(*builtin, *vec_dims))
+                            }
                             ModuleFnKind::ProgramFn(prog_func_key) => {
                                 let generics = generics
                                     .iter()
@@ -210,7 +228,9 @@ fn typify_expression(
                         }
                     }
                 }
-            } else { None };
+            } else {
+                None
+            };
             let args = call
                 .args
                 .iter()
@@ -229,7 +249,11 @@ fn typify_expression(
     println!("expression: {:#?}", expr);
     let tk = expr.typ.get().expect(VISITOR_SETS);
     println!("expression typ key: {:?}", fs.as_scope().render_key(tk));
-    let typ = validate_type(fs.as_scope().resolve_key(tk), expr.span.clone(), &mut typed.errors);
+    let typ = validate_type(
+        fs.as_scope().resolve_key(tk),
+        expr.span.clone(),
+        &mut typed.errors,
+    );
 
     tst::Expression { body, typ }
 }

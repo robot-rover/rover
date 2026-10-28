@@ -6,7 +6,11 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult, VariableRef, error::Span, indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
+    TypingError, TypingResult, VariableRef,
+    error::Span,
+    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
+    parser::ast::*,
+    typing::{
         format::{RenderedFunc, RenderedType},
         functions::{CallKind, FuncInstance, FuncType, ModuleFnKind},
         types::ResolvedType,
@@ -125,20 +129,23 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         }
     }
 
-    pub fn parse_type_sig(
-        &mut self,
-        sig: &'ast TypeSig,
-    ) -> ResolvedType {
+    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig) -> ResolvedType {
         let scalar = self
             .types_vis
             .get(sig.scalar.name.as_str())
             .cloned()
-            .ok_or_else(|| self.errors.push(TypingError::UnknownType(sig.scalar.clone())))
+            .ok_or_else(|| {
+                self.errors
+                    .push(TypingError::UnknownType(sig.scalar.clone()))
+            })
             .unwrap_or(Scalar::Top);
-        let dims: Vec<Dim> = sig.dims
+        let dims: Vec<Dim> = sig
+            .dims
             .iter()
             .map(|dim| {
-                self.parse_src_dim(dim).map_err(|e| self.errors.push(e)).unwrap_or(Dim::Top)
+                self.parse_src_dim(dim)
+                    .map_err(|e| self.errors.push(e))
+                    .unwrap_or(Dim::Top)
             })
             .collect();
 
@@ -152,7 +159,9 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             let generics = func_def.generics.iter().collect_vec();
 
             for (idx, name) in generics.iter().enumerate() {
-                let scalar = Scalar::ty_var(idx, name.span.clone(), &mut ty_scope.errors);
+                let scalar = Scalar::ty_var(idx, name.span.clone())
+                    .map_err(|err| ty_scope.errors.push(err))
+                    .unwrap_or(Scalar::Top);
                 ty_scope.new_parsed_type(&name.name, scalar);
             }
 
@@ -170,7 +179,9 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .unique_by(|ident| &ident.name)
                 .collect::<Vec<_>>();
             for (idx, name) in named_dims.iter().enumerate() {
-                let dim = Dim::variable(idx, name.span.clone(), &mut ty_scope.errors);
+                let dim = Dim::variable(idx, name.span.clone())
+                    .map_err(|err| ty_scope.errors.push(err))
+                    .unwrap_or(Dim::Top);
                 ty_scope.new_parsed_dim(&name.name, dim);
             }
 

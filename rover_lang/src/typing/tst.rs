@@ -2,7 +2,10 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypingError, VariableRef, indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey}, parser::ast::{AssignType, Ident}, typing::{
+    TypingError, VariableRef,
+    indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey},
+    parser::ast::{AssignType, Ident},
+    typing::{
         builtins::Builtin,
         contract::{ChildContractMap, Contract},
         types::{Dim, ResolvedType, Scalar},
