@@ -346,6 +346,7 @@ functions:
         span: "#"
       - body:
           ForLoop:
+            key_span: "#"
             var:
               name: i
               span: "#"
@@ -512,6 +513,7 @@ functions:
         span: "#"
       - body:
           ForLoop:
+            key_span: "#"
             var:
               name: i
               span: "#"
@@ -532,6 +534,7 @@ functions:
             body:
               - body:
                   ForLoop:
+                    key_span: "#"
                     var:
                       name: j
                       span: "#"
@@ -920,6 +923,7 @@ functions:
                 span: "#"
               - body:
                   ForLoop:
+                    key_span: "#"
                     var:
                       name: i
                       span: "#"

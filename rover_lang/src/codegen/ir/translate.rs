@@ -296,8 +296,8 @@ impl<'a> FunctionTranslator<'a> {
             tst::Statement::ForLoop(for_loop) => return self.translate_for(for_loop),
             tst::Statement::WhileLoop(while_loop) => return self.translate_while(while_loop),
             tst::Statement::IfStmt(if_stmt) => return self.translate_if(if_stmt),
-            tst::Statement::Ret(expr) => {
-                self.translate_ret(expr);
+            tst::Statement::Ret { val, .. } => {
+                self.translate_ret(val);
                 return true;
             }
             tst::Statement::Empty => {}

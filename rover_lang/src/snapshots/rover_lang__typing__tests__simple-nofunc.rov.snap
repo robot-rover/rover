@@ -26,9 +26,11 @@ functions:
                   typ:
                     scalar: String
                     dims: []
+                  span: "#"
           typ:
             scalar: Unit
             dims: []
+          span: "#"
     contracts: []
     callees: []
     children_contract_map: []

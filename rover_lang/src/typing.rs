@@ -112,6 +112,7 @@ mod tests {
 
         insta::assert_yaml_snapshot!(test_name, typed_tree, {
             ".**.span" => "#",
+            ".**.key_span" => "#"
         });
     }
 

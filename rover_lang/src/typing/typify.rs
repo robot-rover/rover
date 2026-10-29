@@ -111,6 +111,7 @@ fn typify_statement(
             })
         }
         ast::StatementBody::ForLoop(for_loop) => {
+            let key_span = for_loop.key_span.clone();
             let var = for_loop.var_key.get().expect(VISITOR_SETS);
             let range = Box::new(typify_expression(&for_loop.range, fs, typed));
             let body = for_loop
@@ -118,18 +119,29 @@ fn typify_statement(
                 .iter()
                 .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
-            tst::Statement::ForLoop(tst::ForLoop { var, range, body })
+            tst::Statement::ForLoop(tst::ForLoop {
+                key_span,
+                var,
+                range,
+                body,
+            })
         }
         ast::StatementBody::WhileLoop(while_loop) => {
+            let key_span = while_loop.key_span.clone();
             let cond = Box::new(typify_expression(&while_loop.cond, fs, typed));
             let body = while_loop
                 .body
                 .iter()
                 .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
-            tst::Statement::WhileLoop(tst::WhileLoop { cond, body })
+            tst::Statement::WhileLoop(tst::WhileLoop {
+                key_span,
+                cond,
+                body,
+            })
         }
         ast::StatementBody::IfStmt(if_stmt) => {
+            let key_span = if_stmt.key_span.clone();
             let cond = Box::new(typify_expression(&if_stmt.cond, fs, typed));
             let body = if_stmt
                 .body
@@ -142,14 +154,16 @@ fn typify_statement(
                 .map(|stmt| typify_statement(stmt, fs, typed))
                 .collect();
             tst::Statement::IfStmt(tst::IfStmt {
+                key_span,
                 cond,
                 body,
                 else_body,
             })
         }
-        ast::StatementBody::Ret { key_span: _, val } => {
-            tst::Statement::Ret(Box::new(typify_expression(val, fs, typed)))
-        }
+        ast::StatementBody::Ret { key_span, val } => tst::Statement::Ret {
+            key_span: key_span.clone(),
+            val: Box::new(typify_expression(val, fs, typed)),
+        },
         ast::StatementBody::Empty => tst::Statement::Empty,
     }
 }
@@ -254,6 +268,7 @@ fn typify_expression(
         }
     };
 
+    let span = expr.span.clone();
     println!("expression: {:#?}", expr);
     let tk = expr.typ.get().expect(VISITOR_SETS);
     println!(
@@ -266,7 +281,7 @@ fn typify_expression(
         &mut typed.errors,
     );
 
-    tst::Expression { body, typ }
+    tst::Expression { span, body, typ }
 }
 
 fn typify_literal(

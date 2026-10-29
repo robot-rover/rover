@@ -17,6 +17,7 @@ functions:
       dims: []
     body:
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -36,25 +37,32 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Literal:
                         Int: 0
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Ret:
-                body:
-                  Literal:
-                    Int: 0
-                typ:
-                  scalar: Integral
-                  dims: []
+                key_span: "#"
+                val:
+                  body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
           else_body: []
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -74,105 +82,122 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Literal:
                         Int: 1
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Ret:
-                body:
-                  Literal:
-                    Int: 1
-                typ:
-                  scalar: Integral
-                  dims: []
+                key_span: "#"
+                val:
+                  body:
+                    Literal:
+                      Int: 1
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
           else_body: []
       - Ret:
-          body:
-            Call:
-              func:
-                Builtin:
-                  - BinaryNumeric:
-                      kind: Add
-                      integral: true
-                  - 0
-              args:
-                - body:
-                    Call:
-                      func:
-                        Program:
-                          - 0
-                          - 0
-                      args:
-                        - body:
-                            Call:
-                              func:
-                                Builtin:
-                                  - BinaryNumeric:
-                                      kind: Subtract
-                                      integral: true
-                                  - 0
-                              args:
-                                - body:
-                                    Ident:
-                                      Local: 0
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                                - body:
-                                    Literal:
-                                      Int: 1
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                          typ:
-                            scalar: Integral
-                            dims: []
-                  typ:
-                    scalar: Integral
-                    dims: []
-                - body:
-                    Call:
-                      func:
-                        Program:
-                          - 1
-                          - 0
-                      args:
-                        - body:
-                            Call:
-                              func:
-                                Builtin:
-                                  - BinaryNumeric:
-                                      kind: Subtract
-                                      integral: true
-                                  - 0
-                              args:
-                                - body:
-                                    Ident:
-                                      Local: 0
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                                - body:
-                                    Literal:
-                                      Int: 2
-                                  typ:
-                                    scalar: Integral
-                                    dims: []
-                          typ:
-                            scalar: Integral
-                            dims: []
-                  typ:
-                    scalar: Integral
-                    dims: []
-          typ:
-            scalar: Integral
-            dims: []
+          key_span: "#"
+          val:
+            body:
+              Call:
+                func:
+                  Builtin:
+                    - BinaryNumeric:
+                        kind: Add
+                        integral: true
+                    - 0
+                args:
+                  - body:
+                      Call:
+                        func:
+                          Program:
+                            - 0
+                            - 0
+                        args:
+                          - body:
+                              Call:
+                                func:
+                                  Builtin:
+                                    - BinaryNumeric:
+                                        kind: Subtract
+                                        integral: true
+                                    - 0
+                                args:
+                                  - body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Int: 1
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                                    span: "#"
+                            typ:
+                              scalar: Integral
+                              dims: []
+                            span: "#"
+                    typ:
+                      scalar: Integral
+                      dims: []
+                    span: "#"
+                  - body:
+                      Call:
+                        func:
+                          Program:
+                            - 1
+                            - 0
+                        args:
+                          - body:
+                              Call:
+                                func:
+                                  Builtin:
+                                    - BinaryNumeric:
+                                        kind: Subtract
+                                        integral: true
+                                    - 0
+                                args:
+                                  - body:
+                                      Ident:
+                                        Local: 0
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Int: 2
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                                    span: "#"
+                            typ:
+                              scalar: Integral
+                              dims: []
+                            span: "#"
+                    typ:
+                      scalar: Integral
+                      dims: []
+                    span: "#"
+            typ:
+              scalar: Integral
+              dims: []
+            span: "#"
     contracts: []
     callees:
       - key: 0
@@ -206,6 +231,7 @@ functions:
             typ:
               scalar: Integral
               dims: []
+            span: "#"
           slot: 0
       - VarDef:
           is_val: true
@@ -216,8 +242,10 @@ functions:
             typ:
               scalar: Integral
               dims: []
+            span: "#"
           slot: 1
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -237,15 +265,18 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Ident:
                         Local: 1
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -261,9 +292,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
           else_body:
             - Void:
                 body:
@@ -279,9 +312,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
       - VarDef:
           is_val: false
           value:
@@ -291,8 +326,10 @@ functions:
             typ:
               scalar: Integral
               dims: []
+            span: "#"
           slot: 2
       - WhileLoop:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -312,15 +349,18 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Literal:
                         Int: 10
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -336,9 +376,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
             - Assign:
                 target:
                   body:
@@ -347,6 +389,7 @@ functions:
                   typ:
                     scalar: Integral
                     dims: []
+                  span: "#"
                 typ: Assign
                 value:
                   body:
@@ -364,15 +407,18 @@ functions:
                           typ:
                             scalar: Integral
                             dims: []
+                          span: "#"
                         - body:
                             Literal:
                               Int: 1
                           typ:
                             scalar: Integral
                             dims: []
+                          span: "#"
                   typ:
                     scalar: Integral
                     dims: []
+                  span: "#"
       - Void:
           body:
             Call:
@@ -387,9 +433,11 @@ functions:
                   typ:
                     scalar: String
                     dims: []
+                  span: "#"
           typ:
             scalar: Unit
             dims: []
+          span: "#"
       - VarDef:
           is_val: true
           value:
@@ -406,9 +454,11 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Integral
               dims: []
+            span: "#"
           slot: 3
       - Assign:
           target:
@@ -418,6 +468,7 @@ functions:
             typ:
               scalar: Integral
               dims: []
+            span: "#"
           typ: Assign
           value:
             body:
@@ -426,7 +477,9 @@ functions:
             typ:
               scalar: Integral
               dims: []
+            span: "#"
       - WhileLoop:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -446,15 +499,18 @@ functions:
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Ident:
                         Local: 3
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -470,9 +526,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
             - Assign:
                 target:
                   body:
@@ -481,6 +539,7 @@ functions:
                   typ:
                     scalar: Integral
                     dims: []
+                  span: "#"
                 typ: Assign
                 value:
                   body:
@@ -498,16 +557,20 @@ functions:
                           typ:
                             scalar: Integral
                             dims: []
+                          span: "#"
                         - body:
                             Literal:
                               Int: 1
                           typ:
                             scalar: Integral
                             dims: []
+                          span: "#"
                   typ:
                     scalar: Integral
                     dims: []
+                  span: "#"
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Literal:
@@ -515,6 +578,7 @@ functions:
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -530,11 +594,14 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
           else_body: []
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Literal:
@@ -542,6 +609,7 @@ functions:
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -557,9 +625,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
           else_body: []
     contracts: []
     callees:

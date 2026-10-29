@@ -26,6 +26,7 @@ functions:
       dims: []
     body:
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -39,6 +40,7 @@ functions:
                       scalar:
                         TyVar: 0
                       dims: []
+                    span: "#"
                   - body:
                       Ident:
                         Local: 1
@@ -46,32 +48,39 @@ functions:
                       scalar:
                         TyVar: 0
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Ret:
-                body:
-                  Call:
-                    func:
-                      Contract: 1
-                    args:
-                      - body:
-                          Call:
-                            func:
-                              Program:
-                                - 0
-                                - 0
-                            args: []
-                        typ:
-                          scalar: Integral
-                          dims: []
-                typ:
-                  scalar:
-                    TyVar: 0
-                  dims: []
+                key_span: "#"
+                val:
+                  body:
+                    Call:
+                      func:
+                        Contract: 1
+                      args:
+                        - body:
+                            Call:
+                              func:
+                                Program:
+                                  - 0
+                                  - 0
+                              args: []
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                  span: "#"
           else_body: []
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -85,6 +94,7 @@ functions:
                       scalar:
                         TyVar: 0
                       dims: []
+                    span: "#"
                   - body:
                       Ident:
                         Local: 0
@@ -92,31 +102,39 @@ functions:
                       scalar:
                         TyVar: 0
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Ret:
-                body:
-                  Call:
-                    func:
-                      Contract: 3
-                    args: []
-                typ:
-                  scalar:
-                    TyVar: 0
-                  dims: []
+                key_span: "#"
+                val:
+                  body:
+                    Call:
+                      func:
+                        Contract: 3
+                      args: []
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                  span: "#"
           else_body: []
       - Ret:
-          body:
-            Call:
-              func:
-                Contract: 4
-              args: []
-          typ:
-            scalar:
-              TyVar: 0
-            dims: []
+          key_span: "#"
+          val:
+            body:
+              Call:
+                func:
+                  Contract: 4
+                args: []
+            typ:
+              scalar:
+                TyVar: 0
+              dims: []
+            span: "#"
     contracts:
       - name: "<"
         args:
@@ -184,12 +202,15 @@ functions:
       dims: []
     body:
       - Ret:
-          body:
-            Literal:
-              Int: 1
-          typ:
-            scalar: Integral
-            dims: []
+          key_span: "#"
+          val:
+            body:
+              Literal:
+                Int: 1
+            typ:
+              scalar: Integral
+              dims: []
+            span: "#"
     contracts: []
     callees: []
     children_contract_map: []
@@ -205,12 +226,15 @@ functions:
       dims: []
     body:
       - Ret:
-          body:
-            Literal:
-              Int: 0
-          typ:
-            scalar: Integral
-            dims: []
+          key_span: "#"
+          val:
+            body:
+              Literal:
+                Int: 0
+            typ:
+              scalar: Integral
+              dims: []
+            span: "#"
     contracts: []
     callees: []
     children_contract_map: []
@@ -226,6 +250,7 @@ functions:
       dims: []
     body:
       - IfStmt:
+          key_span: "#"
           cond:
             body:
               Call:
@@ -252,15 +277,18 @@ functions:
                             typ:
                               scalar: Integral
                               dims: []
+                            span: "#"
                           - body:
                               Literal:
                                 Int: 3
                             typ:
                               scalar: Integral
                               dims: []
+                            span: "#"
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
                   - body:
                       Call:
                         func:
@@ -276,12 +304,15 @@ functions:
                             typ:
                               scalar: Integral
                               dims: []
+                            span: "#"
                     typ:
                       scalar: Integral
                       dims: []
+                    span: "#"
             typ:
               scalar: Boolean
               dims: []
+            span: "#"
           body:
             - Void:
                 body:
@@ -297,9 +328,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
           else_body:
             - Void:
                 body:
@@ -315,9 +348,11 @@ functions:
                         typ:
                           scalar: String
                           dims: []
+                        span: "#"
                 typ:
                   scalar: Unit
                   dims: []
+                span: "#"
     contracts: []
     callees:
       - key: 0

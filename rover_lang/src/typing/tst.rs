@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     TypingError, VariableRef,
+    error::Span,
     indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey},
     parser::ast::{AssignType, Ident},
     typing::{
@@ -12,12 +13,14 @@ use crate::{
     },
 };
 
+// TODO: add spans to all y'all
+
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Expression {
     pub body: ExpressionBody,
-    // TODO rename to ty?
     pub typ: ResolvedType,
+    pub span: Span,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
@@ -102,7 +105,7 @@ pub enum Statement {
     ForLoop(ForLoop),
     WhileLoop(WhileLoop),
     IfStmt(IfStmt),
-    Ret(Expr),
+    Ret { key_span: Span, val: Expr },
     // TODO: Remove this?
     Empty,
 }
@@ -123,6 +126,7 @@ pub struct Assign {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ForLoop {
+    pub key_span: Span,
     pub var: LocalVarKey,
     pub range: Expr,
     pub body: Vec<Statement>,
@@ -130,12 +134,14 @@ pub struct ForLoop {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhileLoop {
+    pub key_span: Span,
     pub cond: Expr,
     pub body: Vec<Statement>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct IfStmt {
+    pub key_span: Span,
     pub cond: Expr,
     pub body: Vec<Statement>,
     pub else_body: Vec<Statement>,

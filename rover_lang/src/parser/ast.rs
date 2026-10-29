@@ -200,6 +200,7 @@ pub enum AssignType {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ForLoop {
+    pub key_span: Span,
     pub var: Ident,
     pub range: Expr,
     pub body: Vec<Statement>,
