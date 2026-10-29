@@ -266,9 +266,11 @@ where
             // TODO: this gets build repeatedly? Leak?
             let range_comp_ty = bs.fs.vals.context.scalar(Scalar::Integral);
             let range_comp_tk = bs.fs.vals.new_key(range_comp_ty);
-            bs.fs.vals.unify_var_var(start_ty, range_comp_tk).unwrap();
+            let res = bs.fs.vals.unify_var_var(start_ty, range_comp_tk);
+            handle_result(res, &mut bs.fs, &start.span, &expr.span);
             let end_ty = type_check_expr(end, bs);
-            bs.fs.vals.unify_var_var(end_ty, range_comp_tk).unwrap();
+            let res = bs.fs.vals.unify_var_var(end_ty, range_comp_tk);
+            handle_result(res, &mut bs.fs, &end.span, &expr.span);
             let range_ty = bs.fs.vals.context.range(Dim::Dynamic);
             bs.fs.vals.new_key(range_ty)
         }
