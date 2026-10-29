@@ -25,6 +25,7 @@ functions:
     body:
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -47,15 +48,18 @@ functions:
             body:
               - body:
                   Ret:
-                    body:
-                      Literal:
-                        Int: 0
-                    span: "#"
+                    key_span: "#"
+                    val:
+                      body:
+                        Literal:
+                          Int: 0
+                      span: "#"
                 span: "#"
             else_body: []
         span: "#"
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -78,75 +82,79 @@ functions:
             body:
               - body:
                   Ret:
-                    body:
-                      Literal:
-                        Int: 1
-                    span: "#"
+                    key_span: "#"
+                    val:
+                      body:
+                        Literal:
+                          Int: 1
+                      span: "#"
                 span: "#"
             else_body: []
         span: "#"
       - body:
           Ret:
-            body:
-              Call:
-                func:
-                  name: +
-                  span: "#"
-                args:
-                  - body:
-                      Call:
-                        func:
-                          name: fib
-                          span: "#"
-                        args:
-                          - body:
-                              Call:
-                                func:
-                                  name: "-"
-                                  span: "#"
-                                args:
-                                  - body:
-                                      Ident:
-                                        ident:
-                                          name: i
-                                          span: "#"
-                                    span: "#"
-                                  - body:
-                                      Literal:
-                                        Int: 1
-                                    span: "#"
-                                key: ~
-                            span: "#"
-                        key: ~
+            key_span: "#"
+            val:
+              body:
+                Call:
+                  func:
+                    name: +
                     span: "#"
-                  - body:
-                      Call:
-                        func:
-                          name: fib
-                          span: "#"
-                        args:
-                          - body:
-                              Call:
-                                func:
-                                  name: "-"
-                                  span: "#"
-                                args:
-                                  - body:
-                                      Ident:
-                                        ident:
-                                          name: i
-                                          span: "#"
-                                    span: "#"
-                                  - body:
-                                      Literal:
-                                        Int: 2
-                                    span: "#"
-                                key: ~
+                  args:
+                    - body:
+                        Call:
+                          func:
+                            name: fib
                             span: "#"
-                        key: ~
-                    span: "#"
-                key: ~
-            span: "#"
+                          args:
+                            - body:
+                                Call:
+                                  func:
+                                    name: "-"
+                                    span: "#"
+                                  args:
+                                    - body:
+                                        Ident:
+                                          ident:
+                                            name: i
+                                            span: "#"
+                                      span: "#"
+                                    - body:
+                                        Literal:
+                                          Int: 1
+                                      span: "#"
+                                  key: ~
+                              span: "#"
+                          key: ~
+                      span: "#"
+                    - body:
+                        Call:
+                          func:
+                            name: fib
+                            span: "#"
+                          args:
+                            - body:
+                                Call:
+                                  func:
+                                    name: "-"
+                                    span: "#"
+                                  args:
+                                    - body:
+                                        Ident:
+                                          ident:
+                                            name: i
+                                            span: "#"
+                                      span: "#"
+                                    - body:
+                                        Literal:
+                                          Int: 2
+                                      span: "#"
+                                  key: ~
+                              span: "#"
+                          key: ~
+                      span: "#"
+                  key: ~
+              span: "#"
         span: "#"
   - is_pure: false
     name:
@@ -184,6 +192,7 @@ functions:
         span: "#"
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -253,6 +262,7 @@ functions:
         span: "#"
       - body:
           WhileLoop:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -373,6 +383,7 @@ functions:
         span: "#"
       - body:
           WhileLoop:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -443,6 +454,7 @@ functions:
         span: "#"
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Literal:
@@ -468,6 +480,7 @@ functions:
         span: "#"
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Literal:

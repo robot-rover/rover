@@ -1,7 +1,5 @@
 use crate::{
-    VariableRef,
-    parser::ast::*,
-    typing::{constraints::CallConstraint, scope::TypeScope, types::ResolvedType},
+    TypingError, VariableRef, error::Span, parser::ast::*, typing::{constraints::CallConstraint, scope::TypeScope, types::{ResolvedType, TypeUnificationError}},
 };
 
 use super::{
@@ -9,6 +7,12 @@ use super::{
     scope::{BlockScope, DimOrVar, FuncScope, ModScope},
     types::{Dim, Scalar, Type, TypeKey},
 };
+
+fn handle_result(result: Result<(), TypeUnificationError<Type>>, fs: &mut FuncScope, inner_span: &Span, outer_span: &Span) {
+    if let Err(err) = result {
+        fs.errors.push(err.render(&mut fs.vals, inner_span.clone(), outer_span.clone()).into());
+    }
+}
 
 pub fn visit_function<'ast, 'm>(
     mc: &'m ModScope<'ast>,
@@ -74,9 +78,8 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
                     .new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
             let def_key = type_check_expr(&var_def.value, bc);
-            if let Err(err) = bc.fs.vals.unify_var_var(def_key, var_key) {
-                bc.fs.errors.push(err.render(&mut bc.fs.vals, var_def.value.span.clone(), var_def.name.span.clone()).into());
-            }
+            let res = bc.fs.vals.unify_var_var(def_key, var_key);
+            handle_result(res, &mut bc.fs, &var_def.value.span, &var_def.name.span);
         }
         StatementBody::Void(expression) => {
             type_check_expr(expression, bc);
@@ -85,7 +88,8 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
             // TODO: ensure this is an lvalue
             let target = type_check_expr(&assign.target, bc);
             let value = type_check_expr(&assign.value, bc);
-            bc.fs.vals.unify_var_var(target, value).unwrap();
+            let res = bc.fs.vals.unify_var_var(value, target);
+            handle_result(res, &mut bc.fs, &assign.value.span, &assign.target.span);
         }
         StatementBody::ForLoop(for_loop) => {
             let mut inner_bc = bc.reborrow();
@@ -103,20 +107,23 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
         StatementBody::WhileLoop(while_loop) => {
             let cond = type_check_expr(&while_loop.cond, bc);
             let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
-            bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            let res = bc.fs.vals.unify_var_value(cond, bool_ty);
+            handle_result(res, &mut bc.fs, &while_loop.cond.span, &while_loop.key_span);
             visit_block(&mut bc.reborrow(), &while_loop.body);
         }
         StatementBody::IfStmt(if_stmt) => {
             let cond = type_check_expr(&if_stmt.cond, bc);
             let bool_ty = bc.fs.vals.context.scalar(Scalar::Boolean);
-            bc.fs.vals.unify_var_value(cond, bool_ty).unwrap();
+            let res = bc.fs.vals.unify_var_value(cond, bool_ty);
+            handle_result(res, &mut bc.fs, &if_stmt.cond.span, &if_stmt.key_span);
             visit_block(&mut bc.reborrow(), &if_stmt.body);
             visit_block(&mut bc.reborrow(), &if_stmt.else_body);
         }
-        StatementBody::Ret(expression) => {
-            let expr_ty_key = type_check_expr(expression, bc);
+        StatementBody::Ret { key_span, val } => {
+            let expr_ty_key = type_check_expr(val, bc);
             let ret_key = bc.fs.ret_key;
-            bc.fs.vals.unify_var_var(ret_key, expr_ty_key).unwrap();
+            let res = bc.fs.vals.unify_var_var(ret_key, expr_ty_key);
+            handle_result(res, &mut bc.fs, &val.span, key_span);
         }
         StatementBody::Empty => {}
     }
@@ -149,7 +156,8 @@ where
             let elem_tk = bs.fs.vals.new_key(elem_ty);
             for elem in elems {
                 let this_elem_tk = type_check_expr(elem, bs);
-                bs.fs.vals.unify_var_var(elem_tk, this_elem_tk).unwrap();
+                let res = bs.fs.vals.unify_var_var(elem_tk, this_elem_tk);
+                handle_result(res, &mut bs.fs, &elem.span, &expr.span);
             }
             let elem_ty = bs.fs.vals.probe_value_ref(elem_tk);
             let elem_sk = elem_ty.scalar;
@@ -170,12 +178,12 @@ where
             let array_tk = type_check_expr(array, bs);
             let array_sk = bs.fs.vals.probe_value_ref(array_tk).scalar;
             let ret_ty = bs.fs.vals.context.top();
-            bs.fs
+            let res = bs.fs
                 .vals
                 .context
                 .scalar
                 .unify_var_var(array_sk, ret_ty.scalar)
-                .unwrap();
+                .expect("ret_ty is fresh");
             let ret_tk = bs.fs.vals.new_key(ret_ty);
             bs.fs.add_constraint(Constraint::IndexFrom {
                 array_ty: array_tk,
@@ -198,10 +206,11 @@ where
                 }
             }
 
-            for expr in index_exprs {
-                let tk = type_check_expr(expr, bs);
+            for index_expr in index_exprs {
+                let tk = type_check_expr(index_expr, bs);
                 let integral_ty = bs.fs.vals.context.scalar(Scalar::Integral);
-                bs.fs.vals.unify_var_value(tk, integral_ty).unwrap();
+                let res = bs.fs.vals.unify_var_value(tk, integral_ty);
+                handle_result(res, &mut bs.fs, &index_expr.span, &expr.span);
             }
 
             ret_tk
@@ -210,9 +219,8 @@ where
             .as_scope()
             .vals_vis
             .get(ident_ref.ident.name.as_str())
-            .unwrap()
         {
-            DimOrVar::Dim(dim) => {
+            Some(&DimOrVar::Dim(dim)) => {
                 assert!(
                     ident_ref
                         .var_key
@@ -222,10 +230,15 @@ where
                 let ty = bs.fs.vals.context.scalar(Scalar::Integral);
                 bs.fs.vals.new_key(ty)
             }
-            &DimOrVar::Var(variable_ref, type_key) => {
+            Some(&DimOrVar::Var(variable_ref, type_key)) => {
                 assert!(ident_ref.var_key.replace(Some(variable_ref)).is_none());
                 type_key
             }
+            None => {
+                bs.fs.errors.push(TypingError::UnknownIdent(ident_ref.ident.clone()));
+                let ty = bs.fs.vals.context.top();
+                bs.fs.vals.new_key(ty)
+            },
         },
         ExpressionBody::Call(Call { func, args, key }) => {
             let args_ty = args

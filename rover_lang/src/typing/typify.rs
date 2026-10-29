@@ -128,8 +128,8 @@ fn typify_statement(
                 else_body,
             })
         }
-        ast::StatementBody::Ret(expression) => {
-            tst::Statement::Ret(Box::new(typify_expression(expression, fs, typed)))
+        ast::StatementBody::Ret { key_span, val } => {
+            tst::Statement::Ret(Box::new(typify_expression(val, fs, typed)))
         }
         ast::StatementBody::Empty => tst::Statement::Empty,
     }

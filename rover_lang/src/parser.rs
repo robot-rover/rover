@@ -27,7 +27,8 @@ mod tests {
         let actual_data = grammar::ProgramParser::new().parse(lexer).unwrap();
 
         insta::assert_yaml_snapshot!(test_name, actual_data, {
-            ".**.span" => "#"
+            ".**.span" => "#",
+            ".**.key_span" => "#"
         });
     }
     test_simple!(parser_test);

@@ -108,7 +108,7 @@ mod tests {
 
         insta::assert_yaml_snapshot!(test_name, typed_tree, {
             ".**.body.func" => "#",
-            ".**.span" => "#"
+            ".**.span" => "#",
         });
     }
 

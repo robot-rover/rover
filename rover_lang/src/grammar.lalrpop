@@ -140,7 +140,7 @@ SimpleStatementInner: StatementBody = {
   <Expr> => StatementBody::Void(<>),
   VarDef => StatementBody::VarDef(<>),
   Assign => StatementBody::Assign(<>),
-  "ret" <Expr> => StatementBody::Ret(<>),
+  <l: @L> "ret" <r: @R> <val:Expr> => StatementBody::Ret { key_span: l..r, val },
   "pass" => StatementBody::Empty,
 }
 SimpleStatement: Statement = {
@@ -188,16 +188,16 @@ ForLoop: ForLoop = {
 }
 
 WhileLoop: WhileLoop = {
-  "while" <cond: Expr> ":" "\n"
+  <l: @L> "while" <r: @R> <cond: Expr> ":" "\n"
     "{" <body: Block> "}"
-      => WhileLoop { <> }
+      => WhileLoop { key_span: l..r, cond, body }
 }
 
 IfStmt: IfStmt = {
-  "if" <cond: Expr> ":" "\n"
+  <l: @L> "if" <r: @R> <cond: Expr> ":" "\n"
     "{" <body: Block> "}"
     <else_body: ElseBody>
-      => IfStmt { <> }
+      => IfStmt { key_span: l..r, cond, body, else_body }
 }
 
 ElseBody: Vec<Statement> = {

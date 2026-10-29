@@ -168,7 +168,10 @@ pub enum StatementBody {
     ForLoop(ForLoop),
     WhileLoop(WhileLoop),
     IfStmt(IfStmt),
-    Ret(Expr),
+    Ret {
+        key_span: Span,
+        val: Expr
+    },
     Empty,
 }
 
@@ -209,12 +212,14 @@ pub struct ForLoop {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct WhileLoop {
+    pub key_span: Span,
     pub cond: Expr,
     pub body: Vec<Statement>,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct IfStmt {
+    pub key_span: Span,
     pub cond: Expr,
     pub body: Vec<Statement>,
     pub else_body: Vec<Statement>,

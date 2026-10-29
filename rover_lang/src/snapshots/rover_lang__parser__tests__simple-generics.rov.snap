@@ -34,6 +34,7 @@ functions:
     body:
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -58,27 +59,30 @@ functions:
             body:
               - body:
                   Ret:
-                    body:
-                      Call:
-                        func:
-                          name: "-"
-                          span: "#"
-                        args:
-                          - body:
-                              Call:
-                                func:
-                                  name: one
-                                  span: "#"
-                                args: []
-                                key: ~
+                    key_span: "#"
+                    val:
+                      body:
+                        Call:
+                          func:
+                            name: "-"
                             span: "#"
-                        key: ~
-                    span: "#"
+                          args:
+                            - body:
+                                Call:
+                                  func:
+                                    name: one
+                                    span: "#"
+                                  args: []
+                                  key: ~
+                              span: "#"
+                          key: ~
+                      span: "#"
                 span: "#"
             else_body: []
         span: "#"
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -103,27 +107,31 @@ functions:
             body:
               - body:
                   Ret:
-                    body:
-                      Call:
-                        func:
-                          name: one
-                          span: "#"
-                        args: []
-                        key: ~
-                    span: "#"
+                    key_span: "#"
+                    val:
+                      body:
+                        Call:
+                          func:
+                            name: one
+                            span: "#"
+                          args: []
+                          key: ~
+                      span: "#"
                 span: "#"
             else_body: []
         span: "#"
       - body:
           Ret:
-            body:
-              Call:
-                func:
-                  name: zero
-                  span: "#"
-                args: []
-                key: ~
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Call:
+                  func:
+                    name: zero
+                    span: "#"
+                  args: []
+                  key: ~
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -140,10 +148,12 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Literal:
-                Int: 1
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Literal:
+                  Int: 1
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -160,10 +170,12 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Literal:
-                Int: 0
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Literal:
+                  Int: 0
+              span: "#"
         span: "#"
   - is_pure: false
     name:
@@ -175,6 +187,7 @@ functions:
     body:
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:

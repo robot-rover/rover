@@ -32,26 +32,28 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Call:
-                func:
-                  name: +
-                  span: "#"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: a
-                          span: "#"
+            key_span: "#"
+            val:
+              body:
+                Call:
+                  func:
+                    name: +
                     span: "#"
-                  - body:
-                      Ident:
-                        ident:
-                          name: b
-                          span: "#"
-                    span: "#"
-                key: ~
-            span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: a
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: b
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
         span: "#"
   - is_pure: false
     name:
@@ -134,26 +136,28 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Call:
-                func:
-                  name: "*"
-                  span: "#"
-                args:
-                  - body:
-                      Ident:
-                        ident:
-                          name: a
-                          span: "#"
+            key_span: "#"
+            val:
+              body:
+                Call:
+                  func:
+                    name: "*"
                     span: "#"
-                  - body:
-                      Ident:
-                        ident:
-                          name: b
-                          span: "#"
-                    span: "#"
-                key: ~
-            span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: a
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: b
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -238,12 +242,14 @@ functions:
         span: "#"
       - body:
           Ret:
-            body:
-              Ident:
-                ident:
-                  name: c
-                  span: "#"
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: c
+                    span: "#"
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -260,10 +266,12 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Literal:
-                Int: 0
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Literal:
+                  Int: 0
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -280,10 +288,12 @@ functions:
     body:
       - body:
           Ret:
-            body:
-              Literal:
-                Float: 0
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Literal:
+                  Float: 0
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -403,12 +413,14 @@ functions:
         span: "#"
       - body:
           Ret:
-            body:
-              Ident:
-                ident:
-                  name: s
-                  span: "#"
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: s
+                    span: "#"
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -695,12 +707,14 @@ functions:
         span: "#"
       - body:
           Ret:
-            body:
-              Ident:
-                ident:
-                  name: c
-                  span: "#"
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: c
+                    span: "#"
+              span: "#"
         span: "#"
   - is_pure: false
     name:
@@ -879,6 +893,7 @@ functions:
         span: "#"
       - body:
           WhileLoop:
+            key_span: "#"
             cond:
               body:
                 Ident:
@@ -937,6 +952,7 @@ functions:
                     body:
                       - body:
                           IfStmt:
+                            key_span: "#"
                             cond:
                               body:
                                 Call:
@@ -1154,12 +1170,14 @@ functions:
         span: "#"
       - body:
           Ret:
-            body:
-              Ident:
-                ident:
-                  name: a
-                  span: "#"
-            span: "#"
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: a
+                    span: "#"
+              span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -1183,6 +1201,7 @@ functions:
     body:
       - body:
           IfStmt:
+            key_span: "#"
             cond:
               body:
                 Call:
@@ -1213,17 +1232,21 @@ functions:
             body:
               - body:
                   Ret:
-                    body:
-                      Literal:
-                        Boolean: false
-                    span: "#"
+                    key_span: "#"
+                    val:
+                      body:
+                        Literal:
+                          Boolean: false
+                      span: "#"
                 span: "#"
             else_body:
               - body:
                   Ret:
-                    body:
-                      Literal:
-                        Boolean: true
-                    span: "#"
+                    key_span: "#"
+                    val:
+                      body:
+                        Literal:
+                          Boolean: true
+                      span: "#"
                 span: "#"
         span: "#"
