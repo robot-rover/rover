@@ -2,7 +2,7 @@ use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValu
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
-use crate::{TypingError, TypingResult, error::Span};
+use crate::{error::Span, typing::format::{RenderedType, TypeRenderer}};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -21,7 +21,7 @@ macro_rules! impl_unify_key {
 
         impl From<usize> for $type {
             fn from(value: usize) -> Self {
-                Self(value.try_into().unwrap())
+                Self(value.try_into().expect("Too many keys"))
             }
         }
 
@@ -58,13 +58,13 @@ impl Scalar {
 }
 
 impl UnifyValue for Scalar {
-    type Error = [Scalar; 2];
+    type Error = ();
     type Context = ();
     fn unify_values(value1: &Self, value2: &Self, _context: &mut ()) -> Result<Self, Self::Error> {
         match [*value1, *value2] {
             [Scalar::Top, s] | [s, Scalar::Top] => Ok(s),
             [s1, s2] if s1 == s2 => Ok(s1),
-            other => return Err(other),
+            other => return Err(()),
         }
     }
 }
@@ -95,14 +95,14 @@ impl Dim {
 }
 
 impl UnifyValue for Dim {
-    type Error = [Dim; 2];
+    type Error = ();
     type Context = ();
     fn unify_values(value1: &Self, value2: &Self, _context: &mut ()) -> Result<Self, Self::Error> {
         match [*value1, *value2] {
             [Dim::Top, d] | [d, Dim::Top] => Ok(d),
             [Dim::Constant(c1), Dim::Constant(c2)] if c1 == c2 => Ok(Dim::Constant(c1)),
             [Dim::Variable(v1), Dim::Variable(v2)] if v1 == v2 => Ok(Dim::Variable(v1)),
-            other => Err(other),
+            other => Err(()),
         }
     }
 }
@@ -204,17 +204,32 @@ impl TypeContext {
     }
 }
 
-#[derive(Debug, Clone)]
-pub struct TypeUnificationError {
-    // If Some, scalars that could not unify
-    pub scalar: Option<[Scalar; 2]>,
-    // If Ok, list of dims that did not unify (dim_idx, problematic dim kinds)
-    // If Err, mismatching dimensionality
-    pub dims: Result<Vec<(usize, [Dim; 2])>, [usize; 2]>,
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TypeUnificationError<T> {
+    // Deeper in the syntax tree (from atoms)
+    pub inner: T,
+    // Shallower in the syntax tree (from places)
+    pub outer: T,
+
+    // Scalars don't match
+    pub scalar: bool,
+    // number of dimensions don't match
+    pub dimensionality: bool,
+    // Dims don't match
+    pub dims: Vec<bool>,
+}
+
+impl TypeUnificationError<Type> {
+    pub fn render<R: TypeRenderer>(self, renderer: &mut R, inner_span: Span, outer_span: Span) -> TypeUnificationError<(RenderedType, Span)> {
+        let Self { inner, outer, scalar, dimensionality, dims } = self;
+        let inner = (renderer.render(inner), inner_span);
+        let outer = (renderer.render(outer), outer_span);
+        TypeUnificationError { inner, outer, scalar, dimensionality, dims }
+    }
 }
 
 impl UnifyValue for Type {
-    type Error = TypeUnificationError;
+    type Error = TypeUnificationError<Type>;
     type Context = TypeContext;
 
     fn unify_values(
@@ -237,7 +252,7 @@ impl UnifyValue for Type {
 
         let dims = if let (Some(d1), Some(d2)) = (d1, d2) {
             if d1.len() != d2.len() {
-                Err([d1.len(), d2.len()])
+                Err(())
             } else {
                 let (oks, errs) = d1
                     .iter()
@@ -246,25 +261,32 @@ impl UnifyValue for Type {
                     .enumerate()
                     .map(|(idx, (l, r))| match context.dim.unify_var_var(l, r) {
                         Ok(()) => Ok(l),
-                        Err(mismatch) => Err((idx, mismatch)),
+                        Err(()) => Err(idx),
                     })
                     .partition_result();
-                Ok((Some(oks), errs))
+                Ok((Some(oks), errs, d1.len()))
             }
         } else {
-            Ok((d1.as_ref().or(d2.as_ref()).cloned(), vec![]))
+            Ok((d1.as_ref().or(d2.as_ref()).cloned(), vec![], 0))
         };
 
         match (scalar, dims) {
-            (Ok(scalar), Ok((dims, dim_errs))) if dim_errs.is_empty() => {
+            (Ok(scalar), Ok((dims, dim_errs, _ndim))) if dim_errs.is_empty() => {
                 context.commit(snapshot);
                 Ok(Type { scalar, dims })
             }
-            (scalar, dims) => {
-                let scalar = scalar.err();
-                let dims = dims.map(|(_dims, errs)| errs);
+            (scalar_res, dims_res) => {
+                let scalar = scalar_res.is_err();
+                let (dimensionality, dims) = match dims_res {
+                    Ok((_dims, errs, len)) => {
+                        let mut dims = vec![false; len];
+                        for err in errs { dims[err] = true }
+                        (false, dims)
+                    },
+                    Err(()) => (true, vec![]),
+                };
                 context.rollback_to(snapshot);
-                Err(TypeUnificationError { scalar, dims })
+                Err(TypeUnificationError { scalar, dims, inner: value1.clone(), outer: value2.clone(), dimensionality })
             }
         }
     }

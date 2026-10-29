@@ -6,14 +6,8 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult, VariableRef,
-    error::Span,
-    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
-    parser::ast::*,
-    typing::{
-        format::{RenderedFunc, RenderedType},
-        functions::{CallKind, FuncInstance, FuncType, ModuleFnKind},
-        types::ResolvedType,
+    TypingError, TypingResult, VariableRef, indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
+        format::RenderedType, functions::{CallKind, FuncType, ModuleFnKind}, types::ResolvedType,
     },
 };
 
@@ -77,7 +71,7 @@ impl DimOrVar {
     }
 }
 
-pub type MaybeType = Result<ResolvedType, Scalar>;
+pub type MaybeType = Result<ResolvedType, RenderedType>;
 
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
 pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrVar>;
@@ -237,32 +231,12 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         })
     }
 
-    pub fn render(&mut self, ty: Type) -> RenderedType {
-        let scalar = self.vals.context.scalar.probe_value(ty.scalar);
-        let dims = ty.dims.as_ref().map(|dims| {
-            dims.iter()
-                .map(|&dim| self.vals.context.dim.probe_value(dim))
-                .collect()
-        });
-
-        RenderedType { scalar, dims }
-    }
-    pub fn render_key(&mut self, key: TypeKey) -> RenderedType {
-        let ty = self.vals.probe_value(key);
-        self.render(ty)
-    }
-    pub fn render_func(&mut self, func: &FuncInstance) -> RenderedFunc {
-        let args = func.args.iter().map(|tk| self.render_key(*tk)).collect();
-        let ret = self.render_key(func.ret);
-        RenderedFunc { args, ret }
-    }
-
     pub fn resolve(&mut self, ty: Type) -> MaybeType {
         let scalar = self.vals.context.scalar.probe_value(ty.scalar);
         let dims = ty
             .dims
             .as_ref()
-            .ok_or(scalar)?
+            .ok_or(RenderedType { scalar, dims: None })?
             .iter()
             .map(|&dim| {
                 let res_dim = self.vals.context.dim.probe_value(dim);

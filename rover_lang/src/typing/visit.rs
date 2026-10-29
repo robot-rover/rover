@@ -10,9 +10,6 @@ use super::{
     types::{Dim, Scalar, Type, TypeKey},
 };
 
-// type Context = &'m ModScope<'ast>;
-// type BlockContext<'f> = BlockScope<'ast, 'm, 'f>
-
 pub fn visit_function<'ast, 'm>(
     mc: &'m ModScope<'ast>,
     func: &'ast FuncDef,
@@ -45,7 +42,7 @@ pub fn visit_function<'ast, 'm>(
 
     let ret_key = fs.ret_key;
     let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
-    fs.vals.unify_var_var(ret_key, ret_type).unwrap();
+    fs.vals.unify_var_var(ret_key, ret_type).expect("ret_key is fresh");
 
     visit_block(&mut fs.init_block(), &func.body);
 
@@ -77,7 +74,9 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
                     .new_value(&var_def.name, type_key, VariableRef::Local(slot));
 
             let def_key = type_check_expr(&var_def.value, bc);
-            bc.fs.vals.unify_var_var(var_key, def_key).unwrap();
+            if let Err(err) = bc.fs.vals.unify_var_var(def_key, var_key) {
+                bc.fs.errors.push(err.render(&mut bc.fs.vals, var_def.value.span.clone(), var_def.name.span.clone()));
+            }
         }
         StatementBody::Void(expression) => {
             type_check_expr(expression, bc);

@@ -2,15 +2,8 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    Dim, ResolvedType, Scalar, TypingError,
-    error::Span,
-    parser::ast::{self, Ident},
-    typing::{
-        constraints::CallConstraint,
-        contract::{ChildContractMap, Contract},
-        functions::{CallKind, FuncType, ModuleFnKind},
-        scope::{FuncScope, MaybeType, TypeScope},
-        tst::{self, Child, ProgramFnCall},
+    Dim, ResolvedType, Scalar, TypingError, error::Span, parser::ast::{self, Ident}, typing::{
+        constraints::CallConstraint, contract::{ChildContractMap, Contract}, format::{TypeKeyRenderer, TypeRenderer}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, MaybeType, TypeScope}, tst::{self, Child, ProgramFnCall},
     },
 };
 
@@ -248,7 +241,7 @@ fn typify_expression(
 
     println!("expression: {:#?}", expr);
     let tk = expr.typ.get().expect(VISITOR_SETS);
-    println!("expression typ key: {:?}", fs.as_scope().render_key(tk));
+    println!("expression typ key: {:?}", fs.as_scope().vals.render_key(tk));
     let typ = validate_type(
         fs.as_scope().resolve_key(tk),
         expr.span.clone(),

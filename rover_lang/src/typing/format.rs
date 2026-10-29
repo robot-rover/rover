@@ -1,14 +1,59 @@
 use std::fmt;
 
-use crate::typing::{
-    functions::FuncType,
-    types::{Dim, ResolvedType, Scalar},
-};
+use ena::unify::InPlaceUnificationTable;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, PartialEq)]
+use crate::{TypeKey, typing::{
+    functions::{FuncInstance, FuncType}, types::{Dim, ResolvedType, Scalar, Type, TypeContext},
+}};
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
 pub struct RenderedType {
     pub scalar: Scalar,
     pub dims: Option<Vec<Dim>>,
+}
+
+pub trait TypeRenderer {
+    fn render(&mut self, ty: Type) -> RenderedType;
+}
+
+pub trait TypeKeyRenderer: TypeRenderer {
+    fn get_ty(&mut self, key: TypeKey) -> Type;
+    fn render_key(&mut self, key: TypeKey) -> RenderedType {
+        let ty = self.get_ty(key);
+        self.render(ty)
+    }
+    fn render_func(&mut self, func: &FuncInstance) -> RenderedFunc {
+        let args = func.args.iter().map(|tk| self.render_key(*tk)).collect();
+        let ret = self.render_key(func.ret);
+        RenderedFunc { args, ret }
+    }
+}
+
+impl TypeRenderer for TypeContext {
+    fn render(&mut self, ty: Type) -> RenderedType {
+        let scalar = self.scalar.probe_value(ty.scalar);
+        let dims = ty.dims.as_ref().map(|dims| {
+            dims.iter()
+                .map(|&dim| self.dim.probe_value(dim))
+                .collect()
+        });
+
+        RenderedType { scalar, dims }
+    }
+}
+
+impl TypeRenderer for InPlaceUnificationTable<TypeKey> {
+    fn render(&mut self, ty: Type) -> RenderedType {
+        self.context.render(ty)
+    }
+}
+
+impl TypeKeyRenderer for InPlaceUnificationTable<TypeKey> {
+    fn get_ty(&mut self, key: TypeKey) -> Type {
+        self.probe_value(key)
+    }
+
 }
 
 impl fmt::Debug for RenderedType {

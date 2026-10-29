@@ -14,30 +14,30 @@ use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::VariableRef;
 
 use crate::{
-    error::Span,
-    parser::ast::{self, Ident, SrcDim},
-    typing::{
-        builtins::Builtin,
-        constraints::solve_constraints,
-        contract::resolve_contracts,
-        functions::ModuleFnKind,
-        scope::{MaybeType, TypeScope},
-        typify::typify_function,
-        visit::visit_function,
+    error::Span, parser::ast::{self, Ident, SrcDim}, typing::{
+        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, format::RenderedType, functions::ModuleFnKind, scope::{MaybeType, TypeScope}, types::TypeUnificationError, typify::typify_function, visit::visit_function,
     },
 };
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, Error)]
 pub enum TypingError {
+    #[error("This dimension doesn't fit in a 32-bit integer")]
     FixedDimTooLarge(i64, Span),
+    #[error("This identifier is undefined")]
     UnknownIdent(Ident),
+    #[error("A Dim is required here, not a variable")]
     VariableInDimContext(Ident),
+    #[error("This type is undefined")]
     UnknownType(Ident),
-    AmbiguousType(MaybeType, Span),
+    #[error("The type of this is ambiguous")]
+    AmbiguousType(RenderedType, Span),
+    #[error("The required types conflict")]
+    TypeMismatch(#[from] TypeUnificationError<(RenderedType, Span)>),
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;
