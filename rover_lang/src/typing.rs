@@ -20,7 +20,7 @@ pub use variable::VariableRef;
 
 use crate::{
     error::Span, parser::ast::{self, Ident, SrcDim}, typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, format::RenderedType, functions::ModuleFnKind, scope::{MaybeType, TypeScope}, types::TypeUnificationError, typify::typify_function, visit::visit_function,
+        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, functions::ModuleFnKind, scope::TypeScope, types::TypeUnificationError, typify::typify_function, visit::visit_function,
     },
 };
 
@@ -35,9 +35,9 @@ pub enum TypingError {
     #[error("This type is undefined")]
     UnknownType(Ident),
     #[error("The type of this is ambiguous")]
-    AmbiguousType(RenderedType, Span),
+    AmbiguousType(ResolvedType, Span),
     #[error("The required types conflict")]
-    TypeMismatch(#[from] TypeUnificationError<(RenderedType, Span)>),
+    TypeMismatch(#[from] TypeUnificationError<(ResolvedType, Span)>),
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;

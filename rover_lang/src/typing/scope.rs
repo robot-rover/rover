@@ -7,7 +7,7 @@ use multimap::MultiMap;
 
 use crate::{
     TypingError, TypingResult, VariableRef, indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
-        format::RenderedType, functions::{CallKind, FuncType, ModuleFnKind}, types::ResolvedType,
+        functions::{CallKind, FuncType, ModuleFnKind}, types::ResolvedType,
     },
 };
 
@@ -71,8 +71,6 @@ impl DimOrVar {
     }
 }
 
-pub type MaybeType = Result<ResolvedType, RenderedType>;
-
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
 pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrVar>;
 
@@ -133,7 +131,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     .push(TypingError::UnknownType(sig.scalar.clone()))
             })
             .unwrap_or(Scalar::Top);
-        let dims: Vec<Dim> = sig
+        let dims = sig
             .dims
             .iter()
             .map(|dim| {
@@ -141,11 +139,9 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     .map_err(|e| self.errors.push(e))
                     .unwrap_or(Dim::Top)
             })
-            .collect();
+            .collect_vec();
 
-        // Don't use the resolved type constructor as type sigs are allowed to have Top in them
-        // for Elided dims
-        ResolvedType { scalar, dims }
+        ResolvedType::new(scalar, dims)
     }
 
     pub fn parse_func_type(&mut self, func_def: &'ast FuncDef) -> FuncType<&'ast Ident> {
@@ -219,36 +215,13 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     }
 
     pub fn resolved_key(&mut self, ty: &ResolvedType) -> TypeKey {
-        let sk = self.vals.context.scalar.new_key(ty.scalar);
-        let dv = ty
-            .dims
-            .iter()
-            .map(|&dim| self.vals.context.dim.new_key(dim))
-            .collect();
-        self.typed_key(Type {
-            scalar: sk,
-            dims: Some(dv),
-        })
-    }
-
-    pub fn resolve(&mut self, ty: Type) -> MaybeType {
-        let scalar = self.vals.context.scalar.probe_value(ty.scalar);
+        let scalar = self.vals.context.scalar.new_key(ty.scalar);
         let dims = ty
-            .dims
-            .as_ref()
-            .ok_or(RenderedType { scalar, dims: None })?
-            .iter()
-            .map(|&dim| {
-                let res_dim = self.vals.context.dim.probe_value(dim);
-                res_dim
-            })
-            .collect();
-
-        Ok(ResolvedType::new(scalar, dims))
-    }
-    pub fn resolve_key(&mut self, key: TypeKey) -> MaybeType {
-        let ty = self.vals.probe_value(key);
-        self.resolve(ty)
+            .dims.as_ref().map(|vec|
+            vec.iter()
+            .map(|&dim| self.vals.context.dim.new_key(dim))
+            .collect());
+        self.typed_key(Type { scalar, dims })
     }
 
     pub fn scoped_borrow<F, T>(&mut self, f: F) -> T

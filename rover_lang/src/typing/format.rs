@@ -7,19 +7,13 @@ use crate::{TypeKey, typing::{
     functions::{FuncInstance, FuncType}, types::{Dim, ResolvedType, Scalar, Type, TypeContext},
 }};
 
-#[derive(Clone, PartialEq, Serialize, Deserialize)]
-pub struct RenderedType {
-    pub scalar: Scalar,
-    pub dims: Option<Vec<Dim>>,
-}
-
 pub trait TypeRenderer {
-    fn render(&mut self, ty: Type) -> RenderedType;
+    fn render(&mut self, ty: Type) -> ResolvedType;
 }
 
 pub trait TypeKeyRenderer: TypeRenderer {
     fn get_ty(&mut self, key: TypeKey) -> Type;
-    fn render_key(&mut self, key: TypeKey) -> RenderedType {
+    fn render_key(&mut self, key: TypeKey) -> ResolvedType {
         let ty = self.get_ty(key);
         self.render(ty)
     }
@@ -31,7 +25,7 @@ pub trait TypeKeyRenderer: TypeRenderer {
 }
 
 impl TypeRenderer for TypeContext {
-    fn render(&mut self, ty: Type) -> RenderedType {
+    fn render(&mut self, ty: Type) -> ResolvedType {
         let scalar = self.scalar.probe_value(ty.scalar);
         let dims = ty.dims.as_ref().map(|dims| {
             dims.iter()
@@ -39,12 +33,12 @@ impl TypeRenderer for TypeContext {
                 .collect()
         });
 
-        RenderedType { scalar, dims }
+        ResolvedType { scalar, dims }
     }
 }
 
 impl TypeRenderer for InPlaceUnificationTable<TypeKey> {
-    fn render(&mut self, ty: Type) -> RenderedType {
+    fn render(&mut self, ty: Type) -> ResolvedType {
         self.context.render(ty)
     }
 }
@@ -56,7 +50,7 @@ impl TypeKeyRenderer for InPlaceUnificationTable<TypeKey> {
 
 }
 
-impl fmt::Debug for RenderedType {
+impl fmt::Debug for ResolvedType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{:?}", self.scalar)?;
         if let Some(dims) = &self.dims {
@@ -72,24 +66,6 @@ impl fmt::Debug for RenderedType {
             }
         } else {
             write!(f, "[*]")?;
-        }
-
-        Ok(())
-    }
-}
-
-impl fmt::Debug for ResolvedType {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self.scalar)?;
-        if !self.dims.is_empty() {
-            write!(f, "[")?;
-            for (i, d) in self.dims.iter().enumerate() {
-                if i > 0 {
-                    write!(f, ", ")?;
-                }
-                write!(f, "{:?}", d)?;
-            }
-            write!(f, "]")?;
         }
 
         Ok(())
@@ -143,8 +119,8 @@ impl<'a, S: AsRef<str>> fmt::Debug for Types<'a, S> {
 }
 
 pub struct RenderedFunc {
-    pub args: Vec<RenderedType>,
-    pub ret: RenderedType,
+    pub args: Vec<ResolvedType>,
+    pub ret: ResolvedType,
 }
 
 impl fmt::Debug for RenderedFunc {

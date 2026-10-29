@@ -162,7 +162,7 @@ impl<'a> IrBuilder<'a> {
                     .iter()
                     .enumerate()
                     .find_map(|(arg_idx, (_name, arg_ty))| {
-                        arg_ty.dims.iter().enumerate().find(|&(_idx, d)| {
+                        arg_ty.get_dims().iter().enumerate().find(|&(_idx, d)| {
                     matches!(d, &Dim::Variable(n) if n as usize == dim_idx)
                 }).map(|(d_idx, _)| (arg_idx, d_idx))
                     })
@@ -320,7 +320,7 @@ impl<'a> FunctionTranslator<'a> {
 
                 // Special case for starting from a scalar
                 // Assuming we are setting up for a broadcast
-                if ty.dims.len() == 0 {
+                if ty.get_dims().len() == 0 {
                     let elem = arr;
                     arr = self.place(&RtType::DynArray(elem_ty.clone().into(), 0));
                     self.push(Instr::Alloc {
@@ -331,7 +331,7 @@ impl<'a> FunctionTranslator<'a> {
                 };
 
                 let mut dim = 0;
-                let mut n_dims = ty.dims.len() as i32;
+                let mut n_dims = ty.get_dims().len() as i32;
                 for index in &indexed.indicies {
                     println!("Indexing into {:?}", self.types.get(self.places[arr]));
                     let (total_delta, index, current_delta) = match index {
@@ -386,7 +386,7 @@ impl<'a> FunctionTranslator<'a> {
                 return self.push(Instr::Constant(ck, dest));
             }
             tst::Literal::Array(elements) => {
-                assert!(elements.iter().all(|expr| expr.typ.dims.is_empty()));
+                assert!(elements.iter().all(|expr| expr.typ.get_dims().is_empty()));
                 let dest_ty = self.types.get(self.places[dest]);
                 let RtType::DynArray(elem_rt_ty, 1) = dest_ty.clone() else {
                     panic!()

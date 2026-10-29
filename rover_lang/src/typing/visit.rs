@@ -75,7 +75,7 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
 
             let def_key = type_check_expr(&var_def.value, bc);
             if let Err(err) = bc.fs.vals.unify_var_var(def_key, var_key) {
-                bc.fs.errors.push(err.render(&mut bc.fs.vals, var_def.value.span.clone(), var_def.name.span.clone()));
+                bc.fs.errors.push(err.render(&mut bc.fs.vals, var_def.value.span.clone(), var_def.name.span.clone()).into());
             }
         }
         StatementBody::Void(expression) => {

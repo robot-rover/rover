@@ -249,7 +249,8 @@ pub fn solve_call<'a, 'ast, 'n>(
             );
             let arg_ty = ty_scope.vals.probe_value(arg_tk);
             if let Some(arg_dims) = &arg_ty.dims {
-                dim_deltas.push(arg_dims.len() as i64 - param_ty.dims.len() as i64);
+                let param_dims = param_ty.dims.as_ref().expect("Function arg/ret types have defined dimensionality");
+                dim_deltas.push(arg_dims.len() as i64 - param_dims.len() as i64);
             }
         }
         dim_deltas.sort();

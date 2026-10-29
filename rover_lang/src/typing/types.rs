@@ -1,8 +1,9 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
-use crate::{error::Span, typing::format::{RenderedType, TypeRenderer}};
+use crate::{error::Span, typing::format::TypeRenderer};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -120,16 +121,20 @@ pub struct Type {
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ResolvedType {
     pub scalar: Scalar,
-    pub dims: Vec<Dim>,
+    pub dims: Option<Vec<Dim>>,
 }
 
 impl ResolvedType {
     pub fn new(scalar: Scalar, dims: Vec<Dim>) -> Self {
-        assert_ne!(scalar, Scalar::Top);
-        for &dim in &dims {
-            assert_ne!(dim, Dim::Top);
-        }
+        ResolvedType { scalar, dims: Some(dims) }
+    }
+
+    pub fn new_with_op(scalar: Scalar, dims: Option<Vec<Dim>>) -> Self {
         ResolvedType { scalar, dims }
+    }
+
+    pub fn get_dims(&self) -> &Vec<Dim> {
+        self.dims.as_ref().unwrap()
     }
 
     pub fn scalar(sc: Scalar) -> Self {
@@ -141,18 +146,18 @@ impl ResolvedType {
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
-        ResolvedType::new(
-            self.scalar.subst_ty_vars(type_args),
-            self.dims
-                .iter()
+        ResolvedType {
+            scalar: self.scalar.subst_ty_vars(type_args),
+            dims: self.dims.as_ref().map(|vec|
+                vec.iter()
                 .map(|d| d.subst_ty_vars(dim_args))
-                .collect(),
-        )
+                .collect())
+        }
     }
 
     pub fn is_generic(&self) -> bool {
         let is_scalar_generic = matches!(self.scalar, Scalar::TyVar(_));
-        let is_dims_generic = self.dims.iter().any(|&d| matches!(d, Dim::Variable(_)));
+        let is_dims_generic = self.get_dims().iter().any(|&d| matches!(d, Dim::Variable(_)));
         is_scalar_generic || is_dims_generic
     }
 }
@@ -204,7 +209,9 @@ impl TypeContext {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Error)]
+// TODO: manually implement display
+#[error("Error unifying inner and outer types")]
 pub struct TypeUnificationError<T> {
     // Deeper in the syntax tree (from atoms)
     pub inner: T,
@@ -220,7 +227,7 @@ pub struct TypeUnificationError<T> {
 }
 
 impl TypeUnificationError<Type> {
-    pub fn render<R: TypeRenderer>(self, renderer: &mut R, inner_span: Span, outer_span: Span) -> TypeUnificationError<(RenderedType, Span)> {
+    pub fn render<R: TypeRenderer>(self, renderer: &mut R, inner_span: Span, outer_span: Span) -> TypeUnificationError<(ResolvedType, Span)> {
         let Self { inner, outer, scalar, dimensionality, dims } = self;
         let inner = (renderer.render(inner), inner_span);
         let outer = (renderer.render(outer), outer_span);

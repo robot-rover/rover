@@ -3,26 +3,22 @@ use itertools::Itertools;
 
 use crate::{
     Dim, ResolvedType, Scalar, TypingError, error::Span, parser::ast::{self, Ident}, typing::{
-        constraints::CallConstraint, contract::{ChildContractMap, Contract}, format::{TypeKeyRenderer, TypeRenderer}, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, MaybeType, TypeScope}, tst::{self, Child, ProgramFnCall},
+        constraints::CallConstraint, contract::{ChildContractMap, Contract}, format::TypeKeyRenderer, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, Child, ProgramFnCall},
     },
 };
 
 const VISITOR_SETS: &str = "The AST visitor, visit_function, sets this cell";
 
-fn validate_type(ty: MaybeType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
+fn validate_type(ty: ResolvedType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
     let invalid = match &ty {
-        Ok(ty) => matches!(ty.scalar, Scalar::Top) || ty.dims.iter().any(|d| matches!(d, Dim::Top)),
-        Err(_scalar) => true,
+        ResolvedType { scalar: Scalar::Top, .. } => true,
+        ResolvedType { dims: None, .. } => true,
+        ResolvedType { dims: Some(dims), .. } => dims.iter().any(|d| matches!(d, Dim::Top)),
     };
-
     if invalid {
         errors.push(TypingError::AmbiguousType(ty.clone(), span));
     }
-
-    match ty {
-        Ok(ty) => ty,
-        Err(scalar) => ResolvedType::scalar(scalar),
-    }
+    ty
 }
 
 pub fn typify_function<'ast>(
@@ -44,7 +40,7 @@ pub fn typify_function<'ast>(
         .locals
         .clone()
         .into_iter()
-        .map(|(tk, ident)| validate_type(fs.as_scope().resolve_key(tk), ident.span, &mut fs.errors))
+        .map(|(tk, ident)| validate_type(fs.as_scope().vals.render_key(tk), ident.span, &mut fs.errors))
         .collect();
 
     let mut result = tst::FuncDef {
@@ -159,7 +155,7 @@ fn typify_expression(
             let child = if let Some(call_kind) = &fs.calls[call_key] {
                 match call_kind {
                     CallKind::Contract(constraint) => {
-                        // TODO: can remove this clone if I rework resolve/resolve_key to borrow just `vals`
+                        // TODO: can remove this clone if I rework resolve/render_key to borrow just `vals`
                         // rather than all of `fs`
                         let CallConstraint {
                             func,
@@ -171,14 +167,14 @@ fn typify_expression(
                             .zip_eq(call.args.iter())
                             .map(|(&k, arg_expr)| {
                                 validate_type(
-                                    fs.as_scope().resolve_key(k),
+                                    fs.as_scope().vals.render_key(k),
                                     arg_expr.span.clone(),
                                     &mut typed.errors,
                                 )
                             })
                             .collect::<Vec<_>>();
                         let ret = validate_type(
-                            fs.as_scope().resolve_key(ret_ty),
+                            fs.as_scope().vals.render_key(ret_ty),
                             expr.span.clone(),
                             &mut typed.errors,
                         );
@@ -243,7 +239,7 @@ fn typify_expression(
     let tk = expr.typ.get().expect(VISITOR_SETS);
     println!("expression typ key: {:?}", fs.as_scope().vals.render_key(tk));
     let typ = validate_type(
-        fs.as_scope().resolve_key(tk),
+        fs.as_scope().vals.render_key(tk),
         expr.span.clone(),
         &mut typed.errors,
     );

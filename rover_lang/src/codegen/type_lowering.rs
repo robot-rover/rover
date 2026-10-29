@@ -231,12 +231,12 @@ impl ToRtType for ResolvedType {
             Scalar::Unit => return RtType::Unit,
         };
 
-        if self.dims.is_empty() {
+        if self.get_dims().is_empty() {
             return element;
         }
 
         let subst_dims = self
-            .dims
+            .get_dims()
             .iter()
             .map(|&d| match d {
                 Dim::Variable(idx) => mono_call.pfc.dims[idx as usize],
