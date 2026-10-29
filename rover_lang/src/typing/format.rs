@@ -1,11 +1,14 @@
 use std::fmt;
 
 use ena::unify::InPlaceUnificationTable;
-use serde::{Deserialize, Serialize};
 
-use crate::{TypeKey, typing::{
-    functions::{FuncInstance, FuncType}, types::{Dim, ResolvedType, Scalar, Type, TypeContext},
-}};
+use crate::{
+    TypeKey,
+    typing::{
+        functions::{FuncInstance, FuncType},
+        types::{Dim, ResolvedType, Scalar, Type, TypeContext},
+    },
+};
 
 pub trait TypeRenderer {
     fn render(&mut self, ty: Type) -> ResolvedType;
@@ -27,11 +30,10 @@ pub trait TypeKeyRenderer: TypeRenderer {
 impl TypeRenderer for TypeContext {
     fn render(&mut self, ty: Type) -> ResolvedType {
         let scalar = self.scalar.probe_value(ty.scalar);
-        let dims = ty.dims.as_ref().map(|dims| {
-            dims.iter()
-                .map(|&dim| self.dim.probe_value(dim))
-                .collect()
-        });
+        let dims = ty
+            .dims
+            .as_ref()
+            .map(|dims| dims.iter().map(|&dim| self.dim.probe_value(dim)).collect());
 
         ResolvedType { scalar, dims }
     }
@@ -47,7 +49,6 @@ impl TypeKeyRenderer for InPlaceUnificationTable<TypeKey> {
     fn get_ty(&mut self, key: TypeKey) -> Type {
         self.probe_value(key)
     }
-
 }
 
 impl fmt::Debug for ResolvedType {

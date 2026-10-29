@@ -168,10 +168,7 @@ pub enum StatementBody {
     ForLoop(ForLoop),
     WhileLoop(WhileLoop),
     IfStmt(IfStmt),
-    Ret {
-        key_span: Span,
-        val: Expr
-    },
+    Ret { key_span: Span, val: Expr },
     Empty,
 }
 

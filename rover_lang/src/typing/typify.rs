@@ -2,8 +2,16 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    Dim, ResolvedType, Scalar, TypingError, error::Span, parser::ast::{self, Ident}, typing::{
-        constraints::CallConstraint, contract::{ChildContractMap, Contract}, format::TypeKeyRenderer, functions::{CallKind, FuncType, ModuleFnKind}, scope::{FuncScope, TypeScope}, tst::{self, Child, ProgramFnCall},
+    Dim, ResolvedType, Scalar, TypingError,
+    error::Span,
+    parser::ast::{self, Ident},
+    typing::{
+        constraints::CallConstraint,
+        contract::{ChildContractMap, Contract},
+        format::TypeKeyRenderer,
+        functions::{CallKind, FuncType, ModuleFnKind},
+        scope::{FuncScope, TypeScope},
+        tst::{self, Child, ProgramFnCall},
     },
 };
 
@@ -11,9 +19,14 @@ const VISITOR_SETS: &str = "The AST visitor, visit_function, sets this cell";
 
 fn validate_type(ty: ResolvedType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
     let invalid = match &ty {
-        ResolvedType { scalar: Scalar::Top, .. } => true,
+        ResolvedType {
+            scalar: Scalar::Top,
+            ..
+        } => true,
         ResolvedType { dims: None, .. } => true,
-        ResolvedType { dims: Some(dims), .. } => dims.iter().any(|d| matches!(d, Dim::Top)),
+        ResolvedType {
+            dims: Some(dims), ..
+        } => dims.iter().any(|d| matches!(d, Dim::Top)),
     };
     if invalid {
         errors.push(TypingError::AmbiguousType(ty.clone(), span));
@@ -40,7 +53,13 @@ pub fn typify_function<'ast>(
         .locals
         .clone()
         .into_iter()
-        .map(|(tk, ident)| validate_type(fs.as_scope().vals.render_key(tk), ident.span, &mut fs.errors))
+        .map(|(tk, ident)| {
+            validate_type(
+                fs.as_scope().vals.render_key(tk),
+                ident.span,
+                &mut fs.errors,
+            )
+        })
         .collect();
 
     let mut result = tst::FuncDef {
@@ -128,7 +147,7 @@ fn typify_statement(
                 else_body,
             })
         }
-        ast::StatementBody::Ret { key_span, val } => {
+        ast::StatementBody::Ret { key_span: _, val } => {
             tst::Statement::Ret(Box::new(typify_expression(val, fs, typed)))
         }
         ast::StatementBody::Empty => tst::Statement::Empty,
@@ -237,7 +256,10 @@ fn typify_expression(
 
     println!("expression: {:#?}", expr);
     let tk = expr.typ.get().expect(VISITOR_SETS);
-    println!("expression typ key: {:?}", fs.as_scope().vals.render_key(tk));
+    println!(
+        "expression typ key: {:?}",
+        fs.as_scope().vals.render_key(tk)
+    );
     let typ = validate_type(
         fs.as_scope().vals.render_key(tk),
         expr.span.clone(),

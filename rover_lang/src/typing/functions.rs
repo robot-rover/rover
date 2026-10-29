@@ -72,7 +72,9 @@ impl<'a, S> FuncType<S> {
                 vals.context.scalar.new_key(ty.scalar)
             };
             let dims = ty
-                .dims.as_ref().expect("Function arg/return types always have defined dimensionality")
+                .dims
+                .as_ref()
+                .expect("Function arg/return types always have defined dimensionality")
                 .iter()
                 .map(|d| {
                     if let &Dim::Variable(i) = d {

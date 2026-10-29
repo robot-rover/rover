@@ -19,8 +19,12 @@ pub use types::{Dim, ResolvedType, Scalar, TypeKey};
 pub use variable::VariableRef;
 
 use crate::{
-    error::Span, parser::ast::{self, Ident, SrcDim}, typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts, functions::ModuleFnKind, scope::TypeScope, types::TypeUnificationError, typify::typify_function, visit::visit_function,
+    error::Span,
+    parser::ast::{self, Ident},
+    typing::{
+        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
+        functions::ModuleFnKind, scope::TypeScope, types::TypeUnificationError,
+        typify::typify_function, visit::visit_function,
     },
 };
 

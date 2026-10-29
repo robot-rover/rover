@@ -4,8 +4,13 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    ModScope, MultiMapExt, indices::CallKey, typing::{
-        format::{TypeKeyRenderer, TypeRenderer, Types}, functions::{CallKind, FuncInstance, FuncType}, scope::{TypeScope, TypeScopeParts}, types::{Dim, Scalar, Type},
+    ModScope, MultiMapExt,
+    indices::CallKey,
+    typing::{
+        format::{TypeKeyRenderer, Types},
+        functions::{CallKind, FuncInstance, FuncType},
+        scope::{TypeScope, TypeScopeParts},
+        types::{Dim, Scalar, Type},
     },
 };
 
@@ -82,7 +87,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 array_ty,
                 len,
             } => {
-                let mut ts = fs.as_scope();
+                let ts = fs.as_scope();
                 println!(
                     "Solving ArrayOf constraint: {:?} = [{:?}]",
                     ts.vals.render_key(array_ty),
@@ -124,7 +129,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         .unify_var_value(arr_dims[0], Dim::Constant(len.try_into().unwrap()))
                         .unwrap();
 
-                    let mut ts = fs.as_scope();
+                    let ts = fs.as_scope();
                     println!(
                         "  solved: {:?} = [{:?}]",
                         ts.vals.render_key(array_ty),
@@ -139,7 +144,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                 ret_ty,
                 ref index,
             } => {
-                let mut ts = fs.as_scope();
+                let ts = fs.as_scope();
                 println!(
                     "Solving IndexFrom constraint: {:?} = {:?}{:?}",
                     ts.vals.render_key(ret_ty),
@@ -181,7 +186,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                         fs.vals.context.scalar.find(array_sk)
                     );
 
-                    let mut ts = fs.as_scope();
+                    let ts = fs.as_scope();
                     println!(
                         "  solved: {:?} = {:?}{:?}",
                         ts.vals.render_key(ret_ty),
@@ -199,7 +204,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     ret_ty,
                 } = call_constraint;
                 let ms = fs.ms;
-                let mut ty_scope = fs.as_scope();
+                let ty_scope = fs.as_scope();
                 let inst = ty_scope.vals.render_func(&FuncInstance {
                     args: args_ty.clone(),
                     generics: Vec::new(),
@@ -249,7 +254,10 @@ pub fn solve_call<'a, 'ast, 'n>(
             );
             let arg_ty = ty_scope.vals.probe_value(arg_tk);
             if let Some(arg_dims) = &arg_ty.dims {
-                let param_dims = param_ty.dims.as_ref().expect("Function arg/ret types have defined dimensionality");
+                let param_dims = param_ty
+                    .dims
+                    .as_ref()
+                    .expect("Function arg/ret types have defined dimensionality");
                 dim_deltas.push(arg_dims.len() as i64 - param_dims.len() as i64);
             }
         }

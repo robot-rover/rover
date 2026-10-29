@@ -148,7 +148,6 @@ mod tests {
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");
-        let test_desc = format!("codegen ir test for {}", file_name);
 
         let lexer = lexer::Lexer::new(file_contents);
 

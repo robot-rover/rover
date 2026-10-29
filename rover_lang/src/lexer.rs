@@ -238,7 +238,7 @@ impl<'a> Iterator for Lexer<'a> {
 
 #[cfg(test)]
 mod tests {
-    use ariadne::{CharSet, Config, Source};
+    use ariadne::Source;
     use itertools::Itertools;
 
     use crate::{

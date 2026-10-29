@@ -6,8 +6,12 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult, VariableRef, indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
-        functions::{CallKind, FuncType, ModuleFnKind}, types::ResolvedType,
+    TypingError, TypingResult, VariableRef,
+    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
+    parser::ast::*,
+    typing::{
+        functions::{CallKind, FuncType, ModuleFnKind},
+        types::ResolvedType,
     },
 };
 
@@ -216,11 +220,11 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
 
     pub fn resolved_key(&mut self, ty: &ResolvedType) -> TypeKey {
         let scalar = self.vals.context.scalar.new_key(ty.scalar);
-        let dims = ty
-            .dims.as_ref().map(|vec|
+        let dims = ty.dims.as_ref().map(|vec| {
             vec.iter()
-            .map(|&dim| self.vals.context.dim.new_key(dim))
-            .collect());
+                .map(|&dim| self.vals.context.dim.new_key(dim))
+                .collect()
+        });
         self.typed_key(Type { scalar, dims })
     }
 
