@@ -29,7 +29,8 @@ functions:
           cond:
             body:
               Call:
-                func: "#"
+                func:
+                  Contract: 0
                 args:
                   - body:
                       Ident:
@@ -52,11 +53,15 @@ functions:
             - Ret:
                 body:
                   Call:
-                    func: "#"
+                    func:
+                      Contract: 1
                     args:
                       - body:
                           Call:
-                            func: "#"
+                            func:
+                              Program:
+                                - 0
+                                - 0
                             args: []
                         typ:
                           scalar: Integral
@@ -70,7 +75,8 @@ functions:
           cond:
             body:
               Call:
-                func: "#"
+                func:
+                  Contract: 2
                 args:
                   - body:
                       Ident:
@@ -93,7 +99,8 @@ functions:
             - Ret:
                 body:
                   Call:
-                    func: "#"
+                    func:
+                      Contract: 3
                     args: []
                 typ:
                   scalar:
@@ -103,7 +110,8 @@ functions:
       - Ret:
           body:
             Call:
-              func: "#"
+              func:
+                Contract: 4
               args: []
           typ:
             scalar:
@@ -221,11 +229,22 @@ functions:
           cond:
             body:
               Call:
-                func: "#"
+                func:
+                  Builtin:
+                    - BinaryNumeric:
+                        kind:
+                          Compare:
+                            kind: Equal
+                            invert: false
+                        integral: true
+                    - 0
                 args:
                   - body:
                       Call:
-                        func: "#"
+                        func:
+                          Program:
+                            - 0
+                            - 0
                         args:
                           - body:
                               Literal:
@@ -244,7 +263,12 @@ functions:
                       dims: []
                   - body:
                       Call:
-                        func: "#"
+                        func:
+                          Builtin:
+                            - UnaryNumeric:
+                                kind: Negate
+                                integral: true
+                            - 0
                         args:
                           - body:
                               Literal:
@@ -262,7 +286,10 @@ functions:
             - Void:
                 body:
                   Call:
-                    func: "#"
+                    func:
+                      Builtin:
+                        - Print
+                        - 0
                     args:
                       - body:
                           Literal:
@@ -277,7 +304,10 @@ functions:
             - Void:
                 body:
                   Call:
-                    func: "#"
+                    func:
+                      Builtin:
+                        - Print
+                        - 0
                     args:
                       - body:
                           Literal:

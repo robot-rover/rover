@@ -23,7 +23,12 @@ functions:
       - Ret:
           body:
             Call:
-              func: "#"
+              func:
+                Builtin:
+                  - BinaryNumeric:
+                      kind: Add
+                      integral: true
+                  - 0
               args:
                 - body:
                     Ident:
@@ -61,7 +66,10 @@ functions:
       - Void:
           body:
             Call:
-              func: "#"
+              func:
+                Builtin:
+                  - Print
+                  - 0
               args:
                 - body:
                     Literal:
@@ -75,7 +83,10 @@ functions:
       - Void:
           body:
             Call:
-              func: "#"
+              func:
+                Program:
+                  - 0
+                  - 0
               args: []
           typ:
             scalar: Unit
@@ -85,7 +96,12 @@ functions:
           value:
             body:
               Call:
-                func: "#"
+                func:
+                  Builtin:
+                    - UnaryNumeric:
+                        kind: Negate
+                        integral: true
+                    - 0
                 args:
                   - body:
                       Literal:
@@ -132,7 +148,8 @@ functions:
       - Ret:
           body:
             Call:
-              func: "#"
+              func:
+                Contract: 0
               args:
                 - body:
                     Ident:
@@ -200,7 +217,12 @@ functions:
           value:
             body:
               Call:
-                func: "#"
+                func:
+                  Builtin:
+                    - BinaryNumeric:
+                        kind: Subtract
+                        integral: true
+                    - 1
                 args:
                   - body:
                       Ident:
@@ -310,7 +332,8 @@ functions:
           value:
             body:
               Call:
-                func: "#"
+                func:
+                  Contract: 0
                 args: []
             typ:
               scalar:
@@ -353,7 +376,8 @@ functions:
                 value:
                   body:
                     Call:
-                      func: "#"
+                      func:
+                        Contract: 1
                       args:
                         - body:
                             Ident:
@@ -530,11 +554,19 @@ functions:
                       value:
                         body:
                           Call:
-                            func: "#"
+                            func:
+                              Program:
+                                - 0
+                                - 0
                             args:
                               - body:
                                   Call:
-                                    func: "#"
+                                    func:
+                                      Builtin:
+                                        - BinaryNumeric:
+                                            kind: Multiply
+                                            integral: false
+                                        - 1
                                     args:
                                       - body:
                                           Indexed:
@@ -631,7 +663,12 @@ functions:
                       value:
                         body:
                           Call:
-                            func: "#"
+                            func:
+                              Builtin:
+                                - BinaryNumeric:
+                                    kind: Add
+                                    integral: false
+                                - 0
                             args:
                               - body:
                                   Indexed:
@@ -807,7 +844,10 @@ functions:
           value:
             body:
               Call:
-                func: "#"
+                func:
+                  Program:
+                    - 0
+                    - 1
                 args:
                   - body:
                       Ident:
@@ -924,7 +964,12 @@ functions:
                           dims: []
                       - body:
                           Call:
-                            func: "#"
+                            func:
+                              Builtin:
+                                - BinaryNumeric:
+                                    kind: Subtract
+                                    integral: true
+                                - 0
                             args:
                               - body:
                                   Ident:
@@ -951,7 +996,15 @@ functions:
                       cond:
                         body:
                           Call:
-                            func: "#"
+                            func:
+                              Builtin:
+                                - BinaryNumeric:
+                                    kind:
+                                      Compare:
+                                        kind: Greater
+                                        invert: false
+                                    integral: true
+                                - 0
                             args:
                               - body:
                                   Indexed:
@@ -988,7 +1041,12 @@ functions:
                                       - Single:
                                           body:
                                             Call:
-                                              func: "#"
+                                              func:
+                                                Builtin:
+                                                  - BinaryNumeric:
+                                                      kind: Add
+                                                      integral: true
+                                                  - 0
                                               args:
                                                 - body:
                                                     Ident:
@@ -1076,7 +1134,12 @@ functions:
                                     - Single:
                                         body:
                                           Call:
-                                            func: "#"
+                                            func:
+                                              Builtin:
+                                                - BinaryNumeric:
+                                                    kind: Add
+                                                    integral: true
+                                                - 0
                                             args:
                                               - body:
                                                   Ident:
@@ -1112,7 +1175,12 @@ functions:
                                     - Single:
                                         body:
                                           Call:
-                                            func: "#"
+                                            func:
+                                              Builtin:
+                                                - BinaryNumeric:
+                                                    kind: Add
+                                                    integral: true
+                                                - 0
                                             args:
                                               - body:
                                                   Ident:
@@ -1197,11 +1265,18 @@ functions:
           cond:
             body:
               Call:
-                func: "#"
+                func:
+                  Builtin:
+                    - Not
+                    - 0
                 args:
                   - body:
                       Call:
-                        func: "#"
+                        func:
+                          Builtin:
+                            - StringEqual:
+                                negate: false
+                            - 0
                         args:
                           - body:
                               Ident:

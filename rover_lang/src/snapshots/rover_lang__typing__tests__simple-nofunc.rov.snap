@@ -15,7 +15,10 @@ functions:
       - Void:
           body:
             Call:
-              func: "#"
+              func:
+                Builtin:
+                  - Print
+                  - 0
               args:
                 - body:
                     Literal:
