@@ -5,7 +5,9 @@ use itertools::Itertools;
 use lalrpop_util::ParseError;
 
 use crate::{
-    ResolvedType, TypeUnificationError, TypingError, lexer::{LexerError, SpannedLexerError}, parser::ParserError,
+    ResolvedType, TypeUnificationError, TypingError,
+    lexer::{LexerError, SpannedLexerError},
+    parser::ParserError,
 };
 
 pub type Span = Range<usize>;
@@ -124,40 +126,77 @@ pub fn render_typing_error<'a>(
             span.clone(),
         ),
         TypingError::UnknownIdent(ident) => (
-            format!("The identifier `{}` is not declared in this scope", ident.name.as_str()),
+            format!(
+                "The identifier `{}` is not declared in this scope",
+                ident.name.as_str()
+            ),
             ident.span.clone(),
         ),
         TypingError::VariableInDimContext(ident) => (
-            format!("The identifier `{}` is a variable, but a dim was expected", ident.name.as_str()),
+            format!(
+                "The identifier `{}` is a variable, but a dim was expected",
+                ident.name.as_str()
+            ),
             ident.span.clone(),
         ),
         TypingError::UnknownType(ident) => (
-            format!("The type `{}` is is not declared in this scope", ident.name.as_str()),
+            format!(
+                "The type `{}` is is not declared in this scope",
+                ident.name.as_str()
+            ),
             ident.span.clone(),
         ),
         TypingError::AmbiguousType(resolved_type, span) => (
-            format!("The type of this expression, `{:?}`, could not be fully inferred", resolved_type),
+            format!(
+                "The type of this expression, `{:?}`, could not be fully inferred",
+                resolved_type
+            ),
             span.clone(),
         ),
-        TypingError::WrongNumberOfArgs { span, function, args, params } => (
-            format!("This function has {} parameters, but this call site has {} arguments", params, args),
+        TypingError::WrongNumberOfArgs {
+            span,
+            function,
+            args,
+            params,
+        } => (
+            format!(
+                "This function has {} parameters, but this call site has {} arguments",
+                params, args
+            ),
             span.clone(),
         ),
-        TypingError::NotEnoughDims { ty, ty_is_elem, array_to_elem_delta, array_span, elem_span } => (
+        TypingError::NotEnoughDims {
+            ty,
+            ty_is_elem,
+            array_to_elem_delta,
+            array_span,
+            elem_span,
+        } => (
             if *ty_is_elem {
-                format!("The output of this indexing has the type `{:?}`, which means the array must have {} dims", ty, ty.get_dims().len() as i32 - *array_to_elem_delta)
+                format!(
+                    "The output of this indexing has the type `{:?}`, which means the array must have {} dims",
+                    ty,
+                    ty.get_dims().len() as i32 - *array_to_elem_delta
+                )
             } else {
-                format!("This array has the type `{:?}`, which output of indexing must have {} dims", ty, ty.get_dims().len() as i32 + *array_to_elem_delta)
+                format!(
+                    "This array has the type `{:?}`, which output of indexing must have {} dims",
+                    ty,
+                    ty.get_dims().len() as i32 + *array_to_elem_delta
+                )
             },
             array_span.clone(),
         ),
         TypingError::NoMatchingFunction(span, ident) => (
-            format!("No function `{}` found satisfying this call site", ident.name.as_str()),
-            span.clone()
+            format!(
+                "No function `{}` found satisfying this call site",
+                ident.name.as_str()
+            ),
+            span.clone(),
         ),
         TypingError::TypeMismatch(err) => {
             return render_typing_mismatch(err, file_name, config);
-        },
+        }
     };
     let span = FSpan::new(file_name, span.clone());
     Report::build(ariadne::ReportKind::Error, span.clone())
@@ -167,7 +206,8 @@ pub fn render_typing_error<'a>(
             Label::new(span.clone())
                 .with_message("Here".to_owned())
                 .with_color(Color::Red),
-        ).finish()
+        )
+        .finish()
 }
 
 pub fn render_typing_mismatch<'a>(
@@ -180,9 +220,18 @@ pub fn render_typing_mismatch<'a>(
         .with_config(config)
         .with_message(format!("The inferred types of this expression conflict"));
 
-    let inner_label = Label::new(FSpan::new(file_name, error.inner.1.clone())).with_color(Color::Red).with_message(format!("This expression has the type `{:?}`", &error.inner.0));
+    let inner_label = Label::new(FSpan::new(file_name, error.inner.1.clone()))
+        .with_color(Color::Red)
+        .with_message(format!(
+            "This expression has the type `{:?}`",
+            &error.inner.0
+        ));
     builder = builder.with_label(inner_label);
-    let outer_label = Label::new(FSpan::new(file_name, error.outer.1.clone())).with_message(format!("Based on context, the expression should have the type `{:?}`", &error.outer.0));
+    let outer_label =
+        Label::new(FSpan::new(file_name, error.outer.1.clone())).with_message(format!(
+            "Based on context, the expression should have the type `{:?}`",
+            &error.outer.0
+        ));
     builder = builder.with_label(outer_label);
     if error.scalar {
         builder = builder.with_note("The scalar parts of the types conflict");
@@ -191,8 +240,17 @@ pub fn render_typing_mismatch<'a>(
         builder = builder.with_note("The types have a conflicting number of dimensions");
     }
     if error.dims.iter().any(|&b| b) {
-        let mismatches = error.dims.iter().enumerate().filter(|&(idx, &b)| b).map(|(idx, _b)| format!("{}", idx)).collect_vec();
-        builder = builder.with_note(format!("Dimension(s) {} of the types conflict", mismatches.join(", ")));
+        let mismatches = error
+            .dims
+            .iter()
+            .enumerate()
+            .filter(|&(_idx, &b)| b)
+            .map(|(idx, _b)| format!("{}", idx))
+            .collect_vec();
+        builder = builder.with_note(format!(
+            "Dimension(s) {} of the types conflict",
+            mismatches.join(", ")
+        ));
     }
 
     builder.finish()

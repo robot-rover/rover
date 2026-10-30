@@ -9,7 +9,7 @@ mod unique_index_vec;
 mod util;
 
 pub use codegen::{CodegenContext, ir::translate::IrBuilder, runtime::Runtime};
-pub use error::{render_lexer_error, render_parser_error};
+pub use error::{render_lexer_error, render_parser_error, render_typing_error};
 pub use lexer::Lexer;
 pub use multi::MultiMapExt;
 pub use parser::grammar::ProgramParser;

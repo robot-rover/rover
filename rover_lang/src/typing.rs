@@ -11,7 +11,6 @@ mod variable;
 mod visit;
 
 use index_vec::IndexVec;
-use itertools::Itertools;
 use multimap::MultiMap;
 pub use scope::ModScope;
 use serde::{Deserialize, Serialize};
@@ -25,8 +24,7 @@ use crate::{
     parser::ast::{self, Ident},
     typing::{
         builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
-        functions::ModuleFnKind, scope::TypeScope,
-        typify::typify_function, visit::visit_function,
+        functions::ModuleFnKind, scope::TypeScope, typify::typify_function, visit::visit_function,
     },
 };
 
@@ -95,25 +93,18 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         globals,
     };
 
-    let (typed_funcs, errs) = prog_funcs
+    let typed_funcs = prog_funcs
         .into_iter()
         .map(|(func, func_ty)| {
             let mut fs = visit_function(&ms, func);
             solve_constraints(&mut fs);
-            let tst = typify_function(func, &func_ty, &mut fs);
-
-            if !fs.errors.is_empty() {
-                Err(fs.errors)
-            } else {
-                Ok(tst)
-            }
+            typify_function(func, &func_ty, &mut fs)
         })
-        .partition_result::<_, Vec<_>, _, _>();
+        .collect();
 
     let mut tst = tst::Program {
         functions: typed_funcs,
     };
-
 
     if tst.functions.iter().all(|f| f.errors.is_empty()) {
         resolve_contracts(&mut tst, &ms);
@@ -125,9 +116,11 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
 #[cfg(test)]
 mod tests {
     use ariadne::{Config, Source};
-use itertools::Itertools;
+    use itertools::Itertools;
 
-use crate::{error::render_typing_error, lexer, parser::grammar, test_simple, typing::check_program};
+    use crate::{
+        error::render_typing_error, lexer, parser::grammar, test_simple, typing::check_program,
+    };
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");
@@ -139,13 +132,18 @@ use crate::{error::render_typing_error, lexer, parser::grammar, test_simple, typ
 
         let typed_tree = check_program(&tree);
 
-        let errs = typed_tree.functions.iter().flat_map(|f| f.errors.iter()).collect_vec();
+        let errs = typed_tree
+            .functions
+            .iter()
+            .flat_map(|f| f.errors.iter())
+            .collect_vec();
         if !errs.is_empty() {
             let source = Source::from(file_contents);
             for err in errs {
                 let mut msg = Vec::new();
                 render_typing_error(&err, file_name, Config::new())
-                    .write_for_stdout((file_name, &source), &mut msg).unwrap();
+                    .write_for_stdout((file_name, &source), &mut msg)
+                    .unwrap();
                 println!("{}", String::from_utf8_lossy_owned(msg));
             }
             panic!()
