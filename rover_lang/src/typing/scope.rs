@@ -1,5 +1,3 @@
-use std::collections::VecDeque;
-
 use ena::unify::InPlaceUnificationTable;
 use index_vec::IndexVec;
 use itertools::Itertools;
@@ -261,7 +259,7 @@ pub struct FuncScope<'ast, 'm> {
     pub vals: InPlaceUnificationTable<TypeKey>,
     pub ret_key: TypeKey,
 
-    pub constraints: VecDeque<Constraint<'ast>>,
+    pub constraints: Vec<Constraint<'ast>>,
     pub calls: IndexVec<CallKey, Option<CallKind<'ast>>>,
 
     pub errors: Vec<TypingError>,
@@ -283,7 +281,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             vals_vis,
             vals,
             locals: IndexVec::new(),
-            constraints: VecDeque::new(),
+            constraints: Vec::new(),
             calls: IndexVec::new(),
             errors: Vec::new(),
         }
@@ -295,7 +293,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
     }
 
     pub fn add_constraint(&mut self, constraint: Constraint<'ast>) {
-        self.constraints.push_back(constraint);
+        self.constraints.push(constraint);
     }
 }
 

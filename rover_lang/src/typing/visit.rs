@@ -183,7 +183,10 @@ where
                 dims: None,
             };
             let array_tk = bs.fs.vals.new_key(array_ty);
-            let elem_span = elems.first().map(|elem| elem.span.clone()).unwrap_or(expr.span.clone());
+            let elem_span = elems
+                .first()
+                .map(|elem| elem.span.clone())
+                .unwrap_or(expr.span.clone());
             bs.fs.add_constraint(Constraint::ArrayOf {
                 elem_ty: elem_tk,
                 elem_span,
@@ -207,7 +210,9 @@ where
             let ret_tk = bs.fs.vals.new_key(ret_ty);
             bs.fs.add_constraint(Constraint::IndexFrom {
                 array_ty: array_tk,
+                array_span: array.span.clone(),
                 ret_ty: ret_tk,
+                ret_span: expr.span.clone(),
                 index: indicies.iter().map(From::from).collect(),
             });
 

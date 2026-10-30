@@ -43,13 +43,13 @@ pub enum TypingError {
     #[error("The required types conflict")]
     TypeMismatch(#[from] TypeUnificationError<(ResolvedType, Span)>),
     #[error("Not enough dimensions for indexing")]
-    TooManyIndices {
+    NotEnoughDims {
         ty: ResolvedType,
         ty_is_elem: bool,
         array_to_elem_delta: i32,
         array_span: Span,
         elem_span: Span,
-    }
+    },
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;
