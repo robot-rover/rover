@@ -183,9 +183,12 @@ where
                 dims: None,
             };
             let array_tk = bs.fs.vals.new_key(array_ty);
+            let elem_span = elems.first().map(|elem| elem.span.clone()).unwrap_or(expr.span.clone());
             bs.fs.add_constraint(Constraint::ArrayOf {
                 elem_ty: elem_tk,
+                elem_span,
                 array_ty: array_tk,
+                array_span: expr.span.clone(),
                 len: elems.len(),
             });
 

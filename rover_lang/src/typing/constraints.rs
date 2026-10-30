@@ -4,13 +4,8 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    ModScope, MultiMapExt,
-    indices::CallKey,
-    typing::{
-        format::{TypeKeyRenderer, Types},
-        functions::{CallKind, FuncInstance, FuncType},
-        scope::{TypeScope, TypeScopeParts},
-        types::{Dim, Scalar, Type},
+    ModScope, MultiMapExt, TypingError, error::Span, indices::CallKey, typing::{
+        format::{TypeKeyRenderer, TypeRenderer, Types}, functions::{CallKind, FuncInstance, FuncType}, scope::{TypeScope, TypeScopeParts}, types::{Dim, DimKey, Scalar, Type},
     },
 };
 
@@ -30,7 +25,9 @@ pub struct CallConstraint<'ast> {
 pub enum Constraint<'ast> {
     ArrayOf {
         elem_ty: TypeKey,
+        elem_span: Span,
         array_ty: TypeKey,
+        array_span: Span,
         len: usize,
     },
     IndexFrom {
@@ -55,26 +52,34 @@ fn dims_delta(indicies: &Vec<IndexDelta>) -> i32 {
 fn try_lock_dims(
     types: &mut InPlaceUnificationTable<TypeKey>,
     elem: TypeKey,
+    elem_span: Span,
     array: TypeKey,
-    delta: i32,
-) -> bool {
+    array_span: Span,
+    array_to_elem_delta: i32,
+) -> Result<Option<(Vec<DimKey>, Vec<DimKey>)>, TypingError> {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
 
-    match (&elem_ty.dims, &array_ty.dims) {
-        (Some(_), Some(_)) => true,
+    match (elem_ty.dims.clone(), array_ty.dims.clone()) {
+        (Some(elem_dims), Some(array_dims)) => Ok(Some((elem_dims, array_dims))),
         (Some(elem_dims), None) => {
-            let expected_array_dims = (elem_dims.len() as i32 - delta).try_into().unwrap();
+            let expected_array_dims = (elem_dims.len() as i32 - array_to_elem_delta).try_into().map_err(|_| {
+                let elem_ty = types.probe_value(elem);
+                TypingError::TooManyIndices { ty: types.render(elem_ty), ty_is_elem: true, array_to_elem_delta, array_span: array_span.clone(), elem_span: elem_span.clone() }
+            })?;
             let ty = types.context.array(expected_array_dims);
-            types.unify_var_value(array, ty).unwrap();
-            true
+            types.unify_var_value(array, ty.clone()).expect("ty has no scalar and array has no dims");
+            Ok(Some((elem_dims.clone(), ty.dims.expect("array() returns a type with Some dims"))))
         }
         (None, Some(array_dims)) => {
-            let expected_elem_dims = (array_dims.len() as i32 + delta).try_into().unwrap();
+            let expected_elem_dims = (array_dims.len() as i32 + array_to_elem_delta).try_into().map_err(|_| {
+                let array_ty = types.probe_value(array);
+                TypingError::TooManyIndices { ty: types.render(array_ty), ty_is_elem: false, array_to_elem_delta, array_span: array_span.clone(), elem_span: elem_span.clone() }
+            })?;
             let ty = types.context.array(expected_elem_dims);
-            types.unify_var_value(elem, ty).unwrap();
-            true
+            types.unify_var_value(elem, ty.clone()).expect("ty has no scalar and elem has no dims");
+            Ok(Some((ty.dims.expect("array() returns a type with Some dims"), array_dims.clone())))
         }
-        (None, None) => false,
+        (None, None) => Ok(None),
     }
 }
 
@@ -84,7 +89,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
         match &constraint {
             &Constraint::ArrayOf {
                 elem_ty,
+                ref elem_span,
                 array_ty,
+                ref array_span,
                 len,
             } => {
                 let ts = fs.as_scope();
@@ -94,9 +101,9 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     ts.vals.render_key(elem_ty)
                 );
                 // Get references to the types (type key pointees)
-                let is_locked = try_lock_dims(&mut fs.vals, elem_ty, array_ty, -1);
+                let is_locked = try_lock_dims(&mut fs.vals, elem_ty, elem_span.clone(), array_ty, array_span.clone(), -1).unwrap();
 
-                if is_locked {
+                if let Some((elem_dims, arr_dims)) = is_locked {
                     let [elem, array] = fs.vals.probe_many_ref([elem_ty, array_ty]);
 
                     let elem_sk = elem.scalar;
@@ -152,17 +159,18 @@ pub fn solve_constraints(fs: &mut FuncScope) {
                     index
                 );
                 let delta = dims_delta(&index);
-                let is_locked = try_lock_dims(&mut fs.vals, ret_ty, array_ty, delta);
+                // TODO unwrap panic
+                let is_locked = try_lock_dims(&mut fs.vals, ret_ty,  0..0, array_ty, 0..0, delta).unwrap();
 
-                if is_locked {
+                if let Some((elem_dims, array_dims)) = is_locked {
                     let [ret, array] = fs.vals.probe_many_ref([ret_ty, array_ty]);
 
                     let ret_sk = ret.scalar;
                     let array_sk = array.scalar;
 
                     // Now that they are fixed, unify the dims
-                    let mut arr_it = array.dims.clone().unwrap().into_iter();
-                    let mut ret_it = ret.dims.clone().unwrap().into_iter();
+                    let mut arr_it = array_dims.into_iter();
+                    let mut ret_it = elem_dims.into_iter();
 
                     for index_type in index.iter() {
                         match index_type {
