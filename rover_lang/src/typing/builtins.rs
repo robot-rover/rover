@@ -1,9 +1,14 @@
+use std::sync::LazyLock;
+
 use serde::{Deserialize, Serialize};
 
-use crate::typing::{
-    functions::FuncType,
-    scope::{TypeEnvironment, TypeScope},
-    types::{ResolvedType, Scalar},
+use crate::{
+    parser::ast::Ident,
+    typing::{
+        functions::FuncType,
+        scope::{TypeEnvironment, TypeScope},
+        types::{ResolvedType, Scalar},
+    },
 };
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -52,8 +57,10 @@ impl Builtin {
 
         ty_env
     }
+}
 
-    pub fn get_funcs<'ast>() -> Vec<(Builtin, &'ast str, FuncType<&'ast str>)> {
+pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Ident>)>> =
+    LazyLock::new(|| {
         let mut funcs = Vec::new();
         funcs.push((
             Builtin::Print,
@@ -147,5 +154,21 @@ impl Builtin {
         funcs.push((Builtin::StringEqual { negate: true }, "!=", string_logical));
 
         funcs
-    }
-}
+            .into_iter()
+            .map(|(b, n, t)| {
+                (
+                    b,
+                    n,
+                    t.convert_idents(|name| {
+                        Box::leak(
+                            Ident {
+                                name: name.to_string(),
+                                span: 0..0,
+                            }
+                            .into(),
+                        ) as &'static Ident
+                    }),
+                )
+            })
+            .collect()
+    });

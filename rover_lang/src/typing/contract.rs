@@ -1,13 +1,15 @@
 use hashbrown::HashSet;
 use index_vec::{IndexVec, index_vec};
+use itertools::Itertools;
 use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     ModScope,
     indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
+    parser::ast::Ident,
     typing::{
-        constraints::solve_call,
+        constraints::{CallConstraint, solve_call},
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
         tst::{Child, Program, ProgramFnCall},
@@ -27,13 +29,17 @@ enum ParentContractKey {
 #[derive(Default, Debug, Serialize, Deserialize, Clone)]
 pub struct ChildContractMap(pub IndexVec<ChildFnKey, IndexVec<ContractKey, Child>>);
 #[derive(Debug, Serialize, Deserialize, Clone)]
-struct PartialChildContractMap(
-    pub IndexVec<ChildFnKey, Option<IndexVec<ContractKey, ParentContractKey>>>,
-);
+struct PartialChildContractMap {
+    pub map: IndexVec<ChildFnKey, Option<IndexVec<ContractKey, ParentContractKey>>>,
+    pub to_resolve: UniqueIndexVec<ResolvedContractKey, Contract>,
+}
 
 impl PartialChildContractMap {
     pub fn new(num_children: usize) -> Self {
-        Self(index_vec![None; num_children])
+        Self {
+            map: index_vec![None; num_children],
+            to_resolve: UniqueIndexVec::new(),
+        }
     }
 
     fn init_child(
@@ -41,32 +47,7 @@ impl PartialChildContractMap {
         child: ChildFnKey,
         child_map: IndexVec<ContractKey, ParentContractKey>,
     ) {
-        assert_eq!(self.0[child], None);
-        self.0[child] = Some(child_map);
-    }
-
-    pub fn finalize(
-        self,
-        resolved_contracts: &IndexVec<ResolvedContractKey, Child>,
-    ) -> ChildContractMap {
-        ChildContractMap(
-            self.0
-                .into_iter()
-                .map(|op| {
-                    op.unwrap()
-                        .into_iter()
-                        .map(|pck| match pck {
-                            ParentContractKey::Inherited(contract_key) => {
-                                Child::Contract(contract_key)
-                            }
-                            ParentContractKey::Resolved(resolved_contract_key) => {
-                                resolved_contracts[resolved_contract_key]
-                            }
-                        })
-                        .collect()
-                })
-                .collect(),
-        )
+        assert!(self.map[child].replace(child_map).is_none());
     }
 }
 
@@ -103,52 +84,36 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
     let call_graph = CallGraph::new(&program);
     let resolution_order = call_graph.get_resolution_order();
     // TODO: Can use child_contract_map as resolved?
-    let mut resolved = index_vec![false; program.functions.len()];
     let mut child_contract_map = index_vec![None; program.functions.len()];
-    let mut resolved_contracts_map = index_vec![None; program.functions.len()];
 
     println!("{:?}", call_graph.graph);
 
     for func_key in resolution_order {
         println!("Resolving {:?}", func_key);
-        assert!(!resolved[func_key]);
+        assert!(child_contract_map[func_key].is_none());
 
         let func = &mut program.functions[func_key];
 
         let args = (0..func.generics.len())
-            .map(|i| Scalar::TyVar(i.try_into().unwrap()))
+            .map(|i| Scalar::TyVar(i.try_into().expect("Too many type variables")))
             .collect::<Vec<_>>();
         let dims = (0..func.named_dims.len())
-            .map(|i| Dim::Variable(i.try_into().unwrap()))
+            .map(|i| Dim::Variable(i.try_into().expect("Too many dim variables")))
             .collect::<Vec<_>>();
         let contracts = func.contracts.clone();
-        let num_callees = func.callees.len();
 
-        let mut resolver = Resolver::new(program, &mut resolved, contracts, num_callees);
+        let resolver = Resolver::new(program, &mut child_contract_map, contracts);
 
-        resolver.add_child_contracts(func_key, &args, &dims, 0);
+        let (child_contracts, contracts) = resolver.resolve(func_key, &args, &dims);
 
-        let Resolver {
-            contracts,
-            resolved_contracts,
-            child_contracts,
-            ..
-        } = resolver;
         let func = &mut program.functions[func_key];
-        func.contracts = contracts.finish();
-        // TODO: assert None
-        child_contract_map[func_key] = Some(child_contracts);
-        resolved_contracts_map[func_key] = Some(resolved_contracts);
-
-        resolved[func_key] = true;
+        func.contracts = contracts;
+        assert!(child_contract_map[func_key].replace(child_contracts).is_none());
 
         // Find all resolved callers of func and setup their child_contract_map entry for func
         let func = &program.functions[func_key]; // Reborrow immutable
         for caller_key in call_graph.get_callers(func_key) {
-            if !resolved[caller_key] {
-                continue;
-            }
-            let caller_child_contract_map = child_contract_map[caller_key].as_mut().unwrap();
+            let Some(caller_child_contract_map) = child_contract_map[caller_key].as_mut() else { continue };
 
             let caller = &program.functions[caller_key];
             let caller_calls_me = caller
@@ -177,13 +142,11 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
         }
     }
 
-    for ((func_key, op), resolved_contracts) in child_contract_map
+    for (func_key, op) in child_contract_map
         .into_iter_enumerated()
-        .zip(resolved_contracts_map)
     {
         let mut pccm = op.unwrap();
-        let resolved_contracts = resolved_contracts
-            .unwrap()
+        let resolved_contracts: IndexVec<ResolvedContractKey, Child> = pccm.to_resolve
             .finish()
             .into_iter()
             .map(|contract| {
@@ -194,12 +157,26 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                     .args
                     .iter()
                     .map(|arg| ty_scope.resolved_key(arg))
-                    .collect();
+                    .collect_vec();
                 let ret_ty = ty_scope.resolved_key(&contract.ret);
-                let resolved_call = solve_call(module, ty_scope, &contract.name, &args_ty, &ret_ty);
+                // TODO unwrap panic: spans
+                let func = Ident {
+                    name: contract.name.clone(),
+                    span: 0..0,
+                };
+                let args_span = vec![0..0; args_ty.len()];
+                // TODO unwrap panic: spans
+                let call_constraint = CallConstraint {
+                    ret_span: 0..0,
+                    func: &func,
+                    args_ty,
+                    args_span,
+                    ret_ty,
+                };
+                let resolved_call = solve_call(module, ty_scope, &call_constraint).unwrap();
                 let ty_scope = ty_env.as_scope(); // reborrow
                 match resolved_call {
-                    Ok(CallKind::ModuleFn {
+                    Some(CallKind::ModuleFn {
                         key,
                         generics,
                         dims,
@@ -224,16 +201,31 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                                 dims,
                             });
                             // Add an entry for the resolver
-                            pccm.0.push(Some(IndexVec::new()));
+                            pccm.map.push(Some(IndexVec::new()));
                             Child::Program(cfk, vec_dims)
                         }
                     },
-                    Ok(CallKind::Contract(_)) => unreachable!(),
-                    Err(()) => todo!(),
+                    Some(CallKind::Contract(_)) => unreachable!(),
+                    None => todo!(),
                 }
             })
             .collect();
-        program.functions[func_key].children_contract_map = pccm.finalize(&resolved_contracts);
+
+        let final_ccm = pccm.map
+                .into_iter()
+                .map(|op| {
+                    op.expect("All children should be resovled when calling finalize").into_iter().map(|pck| match pck {
+                        ParentContractKey::Inherited(contract_key) => {
+                            Child::Contract(contract_key)
+                        }
+                        ParentContractKey::Resolved(resolved_contract_key) => {
+                            resolved_contracts[resolved_contract_key]
+                        }
+                    })
+                    .collect()
+                })
+                .collect();
+        program.functions[func_key].children_contract_map = ChildContractMap(final_ccm);
     }
 }
 
@@ -279,34 +271,25 @@ impl CallGraph {
     }
 }
 
-struct Resolver<'a> {
+struct Resolver<'a, T> {
     program: &'a Program,
-    resolved: &'a IndexVec<ProgramFnKey, bool>,
+    resolved: &'a IndexVec<ProgramFnKey, Option<T>>,
     // TODO: Avoid cloning contracts
     contracts: UniqueIndexVec<ContractKey, Contract>,
     resolved_contracts: UniqueIndexVec<ResolvedContractKey, Contract>,
     seen: HashSet<ProgramFnCall>,
-    child_contracts: PartialChildContractMap,
 }
 
 const RESOLVER_DEPTH_LIMIT: usize = 20;
 
-impl<'a> Resolver<'a> {
-    fn append_contract(&mut self, contract: Contract) -> ParentContractKey {
-        if contract.is_generic() {
-            ParentContractKey::Inherited(self.contracts.insert(contract))
-        } else {
-            ParentContractKey::Resolved(self.resolved_contracts.insert(contract))
-        }
-    }
-
+impl<'a, T> Resolver<'a, T> {
     fn add_child_contracts(
         &mut self,
         parent_func_key: ProgramFnKey,
         type_args: &[Scalar],
         dim_args: &[Dim],
         depth: usize,
-    ) {
+    ) -> IndexVec<ChildFnKey, Option<IndexVec<ContractKey, ParentContractKey>>> {
         assert!(
             depth < RESOLVER_DEPTH_LIMIT,
             "Resolver depth limit exceeded"
@@ -314,7 +297,7 @@ impl<'a> Resolver<'a> {
 
         let parent_func = &self.program.functions[parent_func_key];
 
-        for (child_key, call) in parent_func.callees.iter_enumerated() {
+        parent_func.callees.iter().map(|call| {
             // TODO: pfc contracts need to be substituted into the function's contracts
             // Way back in constraints I need to record when contracts are fulfilled
             //
@@ -322,7 +305,7 @@ impl<'a> Resolver<'a> {
             let subst_call = call.subst_ty_vars(type_args, dim_args);
 
             if self.seen.contains(&subst_call) {
-                continue;
+                return None;
             }
 
             let child_func = &self.program.functions[subst_call.key];
@@ -332,16 +315,17 @@ impl<'a> Resolver<'a> {
                 .map(|contract| {
                     let my_contract =
                         contract.subst_ty_vars(&subst_call.generics, &subst_call.dims);
-                    self.append_contract(my_contract)
+                    if my_contract.is_generic() {
+                        ParentContractKey::Inherited(self.contracts.insert(my_contract))
+                    } else {
+                        ParentContractKey::Resolved(self.resolved_contracts.insert(my_contract))
+                    }
                 })
                 .collect();
 
-            if depth == 0 && self.resolved[subst_call.key] {
-                self.child_contracts
-                    .init_child(child_key, child_contract_map);
-            }
-
-            if !self.resolved[subst_call.key] {
+            if self.resolved[subst_call.key].is_some() {
+                Some(child_contract_map)
+            } else {
                 self.seen.insert(subst_call.clone());
                 self.add_child_contracts(
                     subst_call.key,
@@ -349,15 +333,16 @@ impl<'a> Resolver<'a> {
                     &subst_call.dims,
                     depth + 1,
                 );
+
+                None
             }
-        }
+        }).collect()
     }
 
     fn new(
         program: &'a mut Program,
-        resolved: &'a mut IndexVec<ProgramFnKey, bool>,
+        resolved: &'a mut IndexVec<ProgramFnKey, Option<T>>,
         initial_contracts: IndexVec<ContractKey, Contract>,
-        num_callees: usize,
     ) -> Self {
         let mut result = Self {
             program,
@@ -365,12 +350,22 @@ impl<'a> Resolver<'a> {
             resolved_contracts: UniqueIndexVec::new(),
             contracts: UniqueIndexVec::new(),
             seen: HashSet::new(),
-            child_contracts: PartialChildContractMap::new(num_callees),
         };
         for contract in initial_contracts {
-            result.append_contract(contract);
+            assert!(contract.is_generic());
+            result.contracts.insert(contract);
         }
 
         result
+    }
+
+    fn resolve(mut self,
+        parent_func_key: ProgramFnKey,
+        type_args: &[Scalar],
+        dim_args: &[Dim],
+    ) -> (PartialChildContractMap, IndexVec<ContractKey, Contract>) {
+        let map = self.add_child_contracts(parent_func_key, type_args, dim_args, 0);
+
+        (PartialChildContractMap { map, to_resolve: self.resolved_contracts }, self.contracts.finish())
     }
 }

@@ -38,6 +38,14 @@ pub struct Ident {
     pub span: Span,
 }
 
+// TODO: Maybe add borrow() function and return IdentRef { &str, &span }
+
+impl AsRef<str> for Ident {
+    fn as_ref(&self) -> &str {
+        self.name.as_str()
+    }
+}
+
 // Expressions
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Expression {

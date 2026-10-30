@@ -22,7 +22,7 @@ use super::{
 pub struct ModScope<'ast> {
     pub ty_env: TypeEnvironment<'ast>,
     pub function_vis: MultiMap<&'ast str, ModuleFnKey>,
-    pub functions: IndexVec<ModuleFnKey, (ModuleFnKind, FuncType<&'ast str>)>,
+    pub functions: IndexVec<ModuleFnKey, (ModuleFnKind, FuncType<&'ast Ident>)>,
     pub globals: IndexVec<GlobalVarKey, ResolvedType>,
 }
 

@@ -266,10 +266,10 @@ where
             }
         }
         ExpressionBody::Call(Call { func, args, key }) => {
-            let args_ty = args
+            let (args_ty, args_span) = args
                 .iter()
-                .map(|arg| type_check_expr(arg, bs))
-                .collect::<Vec<_>>();
+                .map(|arg| (type_check_expr(arg, bs), arg.span.clone()))
+                .unzip();
             let ret_ty = bs.fs.vals.context.top();
             let ret_tk = bs.fs.vals.new_key(ret_ty);
             let call_key = bs.fs.calls.push(None);
@@ -277,8 +277,10 @@ where
 
             bs.fs.add_constraint(Constraint::Call(
                 CallConstraint {
-                    func: func.name.as_str(),
+                    func,
+                    ret_span: expr.span.clone(),
                     args_ty,
+                    args_span,
                     ret_ty: ret_tk,
                 },
                 call_key,

@@ -137,7 +137,7 @@ impl ResolvedType {
     }
 
     pub fn get_dims(&self) -> &Vec<Dim> {
-        self.dims.as_ref().unwrap()
+        self.dims.as_ref().expect("Dims should be resolved at this point")
     }
 
     pub fn scalar(sc: Scalar) -> Self {

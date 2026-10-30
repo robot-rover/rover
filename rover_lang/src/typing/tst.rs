@@ -162,6 +162,7 @@ pub struct FuncDef {
     pub args: Vec<(Ident, ResolvedType)>,
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,
+    // TODO: This should be a unique index vec
     pub contracts: IndexVec<ContractKey, Contract>,
     pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
     pub children_contract_map: ChildContractMap,

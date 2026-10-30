@@ -192,7 +192,9 @@ fn typify_expression(
                         // rather than all of `fs`
                         let CallConstraint {
                             func,
+                            ret_span: _,
                             args_ty,
+                            args_span: _,
                             ret_ty,
                         } = constraint.clone();
                         let args = args_ty
@@ -212,7 +214,7 @@ fn typify_expression(
                             &mut typed.errors,
                         );
                         let contract = Contract {
-                            name: func.to_string(),
+                            name: func.name.clone(),
                             args,
                             ret,
                         };

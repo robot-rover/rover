@@ -108,7 +108,7 @@ pub enum Token {
     #[token("*=")]
     MulAssign,
 
-    #[regex(r#""[^"]+""#, |lex| lex.slice().to_owned())]
+    #[regex(r#""[^"]*""#, |lex| lex.slice().to_owned())]
     StringLiteral(String),
     #[regex(r"\d+", |lex| lex.slice().parse())]
     IntLiteral(i64),

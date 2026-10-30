@@ -11,19 +11,21 @@ mod variable;
 mod visit;
 
 use index_vec::IndexVec;
+use itertools::Itertools;
 use multimap::MultiMap;
 pub use scope::ModScope;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-pub use types::{Dim, ResolvedType, Scalar, TypeKey};
+pub use types::{Dim, ResolvedType, Scalar, TypeKey, TypeUnificationError};
 pub use variable::VariableRef;
 
 use crate::{
+    builtins::BUILTINS,
     error::Span,
     parser::ast::{self, Ident},
     typing::{
         builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
-        functions::ModuleFnKind, scope::TypeScope, types::TypeUnificationError,
+        functions::ModuleFnKind, scope::TypeScope,
         typify::typify_function, visit::visit_function,
     },
 };
@@ -50,6 +52,16 @@ pub enum TypingError {
         array_span: Span,
         elem_span: Span,
     },
+    #[error("Wrong number of args supplied")]
+    WrongNumberOfArgs {
+        span: Span,
+        function: Ident,
+        args: usize,
+        params: usize,
+    },
+    // TODO: maybe include a list of functions and why they didn't match?
+    #[error("No function matching this call site was found")]
+    NoMatchingFunction(Span, Ident),
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;
@@ -60,8 +72,8 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
     let globals = IndexVec::new();
     let mut functions = IndexVec::new();
     let mut function_vis = MultiMap::new();
-    for (builtin, name, fd) in Builtin::get_funcs() {
-        let key = functions.push((ModuleFnKind::Builtin(builtin), fd));
+    for &(builtin, name, ref fd) in &*BUILTINS {
+        let key = functions.push((ModuleFnKind::Builtin(builtin), fd.clone()));
         function_vis.insert(name, key);
     }
 
@@ -70,8 +82,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         .iter_enumerated()
         .map(|(key, f)| {
             let func_ty = ty_env.as_scope().parse_func_type(f);
-            let func_ty_str = func_ty.convert_idents(|id| id.name.as_str());
-            let func_key = functions.push((ModuleFnKind::ProgramFn(key), func_ty_str));
+            let func_key = functions.push((ModuleFnKind::ProgramFn(key), func_ty.clone()));
             function_vis.insert(f.name.name.as_str(), func_key);
             (f, func_ty)
         })
@@ -84,29 +95,39 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         globals,
     };
 
-    let typed_funcs = prog_funcs
+    let (typed_funcs, errs) = prog_funcs
         .into_iter()
         .map(|(func, func_ty)| {
             let mut fs = visit_function(&ms, func);
-
             solve_constraints(&mut fs);
+            let tst = typify_function(func, &func_ty, &mut fs);
 
-            typify_function(func, &func_ty, &mut fs)
+            if !fs.errors.is_empty() {
+                Err(fs.errors)
+            } else {
+                Ok(tst)
+            }
         })
-        .collect();
+        .partition_result::<_, Vec<_>, _, _>();
 
     let mut tst = tst::Program {
         functions: typed_funcs,
     };
 
-    resolve_contracts(&mut tst, &ms);
+
+    if tst.functions.iter().all(|f| f.errors.is_empty()) {
+        resolve_contracts(&mut tst, &ms);
+    }
 
     tst
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::{lexer, parser::grammar, test_simple, typing::check_program};
+    use ariadne::{Config, Source};
+use itertools::Itertools;
+
+use crate::{error::render_typing_error, lexer, parser::grammar, test_simple, typing::check_program};
 
     fn sample_test(file_name: &str, file_contents: &str) {
         let test_name = file_name.replace("/", "-");
@@ -117,6 +138,18 @@ mod tests {
         let tree = grammar::ProgramParser::new().parse(lexer).unwrap();
 
         let typed_tree = check_program(&tree);
+
+        let errs = typed_tree.functions.iter().flat_map(|f| f.errors.iter()).collect_vec();
+        if !errs.is_empty() {
+            let source = Source::from(file_contents);
+            for err in errs {
+                let mut msg = Vec::new();
+                render_typing_error(&err, file_name, Config::new())
+                    .write_for_stdout((file_name, &source), &mut msg).unwrap();
+                println!("{}", String::from_utf8_lossy_owned(msg));
+            }
+            panic!()
+        }
 
         insta::assert_yaml_snapshot!(test_name, typed_tree, {
             ".**.span" => "#",

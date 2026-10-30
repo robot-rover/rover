@@ -4,14 +4,15 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    ModScope, MultiMapExt, TypingError,
+    ModScope, MultiMapExt, TypingError, TypingResult,
     error::Span,
     indices::CallKey,
+    parser::ast::Ident,
     typing::{
         format::{TypeKeyRenderer, TypeRenderer, Types},
         functions::{CallKind, FuncInstance, FuncType},
         scope::{TypeScope, TypeScopeParts},
-        types::{Dim, DimKey, Scalar, Type, TypeUnificationError},
+        types::{Dim, DimKey, Scalar, Type},
     },
 };
 
@@ -22,9 +23,11 @@ use super::{
 
 #[derive(Clone, Debug)]
 pub struct CallConstraint<'ast> {
-    pub func: &'ast str,
+    pub func: &'ast Ident,
     pub args_ty: Vec<TypeKey>,
+    pub args_span: Vec<Span>,
     pub ret_ty: TypeKey,
+    pub ret_span: Span,
 }
 
 #[derive(Clone, Debug)]
@@ -64,7 +67,7 @@ fn try_lock_dims(
     array: TypeKey,
     array_span: Span,
     array_to_elem_delta: i32,
-) -> Result<Option<(Vec<DimKey>, Vec<DimKey>)>, TypingError> {
+) -> TypingResult<Option<(Vec<DimKey>, Vec<DimKey>)>> {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
 
     match (elem_ty.dims.clone(), array_ty.dims.clone()) {
@@ -118,7 +121,6 @@ fn try_lock_dims(
 }
 
 pub fn solve_constraints(fs: &mut FuncScope) {
-    // TODO: exit when no progress is made
     let mut constraints = mem::take(&mut fs.constraints)
         .into_iter()
         .map(|c| (0, c))
@@ -144,7 +146,7 @@ pub fn solve_constraints(fs: &mut FuncScope) {
 pub fn solve_constraint<'a>(
     fs: &mut FuncScope<'a, '_>,
     constraint: Constraint<'a>,
-) -> Result<Option<Constraint<'a>>, TypingError> {
+) -> TypingResult<Option<Constraint<'a>>> {
     match constraint {
         Constraint::ArrayOf {
             elem_ty,
@@ -153,11 +155,10 @@ pub fn solve_constraint<'a>(
             ref array_span,
             len,
         } => {
-            let ts = fs.as_scope();
             println!(
                 "Solving ArrayOf constraint: {:?} = [{:?}]",
-                ts.vals.render_key(array_ty),
-                ts.vals.render_key(elem_ty)
+                fs.vals.render_key(array_ty),
+                fs.vals.render_key(elem_ty)
             );
             // Get references to the types (type key pointees)
             let is_locked = try_lock_dims(
@@ -169,82 +170,29 @@ pub fn solve_constraint<'a>(
                 -1,
             )?;
 
-            if let Some((elem_dims, arr_dims)) = is_locked {
-                let [elem, array] = fs.vals.probe_many_ref([elem_ty, array_ty]);
+            if let Some((elem_dims, _arr_dims)) = is_locked {
+                let elem = fs.vals.probe_value_ref(elem_ty);
 
-                let elem_sk = elem.scalar;
-                let array_sk = array.scalar;
+                let scalar = elem.scalar;
+                let mut expected_array_dims = vec![fs.vals.context.dim.new_key(Dim::Constant(
+                    len.try_into().expect("Array literal too big"),
+                ))];
+                expected_array_dims.extend(elem_dims);
 
-                // Now that they are fixed, unify with the element's dims
-                let unify_res = elem_dims
-                    .iter()
-                    .zip_eq(&arr_dims[1..])
-                    .map(|(&elem_dim_key, &array_dim_key)| {
-                        fs.vals
-                            .context
-                            .dim
-                            .unify_var_var(elem_dim_key, array_dim_key)
-                            .is_err()
-                    })
-                    .collect_vec();
+                let expected_array_ty = Type {
+                    scalar,
+                    dims: Some(expected_array_dims),
+                };
 
-                if unify_res.iter().any(|&b| b) {
-                    let [inner, mut outer] = fs.vals.probe_many([elem_ty, array_ty]);
-                    outer.dims.as_mut().expect("Dims are locked").remove(0);
-                    let err = TypeUnificationError {
-                        inner,
-                        outer,
-                        scalar: false,
-                        dimensionality: false,
-                        dims: unify_res,
-                    };
-                    return Err(err
-                        .render(&mut fs.vals, elem_span.clone(), array_span.clone())
-                        .into());
-                }
+                fs.vals
+                    .unify_var_value(array_ty, expected_array_ty)
+                    // TODO: give the span of the elements instead?
+                    .map_err(|e| e.render(&mut fs.vals, array_span.clone(), 0..0))?;
 
-                // Assumption: the scalars are already unified when the constraint was added
-                assert_eq!(
-                    fs.vals.context.scalar.find(elem_sk),
-                    fs.vals.context.scalar.find(array_sk)
-                );
-
-                // Match the array's top dim to the length of the literal
-                let outer_dim = fs
-                    .vals
-                    .context
-                    .dim
-                    .new_key(Dim::Constant(len.try_into().unwrap()));
-                if fs
-                    .vals
-                    .context
-                    .dim
-                    .unify_var_var(arr_dims[0], outer_dim)
-                    .is_err()
-                {
-                    let outer = fs.vals.probe_value(array_ty);
-                    let mut inner = outer.clone();
-                    let inner_dims = inner.dims.as_mut().expect("Dims are locked");
-                    inner_dims[0] = outer_dim;
-                    let mut dims = vec![false; inner_dims.len()];
-                    dims[0] = true;
-                    let err = TypeUnificationError {
-                        inner,
-                        outer,
-                        scalar: false,
-                        dimensionality: false,
-                        dims,
-                    };
-                    return Err(err
-                        .render(&mut fs.vals, array_span.clone(), array_span.clone())
-                        .into());
-                }
-
-                let ts = fs.as_scope();
                 println!(
                     "  solved: {:?} = [{:?}]",
-                    ts.vals.render_key(array_ty),
-                    ts.vals.render_key(elem_ty)
+                    fs.vals.render_key(array_ty),
+                    fs.vals.render_key(elem_ty)
                 );
                 Ok(None)
             } else {
@@ -258,15 +206,13 @@ pub fn solve_constraint<'a>(
             ref ret_span,
             ref index,
         } => {
-            let ts = fs.as_scope();
             println!(
                 "Solving IndexFrom constraint: {:?} = {:?}{:?}",
-                ts.vals.render_key(ret_ty),
-                ts.vals.render_key(array_ty),
+                fs.vals.render_key(ret_ty),
+                fs.vals.render_key(array_ty),
                 index
             );
             let delta = dims_delta(&index);
-            // TODO unwrap panic
             let is_locked = try_lock_dims(
                 &mut fs.vals,
                 ret_ty,
@@ -276,67 +222,40 @@ pub fn solve_constraint<'a>(
                 delta,
             )?;
 
-            if let Some((elem_dims, array_dims)) = is_locked {
-                let [ret, array] = fs.vals.probe_many_ref([ret_ty, array_ty]);
+            if let Some((elem_dims, _array_dims)) = is_locked {
+                let ret = fs.vals.probe_value_ref(ret_ty);
 
-                let ret_sk = ret.scalar;
-                let array_sk = array.scalar;
+                let scalar = ret.scalar;
 
                 // Now that they are fixed, unify the dims
-                let mut arr_dims_problems = vec![];
-                let mut arr_it = array_dims.into_iter();
                 let mut ret_it = elem_dims.into_iter();
 
                 let reason = "try_lock_dimms was called with delta";
-                for index_type in index.iter() {
-                    match index_type {
-                        IndexDelta::Reduce => {
-                            arr_it.next().expect(reason);
-                            let dk = fs.vals.context.dim.new_key(Dim::Top);
-                            arr_dims_problems.push((false, dk));
-                        }
+                let expected_array_dims = index
+                    .iter()
+                    .flat_map(|index_type| match index_type {
+                        IndexDelta::Reduce => Some(fs.vals.context.dim.new_key(Dim::Top)),
+                        IndexDelta::Keep => Some(ret_it.next().expect(reason)),
                         IndexDelta::New => {
                             ret_it.next().expect(reason);
+                            None
                         }
-                        IndexDelta::Keep => {
-                            let a = arr_it.next().expect(reason);
-                            let r = ret_it.next().expect(reason);
-                            let problem = fs.vals.context.dim.unify_var_var(a, r).is_err();
-                            arr_dims_problems.push((problem, r));
-                        }
-                    }
-                }
+                    })
+                    .collect_vec();
 
-                if arr_dims_problems.iter().any(|&(p, _dk)| p) {
-                    let inner = fs.vals.probe_value(array_ty);
-                    let (dims, outer_dims) = arr_dims_problems.into_iter().unzip();
-                    let outer = Type {
-                        scalar: inner.scalar,
-                        dims: Some(outer_dims),
-                    };
-                    let err = TypeUnificationError {
-                        inner,
-                        outer,
-                        scalar: false,
-                        dimensionality: false,
-                        dims,
-                    };
-                    return Err(err
-                        .render(&mut fs.vals, array_span.clone(), ret_span.clone())
-                        .into());
-                }
+                let expected_array_ty = Type {
+                    scalar,
+                    dims: Some(expected_array_dims),
+                };
 
-                // Assumption: the scalars are already unified when the constraint was added
-                assert_eq!(
-                    fs.vals.context.scalar.find(ret_sk),
-                    fs.vals.context.scalar.find(array_sk)
-                );
+                fs.vals
+                    .unify_var_value(array_ty, expected_array_ty)
+                    .map_err(|e| e.render(&mut fs.vals, array_span.clone(), ret_span.clone()))?;
 
-                let ts = fs.as_scope();
                 println!(
                     "  solved: {:?} = {:?}{:?}",
-                    ts.vals.render_key(ret_ty),
-                    ts.vals.render_key(array_ty),
+                    fs.vals.render_key(ret_ty),
+                    fs.vals.render_key(array_ty),
                     index
                 );
                 Ok(None)
@@ -345,21 +264,20 @@ pub fn solve_constraint<'a>(
             }
         }
         Constraint::Call(ref call_constraint, call_key) => {
-            let CallConstraint {
-                func,
-                args_ty,
-                ret_ty,
-            } = call_constraint;
             let ms = fs.ms;
             let ty_scope = fs.as_scope();
             let inst = ty_scope.vals.render_func(&FuncInstance {
-                args: args_ty.clone(),
+                args: call_constraint.args_ty.clone(),
                 generics: Vec::new(),
                 dims: Vec::new(),
-                ret: *ret_ty,
+                ret: call_constraint.ret_ty,
             });
-            println!("Solving call constraint for {}{:?}", func, inst);
-            if let Ok(call_kind) = solve_call(ms, fs.as_scope(), func, args_ty, ret_ty) {
+            println!(
+                "Solving call constraint for {}{:?}",
+                call_constraint.func.name.as_str(),
+                inst
+            );
+            if let Some(call_kind) = solve_call(ms, fs.as_scope(), call_constraint)? {
                 assert!(fs.calls[call_key].replace(call_kind).is_none());
                 println!("  solved");
                 Ok(None)
@@ -374,24 +292,27 @@ pub fn solve_constraint<'a>(
 pub fn solve_call<'a, 'ast, 'n>(
     ms: &'a ModScope<'ast>,
     mut ty_scope: TypeScopeParts<'a, 'ast>,
-    func: &'n str,
-    args_ty: &'a Vec<TypeKey>,
-    ret_ty: &'a TypeKey,
-) -> Result<CallKind<'n>, ()> {
+    call_constraint: &CallConstraint<'n>,
+) -> TypingResult<Option<CallKind<'n>>> {
     let mut valid_funcs = Vec::new();
     let mut valid_vectored_funcs = Vec::new();
 
-    for &func_key in ms.function_vis.get_iter(func) {
+    for &func_key in ms.function_vis.get_iter(call_constraint.func.name.as_str()) {
         let (_func_kind, func_ty) = &ms.functions[func_key];
-        println!("  trying {func}{:?}", Types(func_ty));
-        if func_ty.args.len() != args_ty.len() {
+        println!(
+            "  trying {}{:?}",
+            call_constraint.func.name.as_str(),
+            Types(func_ty)
+        );
+        if func_ty.args.len() != call_constraint.args_ty.len() {
             continue;
         }
 
-        let arg_zip = args_ty
+        let arg_zip = call_constraint
+            .args_ty
             .iter()
             .zip(func_ty.args.iter().map(|(_name, arg_ty)| arg_ty));
-        let ret_zip = iter::once((ret_ty, &func_ty.ret));
+        let ret_zip = iter::once((&call_constraint.ret_ty, &func_ty.ret));
         let mut dim_deltas = Vec::new();
         for (&arg_tk, param_ty) in arg_zip.chain(ret_zip) {
             println!(
@@ -417,12 +338,12 @@ pub fn solve_call<'a, 'ast, 'n>(
             .as_slice()
         {
             [] | [0] => ty_scope.scoped_borrow(|ts| {
-                if unify_fn_call(ts, func_ty, args_ty, *ret_ty).is_some() {
+                if unify_fn_call(ts, func_ty, call_constraint).is_ok() {
                     valid_funcs.push(func_key);
                 }
             }),
             &[delta] if delta > 0 => ty_scope.scoped_borrow(|ts| {
-                if unify_vectored_fn_call(ts, func_ty, args_ty, *ret_ty, delta as usize).is_some() {
+                if unify_vectored_fn_call(ts, func_ty, call_constraint, delta as usize).is_ok() {
                     valid_vectored_funcs.push((func_key, delta as usize));
                 }
             }),
@@ -434,8 +355,12 @@ pub fn solve_call<'a, 'ast, 'n>(
         &[] => {}
         &[key] => {
             let (_func_kind, only) = &ms.functions[key];
-            println!("  unifying with function: {func}{:?}", Types(only));
-            let instance = unify_fn_call(ty_scope, only, args_ty, *ret_ty).unwrap();
+            println!(
+                "  unifying with function: {}{:?}",
+                call_constraint.func.name.as_str(),
+                Types(only)
+            );
+            let instance = unify_fn_call(ty_scope, only, call_constraint)?;
             let call_kind = CallKind::ModuleFn {
                 key,
                 generics: instance.generics,
@@ -443,10 +368,10 @@ pub fn solve_call<'a, 'ast, 'n>(
                 vec_dims: 0,
             };
 
-            return Ok(call_kind);
+            return Ok(Some(call_kind));
         }
         _ => {
-            return Err(());
+            return Ok(None);
         }
     }
 
@@ -455,134 +380,105 @@ pub fn solve_call<'a, 'ast, 'n>(
         &[(key, delta)] => {
             let (_func_kind, only) = &ms.functions[key];
             println!(
-                "  solved with vectored function: {func}{:?}{{{delta}}}",
+                "  solved with vectored function: {}{:?}{{{delta}}}",
+                call_constraint.func.name.as_str(),
                 Types(only)
             );
-            let instance = unify_vectored_fn_call(ty_scope, only, args_ty, *ret_ty, delta).unwrap();
+            let instance = unify_vectored_fn_call(ty_scope, only, call_constraint, delta)?;
             let call_kind = CallKind::ModuleFn {
                 key,
                 generics: instance.generics,
                 dims: instance.dims,
                 vec_dims: delta,
             };
-            return Ok(call_kind);
+            return Ok(Some(call_kind));
         }
         _ => {
-            return Err(());
+            return Ok(None);
         }
     }
 
-    let constraint_has_ty_var = args_ty.iter().chain(iter::once(ret_ty)).any(|ty_key| {
-        let ty = ty_scope.vals.probe_value(*ty_key);
-        let sc = ty_scope.vals.context.scalar.probe_value(ty.scalar);
-        matches!(sc, Scalar::TyVar(_))
-    });
+    let constraint_has_ty_var = call_constraint
+        .args_ty
+        .iter()
+        .chain(iter::once(&call_constraint.ret_ty))
+        .any(|ty_key| {
+            let ty = ty_scope.vals.probe_value(*ty_key);
+            let sc = ty_scope.vals.context.scalar.probe_value(ty.scalar);
+            matches!(sc, Scalar::TyVar(_))
+        });
     if constraint_has_ty_var {
         // TODO: don't clone here
-        return Ok(CallKind::Contract(CallConstraint {
-            func,
-            args_ty: args_ty.to_owned(),
-            ret_ty: ret_ty.to_owned(),
-        }));
+        Ok(Some(CallKind::Contract(call_constraint.clone())))
     } else {
-        panic!("No matching function found for call to {}", func);
+        Err(TypingError::NoMatchingFunction(
+            call_constraint.ret_span.clone(),
+            call_constraint.func.clone(),
+        ))
     }
 }
 
 fn unify_vectored_fn_call<'ast>(
     mut ts: TypeScopeParts,
-    func_ty: &FuncType<&'ast str>,
-    args_ty: &[TypeKey],
-    ret_ty: TypeKey,
+    func_ty: &FuncType<&'ast Ident>,
+    call_constraint: &CallConstraint<'ast>,
     vectored_dims: usize,
-) -> Option<FuncInstance> {
+) -> TypingResult<FuncInstance> {
+    let CallConstraint {
+        func,
+        args_ty,
+        args_span,
+        ret_ty,
+        ret_span,
+    } = call_constraint;
+
     if func_ty.args.len() != args_ty.len() {
-        return None;
+        return Err(TypingError::WrongNumberOfArgs {
+            span: ret_span.clone(),
+            function: (*func).clone(),
+            args: args_ty.len(),
+            params: func_ty.args.len(),
+        });
     }
 
     let instance = func_ty.instantiate(&mut ts.vals);
 
-    for (arg_tk, param_tk) in args_ty
+    let vectored_dim_keys = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top))
+        .take(vectored_dims)
+        .collect_vec();
+
+    for ((arg_tk, arg_span), param_tk) in args_ty
         .iter()
+        .zip(args_span)
         .zip(instance.args.iter())
-        .chain(iter::once((&ret_ty, &instance.ret)))
+        .chain(iter::once(((ret_ty, ret_span), &instance.ret)))
     {
-        let [param_ty, arg_ty] = ts.vals.probe_many_ref([*param_tk, *arg_tk]);
-        let param_ty = param_ty.clone();
-        let arg_ty = arg_ty.clone();
-        ts.vals
-            .context
-            .scalar
-            .unify_var_var(param_ty.scalar, arg_ty.scalar)
-            .ok()?;
+        let param_ty = ts.vals.probe_value(*param_tk);
 
-        match (param_ty.dims, arg_ty.dims) {
-            (Some(param_dims), Some(arg_dims)) => {
-                for (param_dim, arg_dim) in
-                    param_dims.iter().zip(arg_dims.iter().skip(vectored_dims))
-                {
-                    ts.vals
-                        .context
-                        .dim
-                        .unify_var_var(*param_dim, *arg_dim)
-                        .ok()?;
-                }
-            }
-            (None, Some(arg_dims)) => {
-                let new_param_ty = Type {
-                    scalar: param_ty.scalar,
-                    dims: Some(arg_dims[vectored_dims..].to_vec()),
-                };
-                ts.vals.unify_var_value(*param_tk, new_param_ty).ok()?;
-            }
-            (Some(param_dims), None) => {
-                let new_arg_dims = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top))
-                    .take(vectored_dims)
-                    .chain(param_dims)
-                    .collect();
-                let new_arg_ty = Type {
-                    scalar: arg_ty.scalar,
-                    dims: Some(new_arg_dims),
-                };
-                ts.vals.unify_var_value(*arg_tk, new_arg_ty).ok()?;
-            }
-            (None, None) => {}
+        let param_dims = param_ty
+            .dims
+            .expect("Function args/return always have known dimensionality");
+        let mut expected_arg_dims = vectored_dim_keys.clone();
+        expected_arg_dims.extend(param_dims);
+
+        let expected_arg_ty = Type {
+            scalar: param_ty.scalar,
+            dims: Some(expected_arg_dims),
         };
+
+        // TODO: Might want to swap the inner/outer for ret?
+        ts.vals
+            .unify_var_value(*arg_tk, expected_arg_ty)
+            .map_err(|e| e.render(ts.vals, arg_span.clone(), func.span.clone()))?;
     }
 
-    // Unify vectored dimensions together
-    for vectored_dim_idx in 0..vectored_dims {
-        let vectored_dim_key = ts.vals.context.dim.new_key(Dim::Top);
-        for arg_tk in args_ty.iter().chain(iter::once(&ret_ty)) {
-            let ty = ts.vals.probe_value(*arg_tk);
-            ts.vals
-                .context
-                .dim
-                .unify_var_var(ty.dims.unwrap()[vectored_dim_idx], vectored_dim_key)
-                .ok()?;
-        }
-    }
-
-    Some(instance)
+    Ok(instance)
 }
 
 fn unify_fn_call<'ast>(
-    mut ts: TypeScopeParts,
-    func_ty: &FuncType<&'ast str>,
-    args_ty: &[TypeKey],
-    ret_ty: TypeKey,
-) -> Option<FuncInstance> {
-    if func_ty.args.len() != args_ty.len() {
-        return None;
-    }
-
-    let instance = func_ty.instantiate(&mut ts.vals);
-
-    for (param_ty, arg_ty) in args_ty.iter().zip(instance.args.iter()) {
-        ts.vals.unify_var_var(*param_ty, *arg_ty).ok()?;
-    }
-
-    ts.vals.unify_var_var(ret_ty, instance.ret).ok()?;
-
-    Some(instance)
+    ts: TypeScopeParts,
+    func_ty: &FuncType<&'ast Ident>,
+    call_constraint: &CallConstraint<'ast>,
+) -> TypingResult<FuncInstance> {
+    unify_vectored_fn_call(ts, func_ty, call_constraint, 0)
 }
