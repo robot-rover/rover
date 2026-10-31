@@ -69,6 +69,7 @@ pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
     pub dims: Vec<Dim>,
+    pub span: Span,
 }
 
 impl ProgramFnCall {
@@ -85,6 +86,7 @@ impl ProgramFnCall {
                 .iter()
                 .map(|dim| dim.subst_ty_vars(dim_args))
                 .collect(),
+            span: self.span.clone(),
         }
     }
 }

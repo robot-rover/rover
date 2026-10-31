@@ -1,6 +1,7 @@
 use std::fmt;
 
 use ena::unify::InPlaceUnificationTable;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     TypeKey,
@@ -119,6 +120,7 @@ impl<'a, S: AsRef<str>> fmt::Debug for Types<'a, S> {
     }
 }
 
+#[derive(Clone, Serialize, Deserialize)]
 pub struct RenderedFunc {
     pub args: Vec<ResolvedType>,
     pub ret: ResolvedType,

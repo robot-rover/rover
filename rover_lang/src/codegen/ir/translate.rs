@@ -62,6 +62,7 @@ impl<'a> IrBuilder<'a> {
             key: main_id,
             generics: Vec::new(),
             dims: Vec::new(),
+            span: 0..0,
         };
         let main_mono = MonoCall {
             pfc: main_pfc,

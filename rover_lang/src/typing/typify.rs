@@ -217,6 +217,7 @@ fn typify_expression(
                             name: func.name.clone(),
                             args,
                             ret,
+                            call_site: expr.span.clone(),
                         };
                         Some(Child::Contract(typed.contracts.push(contract)))
                     }
@@ -245,6 +246,7 @@ fn typify_expression(
                                         key: *prog_func_key,
                                         generics,
                                         dims,
+                                        span: expr.span.clone(),
                                     }),
                                     *vec_dims,
                                 ))

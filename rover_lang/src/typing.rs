@@ -17,14 +17,11 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey, TypeUnificationError};
 pub use variable::VariableRef;
+pub use format::RenderedFunc;
 
 use crate::{
-    builtins::BUILTINS,
-    error::Span,
-    parser::ast::{self, Ident},
-    typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::resolve_contracts,
-        functions::ModuleFnKind, scope::TypeScope, typify::typify_function, visit::visit_function,
+    builtins::BUILTINS, error::Span, parser::ast::{self, Ident}, typing::{
+        builtins::Builtin, constraints::solve_constraints, contract::{Contract, resolve_contracts}, functions::{FuncType, ModuleFnKind}, scope::TypeScope, typify::typify_function, visit::visit_function,
     },
 };
 
@@ -60,6 +57,11 @@ pub enum TypingError {
     // TODO: maybe include a list of functions and why they didn't match?
     #[error("No function matching this call site was found")]
     NoMatchingFunction(Span, Ident),
+    #[error("No function fulfilling this contract was found")]
+    NoContractResolver {
+        contract: Contract,
+        resolve_site: Span,
+    },
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;

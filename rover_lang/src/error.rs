@@ -5,9 +5,7 @@ use itertools::Itertools;
 use lalrpop_util::ParseError;
 
 use crate::{
-    ResolvedType, TypeUnificationError, TypingError,
-    lexer::{LexerError, SpannedLexerError},
-    parser::ParserError,
+    RenderedFunc, ResolvedType, TypeUnificationError, TypingError, lexer::{LexerError, SpannedLexerError}, parser::ParserError,
 };
 
 pub type Span = Range<usize>;
@@ -165,6 +163,12 @@ pub fn render_typing_error<'a>(
             ),
             span.clone(),
         ),
+        TypingError::NoContractResolver { contract, resolve_site } => {
+            let rendered = RenderedFunc { args: contract.args.clone(), ret: contract.ret.clone() };
+            (
+            format!("No function resolves the contract `{}{:?}`", &contract.name, rendered),
+            resolve_site.clone(),
+        )},
         TypingError::NotEnoughDims {
             ty,
             ty_is_elem,
@@ -199,15 +203,20 @@ pub fn render_typing_error<'a>(
         }
     };
     let span = FSpan::new(file_name, span.clone());
-    Report::build(ariadne::ReportKind::Error, span.clone())
+    let mut builder = Report::build(ariadne::ReportKind::Error, span.clone())
         .with_config(config)
         .with_message(message)
         .with_label(
             Label::new(span.clone())
                 .with_message("Here".to_owned())
                 .with_color(Color::Red),
-        )
-        .finish()
+        );
+
+    if let TypingError::NoContractResolver { contract, .. } = error {
+        builder = builder.with_label(Label::new(FSpan::new(file_name, contract.call_site.clone())).with_message("Required because of this call"));
+    }
+
+    builder.finish()
 }
 
 pub fn render_typing_mismatch<'a>(
