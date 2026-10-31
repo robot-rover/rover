@@ -70,54 +70,38 @@ fn try_lock_dims(
 ) -> TypingResult<Option<(Vec<DimKey>, Vec<DimKey>)>> {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
 
-    match (elem_ty.dims.clone(), array_ty.dims.clone()) {
-        (Some(elem_dims), Some(array_dims)) => Ok(Some((elem_dims, array_dims))),
-        (Some(elem_dims), None) => {
-            let expected_array_dims = (elem_dims.len() as i32 - array_to_elem_delta)
-                .try_into()
-                .map_err(|_| {
-                    let elem_ty = types.probe_value(elem);
-                    TypingError::NotEnoughDims {
-                        ty: types.render(elem_ty),
-                        ty_is_elem: true,
-                        array_to_elem_delta,
-                        array_span: array_span.clone(),
-                        elem_span: elem_span.clone(),
-                    }
-                })?;
-            let ty = types.context.array(expected_array_dims);
-            types
-                .unify_var_value(array, ty.clone())
-                .expect("ty has no scalar and array has no dims");
-            Ok(Some((
-                elem_dims.clone(),
-                ty.dims.expect("array() returns a type with Some dims"),
-            )))
+    let (set_dims, is_elem) = match (elem_ty.dims.clone(), array_ty.dims.clone()) {
+        (Some(elem_dims), Some(array_dims)) => return Ok(Some((elem_dims, array_dims))),
+        (None, None) => return Ok(None),
+        (Some(elem_dims), None) => (elem_dims, true),
+        (None, Some(array_dims)) => (array_dims, false),
+    };
+
+    let (to_lock_ty, other_ty) = match is_elem {
+        true => (array, elem),
+        false => (elem, array),
+    };
+
+    let num_dims_i32 = set_dims.len() as i32 + if is_elem { -1 } else { 1 } * array_to_elem_delta;
+    let num_dims_u8 = num_dims_i32.try_into().map_err(|_| {
+        let other_ty = types.probe_value(other_ty);
+        TypingError::NotEnoughDims {
+            ty: types.render(other_ty),
+            ty_is_elem: is_elem,
+            array_to_elem_delta,
+            array_span: array_span.clone(),
+            elem_span: elem_span.clone(),
         }
-        (None, Some(array_dims)) => {
-            let expected_elem_dims = (array_dims.len() as i32 + array_to_elem_delta)
-                .try_into()
-                .map_err(|_| {
-                    let array_ty = types.probe_value(array);
-                    TypingError::NotEnoughDims {
-                        ty: types.render(array_ty),
-                        ty_is_elem: false,
-                        array_to_elem_delta,
-                        array_span: array_span.clone(),
-                        elem_span: elem_span.clone(),
-                    }
-                })?;
-            let ty = types.context.array(expected_elem_dims);
-            types
-                .unify_var_value(elem, ty.clone())
-                .expect("ty has no scalar and elem has no dims");
-            Ok(Some((
-                ty.dims.expect("array() returns a type with Some dims"),
-                array_dims.clone(),
-            )))
-        }
-        (None, None) => Ok(None),
-    }
+    })?;
+    let ty = types.context.array(num_dims_u8);
+    let ty_dims = ty.dims.clone().expect("Array returns initialized dims");
+    types
+        .unify_var_value(to_lock_ty, ty)
+        .expect("ty has no scalar and elem has no dims");
+    Ok(Some(match is_elem {
+        true => (set_dims, ty_dims),
+        false => (ty_dims, set_dims),
+    }))
 }
 
 pub fn solve_constraints(fs: &mut FuncScope) {

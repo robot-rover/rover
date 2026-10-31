@@ -1,0 +1,23 @@
+proc main():
+  mat_mult([[1.0, 2.0], [3.0, 4.0]], [[1.0, 2.0], [3.0, 4.0]])
+
+func mat_mult(a: float[I, J], b: float[J, K]) -> float[I, K]:
+  var c: float[.,.] = 0.0[.,.]
+  # TODO: Better foreach loop
+  for i in 0..I:
+    for j in 0..J:
+      val dot = sum(a[i, :] * b[:, j])
+      c[i, j] = c[i, j] + dot
+  ret c
+
+func sum<T>(a: T[N]) -> T:
+  var s: T = zero()
+  for i in 0..N:
+    # AddAssign is todo rn
+    # s += a[i]
+    s = s + a[i]
+  ret s
+
+func zero() -> float:
+  val t: float = 0.0
+  ret 0
