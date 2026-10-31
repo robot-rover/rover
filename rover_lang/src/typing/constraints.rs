@@ -449,8 +449,8 @@ fn unify_vectored_fn_call<'ast>(
 
     for ((arg_tk, arg_span), param_tk) in args_ty
         .iter()
-        .zip(args_span)
-        .zip(instance.args.iter())
+        .zip_eq(args_span)
+        .zip_eq(instance.args.iter())
         .chain(iter::once(((ret_ty, ret_span), &instance.ret)))
     {
         let param_ty = ts.vals.probe_value(*param_tk);

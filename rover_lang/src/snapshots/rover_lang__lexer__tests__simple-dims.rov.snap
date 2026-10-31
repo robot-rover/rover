@@ -62,6 +62,8 @@ expression: lexer test for simple/dims.rov
 - Colon
 - Ident: T
 - CloseParen
+- Returns
+- Ident: T
 - Colon
 - Newline
 - OpenBlock

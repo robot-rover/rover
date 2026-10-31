@@ -968,6 +968,7 @@ dependencies = [
 name = "rover_cli"
 version = "0.1.0"
 dependencies = [
+ "ariadne",
  "rover_lang",
 ]
 

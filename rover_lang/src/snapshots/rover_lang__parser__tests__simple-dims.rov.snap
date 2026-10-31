@@ -132,7 +132,12 @@ functions:
             span: "#"
           dims: []
           span: "#"
-    ret_type: ~
+    ret_type:
+      scalar:
+        name: T
+        span: "#"
+      dims: []
+      span: "#"
     body:
       - body:
           Ret:

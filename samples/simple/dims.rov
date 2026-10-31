@@ -9,11 +9,11 @@ proc main():
   print("Hello, world!")
 
   # This won't work until dynamic dims functions are implemented
-  # print(bubble_sort([0, 1, 3, 2, 0]))
-  # print(mult_generic(2, 3))
-  # print(mult_generic([1, 2], [3, 4]))
-  # print(mat_mult([[1, 2], [3, 4]], [[1, 2], [3, 4]]))
-  # print(sum([5, 5]))
+  # bubble_sort([0, 1, 3, 2, 0])
+  # mult_generic(2, 3)
+  # mult_generic([1, 2], [3, 4])
+  # mat_mult([[1.0, 2.0], [3.0, 4.0]], [[1.0, 2.0], [3.0, 4.0]])
+  # sum([5, 5])
   test()
   # print(is_tim("Tim"))
   # print(is_tim("Not Tim"))
@@ -21,7 +21,7 @@ proc main():
   val neg_one = -1
 
 
-func mult_generic<T>(a: T, b: T):
+func mult_generic<T>(a: T, b: T) -> T:
   ret a * b
 
 func sub_vec(a: int[N], b: int[N]) -> int[N]:

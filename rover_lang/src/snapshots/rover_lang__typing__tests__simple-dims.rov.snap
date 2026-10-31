@@ -152,7 +152,8 @@ functions:
             TyVar: 0
           dims: []
     ret_type:
-      scalar: Unit
+      scalar:
+        TyVar: 0
       dims: []
     body:
       - Ret:
@@ -180,7 +181,8 @@ functions:
                       dims: []
                     span: "#"
             typ:
-              scalar: Unit
+              scalar:
+                TyVar: 0
               dims: []
             span: "#"
     contracts:
@@ -193,7 +195,8 @@ functions:
               TyVar: 0
             dims: []
         ret:
-          scalar: Unit
+          scalar:
+            TyVar: 0
           dims: []
     callees: []
     children_contract_map: []

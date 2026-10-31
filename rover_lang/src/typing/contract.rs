@@ -5,17 +5,13 @@ use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope,
-    indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
-    parser::ast::Ident,
-    typing::{
+    ModScope, TypingError, TypingResult, indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
         constraints::{CallConstraint, solve_call},
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
         tst::{Child, Program, ProgramFnCall},
         types::{Dim, ResolvedType, Scalar},
-    },
-    unique_index_vec::UniqueIndexVec,
+    }, unique_index_vec::UniqueIndexVec,
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
@@ -143,90 +139,100 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
     }
 
     for (func_key, op) in all_child_contract_maps.into_iter_enumerated() {
-        let mut pccm = op.unwrap();
-        let resolved_contracts: IndexVec<ResolvedContractKey, Child> = pccm
+        let mut pccm = op.expect("We initialized all_child_contract_maps in the previous loop");
+        let (resolved_contracts, errors): (IndexVec<ResolvedContractKey, Child>, Vec<TypingError>) = pccm
             .to_resolve
             .finish()
             .into_iter()
             .map(|contract| {
-                // TODO: this shouldn't be needed
-                let mut ty_env = TypeEnvironment::default();
-                let mut ty_scope = ty_env.as_scope();
-                let args_ty = contract
-                    .args
-                    .iter()
-                    .map(|arg| ty_scope.resolved_key(arg))
-                    .collect_vec();
-                let ret_ty = ty_scope.resolved_key(&contract.ret);
-                // TODO unwrap panic: spans
-                let func = Ident {
-                    name: contract.name.clone(),
-                    span: 0..0,
-                };
-                let args_span = vec![0..0; args_ty.len()];
-                // TODO unwrap panic: spans
-                let call_constraint = CallConstraint {
-                    ret_span: 0..0,
-                    func: &func,
-                    args_ty,
-                    args_span,
-                    ret_ty,
-                };
-                let resolved_call = solve_call(module, ty_scope, &call_constraint).unwrap();
-                let ty_scope = ty_env.as_scope(); // reborrow
-                match resolved_call {
-                    Some(CallKind::ModuleFn {
-                        key,
-                        generics,
-                        dims,
-                        vec_dims,
-                    }) => match module.functions[key].0 {
-                        ModuleFnKind::Builtin(builtin) => Child::Builtin(builtin, vec_dims),
-                        ModuleFnKind::ProgramFn(key) => {
-                            // TODO: it should be fine for the resolution function to have contracts
-                            // as long as they can be immediately resolved here
-                            assert!(program.functions[key].contracts.is_empty());
-                            let generics = generics
-                                .into_iter()
-                                .map(|sk| ty_scope.vals.context.scalar.probe_value(sk))
-                                .collect();
-                            let dims = dims
-                                .into_iter()
-                                .map(|dk| ty_scope.vals.context.dim.probe_value(dk))
-                                .collect();
-                            let cfk = program.functions[func_key].callees.push(ProgramFnCall {
-                                key,
-                                generics,
-                                dims,
-                            });
-                            // Add an entry for the resolver
-                            pccm.map.0.push(Some(IndexVec::new()));
-                            Child::Program(cfk, vec_dims)
-                        }
-                    },
-                    Some(CallKind::Contract(_)) => unreachable!(),
-                    None => todo!(),
-                }
+                find_resolver(module, contract, &mut program.functions[func_key], &mut pccm.map)
             })
-            .collect();
+            .partition_result();
 
-        let final_ccm = pccm
-            .map
-            .0
-            .into_iter()
-            .map(|op| {
-                op.expect("All children should be resovled now")
+        if errors.is_empty() {
+            let final_ccm = pccm
+                .map
+                .0
+                .into_iter()
+                .map(|op| {
+                    op.expect("All children should be resovled now")
+                        .into_iter()
+                        .map(|pck| match pck {
+                            ParentContractKey::Inherited(contract_key) => Child::Contract(contract_key),
+                            ParentContractKey::Resolved(resolved_contract_key) => {
+                                resolved_contracts[resolved_contract_key]
+                            }
+                        })
+                        .collect()
+                })
+                .collect();
+            program.functions[func_key].children_contract_map = ChildContractMap(final_ccm);
+        } else {
+            program.functions[func_key].errors.extend(errors);
+        }
+    }
+}
+
+fn find_resolver(module: &ModScope, contract: Contract, function: &mut FuncDef, pccm: &mut PartialChildContractMap) -> Result<Child, TypingError> {
+    // TODO: this shouldn't be needed
+    let mut ty_env = TypeEnvironment::default();
+    let mut ty_scope = ty_env.as_scope();
+    let args_ty = contract
+        .args
+        .iter()
+        .map(|arg| ty_scope.resolved_key(arg))
+        .collect_vec();
+    let ret_ty = ty_scope.resolved_key(&contract.ret);
+    // TODO unwrap panic: spans
+    let func = Ident {
+        name: contract.name.clone(),
+        span: 0..0,
+    };
+    let args_span = vec![0..0; args_ty.len()];
+    // TODO unwrap panic: spans
+    let call_constraint = CallConstraint {
+        ret_span: 0..0,
+        func: &func,
+        args_ty,
+        args_span,
+        ret_ty,
+    };
+    let resolved_call = solve_call(module, ty_scope, &call_constraint)?;
+    let ty_scope = ty_env.as_scope(); // reborrow
+    match resolved_call {
+        Some(CallKind::ModuleFn {
+            key,
+            generics,
+            dims,
+            vec_dims,
+        }) => match module.functions[key].0 {
+            ModuleFnKind::Builtin(builtin) => Ok(Child::Builtin(builtin, vec_dims)),
+            ModuleFnKind::ProgramFn(key) => {
+                // TODO: it should be fine for the resolution function to have contracts
+                // as long as they can be immediately resolved here
+                if !function.contracts.is_empty() {
+                    todo!("Logic for handling transitive contracts in resolvers");
+                }
+                let generics = generics
                     .into_iter()
-                    .map(|pck| match pck {
-                        ParentContractKey::Inherited(contract_key) => Child::Contract(contract_key),
-                        ParentContractKey::Resolved(resolved_contract_key) => {
-                            resolved_contracts[resolved_contract_key]
-                        }
-                    })
-                    .collect()
-            })
-            .collect();
-        program.functions[func_key].children_contract_map = ChildContractMap(final_ccm);
+                    .map(|sk| ty_scope.vals.context.scalar.probe_value(sk))
+                    .collect();
+                let dims = dims
+                    .into_iter()
+                    .map(|dk| ty_scope.vals.context.dim.probe_value(dk))
+                    .collect();
+                let cfk = function.callees.push(ProgramFnCall {
+                    key,
+                    generics,
+                    dims,
+                });
+                // Add an entry for the resolver
+                pccm.0.push(Some(IndexVec::new()));
+                Ok(Child::Program(cfk, vec_dims))
+            }
+        },
+        Some(CallKind::Contract(_)) => unreachable!("call_constraint is not generic, it is not contract-eligible"),
+        None => unreachable!("call_constraint is fully resolved, ambiguous calls shouldn't be possible"),
     }
 }
 

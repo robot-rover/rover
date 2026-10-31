@@ -167,7 +167,7 @@ impl<'a> FunctionTranslator<'a> {
                 assert_eq!(self.function.places[src], self.function.places[dest]);
                 let src_vars = self.vars[src].to_vars();
                 let dest_vars = self.vars[dest].to_vars();
-                for (src_var, dest_var) in src_vars.into_iter().zip(dest_vars) {
+                for (src_var, dest_var) in src_vars.into_iter().zip_eq(dest_vars) {
                     let val = self.builder.use_var(src_var);
                     self.builder.def_var(dest_var, val);
                 }

@@ -42,7 +42,7 @@ pub fn typify_function<'ast>(
     let args = func
         .args
         .iter()
-        .zip(func_type.args.iter())
+        .zip_eq(func_type.args.iter())
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
@@ -91,7 +91,7 @@ fn typify_statement(
     fs: &mut FuncScope,
     typed: &mut tst::FuncDef,
 ) -> tst::Statement {
-    println!("statement: {:?}", stmt);
+    // println!("statement: {:?}", stmt);
     match &stmt.body {
         ast::StatementBody::Void(expression) => {
             tst::Statement::Void(Box::new(typify_expression(expression, fs, typed)))
@@ -271,12 +271,12 @@ fn typify_expression(
     };
 
     let span = expr.span.clone();
-    println!("expression: {:#?}", expr);
+    // println!("expression: {:#?}", expr);
     let tk = expr.typ.get().expect(VISITOR_SETS);
-    println!(
-        "expression typ key: {:?}",
-        fs.as_scope().vals.render_key(tk)
-    );
+    // println!(
+    //     "expression typ key: {:?}",
+    //     fs.as_scope().vals.render_key(tk)
+    // );
     let typ = validate_type(
         fs.as_scope().vals.render_key(tk),
         expr.span.clone(),
