@@ -230,6 +230,8 @@ pub fn solve_constraint<'a>(
                 // Now that they are fixed, unify the dims
                 let mut ret_it = elem_dims.into_iter();
 
+                // TODO: this reason is bunk
+                // try compiling val i: float = 0.0[.]
                 let reason = "try_lock_dimms was called with delta";
                 let expected_array_dims = index
                     .iter()
