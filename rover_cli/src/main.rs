@@ -1,5 +1,8 @@
 use ariadne::{Config, Source};
-use rover_lang::{CodegenContext, IrBuilder, Lexer, ProgramParser, Runtime, check_program, render_parser_error, render_typing_error};
+use rover_lang::{
+    CodegenContext, IrBuilder, Lexer, ProgramParser, Runtime, check_program, render_parser_error,
+    render_typing_error,
+};
 fn main() {
     let path = std::env::args().nth(1).expect("Please provide a file path");
     let file_contents = std::fs::read_to_string(&path).expect("Could not read file");
@@ -9,9 +12,14 @@ fn main() {
 
     let lexer = Lexer::new(&file_contents);
 
-    let tree = ProgramParser::new().parse(lexer).map_err(|e| {
-        render_parser_error(&e, &path, config).eprint((path.as_str(), &source)).unwrap()
-    }).unwrap();
+    let tree = ProgramParser::new()
+        .parse(lexer)
+        .map_err(|e| {
+            render_parser_error(&e, &path, config)
+                .eprint((path.as_str(), &source))
+                .unwrap()
+        })
+        .unwrap();
 
     let typed_tree = check_program(&tree);
     let errors = typed_tree
@@ -22,7 +30,9 @@ fn main() {
 
     if !errors.is_empty() {
         for error in errors {
-            render_typing_error(error, &path, config).eprint((path.as_str(), &source)).unwrap()
+            render_typing_error(error, &path, config)
+                .eprint((path.as_str(), &source))
+                .unwrap()
         }
         panic!()
     }

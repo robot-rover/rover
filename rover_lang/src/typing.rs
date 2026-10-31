@@ -10,6 +10,7 @@ mod typify;
 mod variable;
 mod visit;
 
+pub use format::RenderedFunc;
 use index_vec::IndexVec;
 use multimap::MultiMap;
 pub use scope::ModScope;
@@ -17,11 +18,19 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey, TypeUnificationError};
 pub use variable::VariableRef;
-pub use format::RenderedFunc;
 
 use crate::{
-    builtins::BUILTINS, error::Span, parser::ast::{self, Ident}, typing::{
-        builtins::Builtin, constraints::solve_constraints, contract::{Contract, resolve_contracts}, functions::{FuncType, ModuleFnKind}, scope::TypeScope, typify::typify_function, visit::visit_function,
+    builtins::BUILTINS,
+    error::Span,
+    parser::ast::{self, Ident},
+    typing::{
+        builtins::Builtin,
+        constraints::solve_constraints,
+        contract::{Contract, resolve_contracts},
+        functions::ModuleFnKind,
+        scope::TypeScope,
+        typify::typify_function,
+        visit::visit_function,
     },
 };
 

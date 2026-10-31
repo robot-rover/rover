@@ -200,12 +200,16 @@ functions:
             span: "#"
     contracts: []
     callees:
-      - key: 0
-        generics: []
-        dims: []
-      - key: 0
-        generics: []
-        dims: []
+      - - key: 0
+          generics: []
+          dims: []
+        - start: 76
+          end: 86
+      - - key: 0
+          generics: []
+          dims: []
+        - start: 89
+          end: 99
     children_contract_map:
       - []
       - []
@@ -633,9 +637,11 @@ functions:
           else_body: []
     contracts: []
     callees:
-      - key: 0
-        generics: []
-        dims: []
+      - - key: 0
+          generics: []
+          dims: []
+        - start: 279
+          end: 285
     children_contract_map:
       - []
     locals:

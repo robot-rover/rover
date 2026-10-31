@@ -63,7 +63,6 @@ impl<I: Idx, K: Hash + Eq, V: Default> UniqueIndexMap<I, K, V> {
     }
 }
 
-
 // This ended up being unused, but I might need it later
 // impl<I: Idx, T: Hash + Eq + Clone> UniqueIndexVec<I, T> {
 //     pub fn insert_ref(&mut self, value: &T) -> I {

@@ -147,6 +147,9 @@ functions:
         ret:
           scalar: Boolean
           dims: []
+        call_site:
+          start: 35
+          end: 40
       - name: "-"
         args:
           - scalar: Integral
@@ -155,6 +158,9 @@ functions:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 50
+          end: 56
       - name: ">"
         args:
           - scalar:
@@ -166,22 +172,33 @@ functions:
         ret:
           scalar: Boolean
           dims: []
+        call_site:
+          start: 62
+          end: 67
       - name: one
         args: []
         ret:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 77
+          end: 82
       - name: zero
         args: []
         ret:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 89
+          end: 95
     callees:
-      - key: 1
-        generics: []
-        dims: []
+      - - key: 1
+          generics: []
+          dims: []
+        - start: 51
+          end: 56
     children_contract_map:
       - []
     locals:
@@ -355,16 +372,22 @@ functions:
                 span: "#"
     contracts: []
     callees:
-      - key: 0
-        generics:
-          - Integral
-        dims: []
-      - key: 1
-        generics: []
-        dims: []
-      - key: 2
-        generics: []
-        dims: []
+      - - key: 0
+          generics:
+            - Integral
+          dims: []
+        - start: 172
+          end: 181
+      - - key: 1
+          generics: []
+          dims: []
+        - start: 0
+          end: 0
+      - - key: 2
+          generics: []
+          dims: []
+        - start: 0
+          end: 0
     children_contract_map:
       - - Builtin:
             - BinaryNumeric:

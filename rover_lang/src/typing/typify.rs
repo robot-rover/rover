@@ -242,12 +242,14 @@ fn typify_expression(
                                     .map(|k| fs.vals.context.dim.probe_value(*k))
                                     .collect();
                                 Some(Child::Program(
-                                    typed.callees.push(ProgramFnCall {
-                                        key: *prog_func_key,
-                                        generics,
-                                        dims,
-                                        span: expr.span.clone(),
-                                    }),
+                                    typed.callees.push((
+                                        ProgramFnCall {
+                                            key: *prog_func_key,
+                                            generics,
+                                            dims,
+                                        },
+                                        expr.span.clone(),
+                                    )),
                                     *vec_dims,
                                 ))
                             }

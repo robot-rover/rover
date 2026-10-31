@@ -125,9 +125,11 @@ functions:
           slot: 0
     contracts: []
     callees:
-      - key: 8
-        generics: []
-        dims: []
+      - - key: 8
+          generics: []
+          dims: []
+        - start: 409
+          end: 415
     children_contract_map:
       - []
     locals:
@@ -198,6 +200,9 @@ functions:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 537
+          end: 542
     callees: []
     children_contract_map: []
     locals:
@@ -472,6 +477,9 @@ functions:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 725
+          end: 731
       - name: +
         args:
           - scalar:
@@ -484,6 +492,9 @@ functions:
           scalar:
             TyVar: 0
           dims: []
+        call_site:
+          start: 800
+          end: 808
     callees: []
     children_contract_map: []
     locals:
@@ -794,14 +805,18 @@ functions:
             span: "#"
     contracts: []
     callees:
-      - key: 6
-        generics:
-          - Rational
-        dims:
-          - Variable: 1
-      - key: 5
-        generics: []
-        dims: []
+      - - key: 6
+          generics:
+            - Rational
+          dims:
+            - Variable: 1
+        - start: 993
+          end: 1015
+      - - key: 5
+          generics: []
+          dims: []
+        - start: 0
+          end: 0
     children_contract_map:
       - - Program:
             - 1
@@ -966,9 +981,11 @@ functions:
           slot: 4
     contracts: []
     callees:
-      - key: 0
-        generics: []
-        dims: []
+      - - key: 0
+          generics: []
+          dims: []
+        - start: 1228
+          end: 1240
     children_contract_map:
       - []
     locals:

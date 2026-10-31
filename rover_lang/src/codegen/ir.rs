@@ -17,6 +17,7 @@ pub struct Program {
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Function {
+    // TODO: this needs to be mangled to prevent collisions
     pub name: String,
     pub is_pure: bool,
     pub args: Vec<(Ident, TypeKey)>,

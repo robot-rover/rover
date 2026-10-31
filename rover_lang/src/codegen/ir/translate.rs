@@ -62,7 +62,6 @@ impl<'a> IrBuilder<'a> {
             key: main_id,
             generics: Vec::new(),
             dims: Vec::new(),
-            span: 0..0,
         };
         let main_mono = MonoCall {
             pfc: main_pfc,
@@ -100,7 +99,7 @@ impl<'a> IrBuilder<'a> {
             .iter_enumerated()
             .map(|(cfk, pfc)| {
                 // TODO: don't clone here!
-                let pfc = pfc.clone();
+                let pfc = pfc.clone().0;
                 let function = &self.program.functions[mono_call.pfc.key];
                 let contracts = function.children_contract_map.0[cfk]
                     .iter()
@@ -112,7 +111,7 @@ impl<'a> IrBuilder<'a> {
                             }
                             tst::Child::Contract(contract_key) => mono_call.contracts[contract_key],
                             tst::Child::Program(child_fn_key, vec_dims) => {
-                                let pfc = function.callees[child_fn_key].clone();
+                                let pfc = function.callees[child_fn_key].0.clone();
                                 let contracts = IndexVec::new();
 
                                 // TODO: assuming fulfilling functions have no contracts of their own

@@ -69,7 +69,6 @@ pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
     pub dims: Vec<Dim>,
-    pub span: Span,
 }
 
 impl ProgramFnCall {
@@ -86,7 +85,6 @@ impl ProgramFnCall {
                 .iter()
                 .map(|dim| dim.subst_ty_vars(dim_args))
                 .collect(),
-            span: self.span.clone(),
         }
     }
 }
@@ -166,7 +164,7 @@ pub struct FuncDef {
     pub body: Vec<Statement>,
     // TODO: This should be a unique index vec
     pub contracts: IndexVec<ContractKey, Contract>,
-    pub callees: IndexVec<ChildFnKey, ProgramFnCall>,
+    pub callees: IndexVec<ChildFnKey, (ProgramFnCall, Span)>,
     pub children_contract_map: ChildContractMap,
     pub locals: IndexVec<LocalVarKey, ResolvedType>,
     pub errors: Vec<TypingError>,

@@ -5,9 +5,19 @@ use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope, TypingError, TypingResult, error::Span, indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
-        constraints::{CallConstraint, solve_call}, format::RenderedFunc, functions::{CallKind, FuncType, ModuleFnKind}, scope::{TypeEnvironment, TypeScope}, tst::{Child, Program, ProgramFnCall}, types::{Dim, ResolvedType, Scalar},
-    }, unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
+    ModScope, TypingError,
+    error::Span,
+    indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
+    parser::ast::Ident,
+    tst::FuncDef,
+    typing::{
+        constraints::{CallConstraint, solve_call},
+        functions::{CallKind, ModuleFnKind},
+        scope::{TypeEnvironment, TypeScope},
+        tst::{Child, Program, ProgramFnCall},
+        types::{Dim, ResolvedType, Scalar},
+    },
+    unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
@@ -109,7 +119,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
             let caller_calls_me = caller
                 .callees
                 .iter_enumerated()
-                .filter(|&(_key, pfk)| pfk.key == func_key);
+                .filter(|&(_key, (pfk, _span))| pfk.key == func_key);
             for (cfk, _pfc) in caller_calls_me {
                 let contract_map = func
                     .contracts
@@ -138,14 +148,20 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
 
     for (func_key, op) in all_child_contract_maps.into_iter_enumerated() {
         let mut pccm = op.expect("We initialized all_child_contract_maps in the previous loop");
-        let (resolved_contracts, errors): (IndexVec<ResolvedContractKey, Child>, Vec<TypingError>) = pccm
-            .to_resolve
-            .finish()
-            .into_iter()
-            .map(|(contract, span)| {
-                find_resolver(module, contract, &mut program.functions[func_key], &mut pccm.map, span)
-            })
-            .partition_result();
+        let (resolved_contracts, errors): (IndexVec<ResolvedContractKey, Child>, Vec<TypingError>) =
+            pccm.to_resolve
+                .finish()
+                .into_iter()
+                .map(|(contract, span)| {
+                    find_resolver(
+                        module,
+                        contract,
+                        &mut program.functions[func_key],
+                        &mut pccm.map,
+                        span,
+                    )
+                })
+                .partition_result();
 
         if errors.is_empty() {
             let final_ccm = pccm
@@ -156,7 +172,9 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
                     op.expect("All children should be resovled now")
                         .into_iter()
                         .map(|pck| match pck {
-                            ParentContractKey::Inherited(contract_key) => Child::Contract(contract_key),
+                            ParentContractKey::Inherited(contract_key) => {
+                                Child::Contract(contract_key)
+                            }
                             ParentContractKey::Resolved(resolved_contract_key) => {
                                 resolved_contracts[resolved_contract_key]
                             }
@@ -171,7 +189,13 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
     }
 }
 
-fn find_resolver(module: &ModScope, contract: Contract, function: &mut FuncDef, pccm: &mut PartialChildContractMap, resolve_site: Span) -> Result<Child, TypingError> {
+fn find_resolver(
+    module: &ModScope,
+    contract: Contract,
+    function: &mut FuncDef,
+    pccm: &mut PartialChildContractMap,
+    resolve_site: Span,
+) -> Result<Child, TypingError> {
     // TODO: this shouldn't be needed
     let mut ty_env = TypeEnvironment::default();
     let mut ty_scope = ty_env.as_scope();
@@ -195,7 +219,12 @@ fn find_resolver(module: &ModScope, contract: Contract, function: &mut FuncDef, 
         args_span,
         ret_ty,
     };
-    let resolved_call = solve_call(module, ty_scope, &call_constraint).map_err(|_| TypingError::NoContractResolver { contract, resolve_site })?;
+    let resolved_call = solve_call(module, ty_scope, &call_constraint).map_err(|_| {
+        TypingError::NoContractResolver {
+            contract,
+            resolve_site,
+        }
+    })?;
     let ty_scope = ty_env.as_scope(); // reborrow
     match resolved_call {
         Some(CallKind::ModuleFn {
@@ -219,19 +248,25 @@ fn find_resolver(module: &ModScope, contract: Contract, function: &mut FuncDef, 
                     .into_iter()
                     .map(|dk| ty_scope.vals.context.dim.probe_value(dk))
                     .collect();
-                let cfk = function.callees.push(ProgramFnCall {
-                    key,
-                    generics,
-                    dims,
-                    span: call_site.clone(),
-                });
+                let cfk = function.callees.push((
+                    ProgramFnCall {
+                        key,
+                        generics,
+                        dims,
+                    },
+                    0..0,
+                ));
                 // Add an entry for the resolver
                 pccm.0.push(Some(IndexVec::new()));
                 Ok(Child::Program(cfk, vec_dims))
             }
         },
-        Some(CallKind::Contract(_)) => unreachable!("call_constraint is not generic, it is not contract-eligible"),
-        None => unreachable!("call_constraint is fully resolved, ambiguous calls shouldn't be possible"),
+        Some(CallKind::Contract(_)) => {
+            unreachable!("call_constraint is not generic, it is not contract-eligible")
+        }
+        None => {
+            unreachable!("call_constraint is fully resolved, ambiguous calls shouldn't be possible")
+        }
     }
 }
 
@@ -251,7 +286,7 @@ impl CallGraph {
 
         for (my_key, func) in program.functions.iter_enumerated() {
             let my_key = NodeIndex::new(my_key.into());
-            for child in &func.callees {
+            for (child, _span) in &func.callees {
                 let child_node = NodeIndex::new(child.key.into());
                 graph.update_edge(my_key, child_node, ());
             }
@@ -308,9 +343,11 @@ impl<'a, T> Resolver<'a, T> {
         let ivec = parent_func
             .callees
             .iter()
-            .map(|call| {
+            .map(|(call, span)| {
+                // For top level calls, mark the source as the call site of the function.
+                // For deper traverses, keep the same call site from the original function.
                 let call_site = if depth == 0 {
-                    call.span.clone()
+                    span.clone()
                 } else {
                     call_site.clone()
                 };
@@ -334,7 +371,10 @@ impl<'a, T> Resolver<'a, T> {
                         if my_contract.is_generic() {
                             ParentContractKey::Inherited(self.contracts.insert(my_contract))
                         } else {
-                            ParentContractKey::Resolved(self.resolved_contracts.insert(my_contract, call_site.clone()))
+                            ParentContractKey::Resolved(
+                                self.resolved_contracts
+                                    .insert(my_contract, call_site.clone()),
+                            )
                         }
                     })
                     .collect();
