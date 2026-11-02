@@ -51,10 +51,9 @@ pub enum TypingError {
     #[error("Not enough dimensions for indexing")]
     NotEnoughDims {
         ty: ResolvedType,
-        ty_is_elem: bool,
-        array_to_elem_delta: i32,
-        array_span: Span,
-        elem_span: Span,
+        needed_dims: u8,
+        span: Span,
+        reason: NotEnoughDimsReason,
     },
     #[error("Wrong number of args supplied")]
     WrongNumberOfArgs {
@@ -71,6 +70,12 @@ pub enum TypingError {
         contract: Contract,
         resolve_site: Span,
     },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum NotEnoughDimsReason {
+    ArrayLiteral,
+    Indexing { is_source: bool },
 }
 
 pub type TypingResult<T> = Result<T, TypingError>;

@@ -5,7 +5,7 @@ use itertools::Itertools;
 use lalrpop_util::ParseError;
 
 use crate::{
-    RenderedFunc, ResolvedType, TypeUnificationError, TypingError,
+    NotEnoughDimsReason, RenderedFunc, ResolvedType, TypeUnificationError, TypingError,
     lexer::{LexerError, SpannedLexerError},
     parser::ParserError,
 };
@@ -183,25 +183,23 @@ pub fn render_typing_error<'a>(
         }
         TypingError::NotEnoughDims {
             ty,
-            ty_is_elem,
-            array_to_elem_delta,
-            array_span,
-            elem_span: _,
+            needed_dims,
+            span,
+            reason,
         } => (
-            if *ty_is_elem {
-                format!(
-                    "The output of this indexing has the type `{:?}`, which means the array must have {} dims",
-                    ty,
-                    ty.get_dims().len() as i32 - *array_to_elem_delta
-                )
-            } else {
-                format!(
-                    "This array has the type `{:?}`, which output of indexing must have {} dims",
-                    ty,
-                    ty.get_dims().len() as i32 + *array_to_elem_delta
-                )
+            match *reason {
+                NotEnoughDimsReason::ArrayLiteral => format!(
+                    "An array literal must have at least one dimension, but this literal is inferred tohave the type `{:?}`",
+                    ty
+                ),
+                NotEnoughDimsReason::Indexing { is_source } => format!(
+                    "Due to indexing, the {} of this indexing expression must have at least {} dimensions, but it inferred to be `{:?}`",
+                    if is_source { "array" } else { "output" },
+                    needed_dims,
+                    ty
+                ),
             },
-            array_span.clone(),
+            span.clone(),
         ),
         TypingError::NoMatchingFunction(span, ident) => (
             format!(

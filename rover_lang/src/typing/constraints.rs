@@ -4,7 +4,7 @@ use ena::unify::InPlaceUnificationTable;
 use itertools::Itertools;
 
 use crate::{
-    ModScope, MultiMapExt, TypingError, TypingResult,
+    ModScope, MultiMapExt, NotEnoughDimsReason, TypingError, TypingResult,
     error::Span,
     indices::CallKey,
     parser::ast::Ident,
@@ -44,15 +44,15 @@ pub enum Constraint<'ast> {
         array_span: Span,
         ret_ty: TypeKey,
         ret_span: Span,
-        index: Vec<IndexDelta>,
+        index: Vec<(IndexDelta, Span)>,
     },
     Call(CallConstraint<'ast>, CallKey),
 }
 
-fn dims_delta(indicies: &Vec<IndexDelta>) -> i32 {
+fn dims_delta(indicies: &Vec<(IndexDelta, Span)>) -> i32 {
     indicies
         .iter()
-        .map(|ik| match ik {
+        .map(|(ik, _s)| match ik {
             IndexDelta::Reduce => -1,
             IndexDelta::Keep => 0,
             IndexDelta::New => 1,
@@ -63,11 +63,9 @@ fn dims_delta(indicies: &Vec<IndexDelta>) -> i32 {
 fn try_lock_dims(
     types: &mut InPlaceUnificationTable<TypeKey>,
     elem: TypeKey,
-    elem_span: Span,
     array: TypeKey,
-    array_span: Span,
     array_to_elem_delta: i32,
-) -> TypingResult<Option<(Vec<DimKey>, Vec<DimKey>)>> {
+) -> Result<Option<(Vec<DimKey>, Vec<DimKey>)>, bool> {
     let [elem_ty, array_ty] = types.probe_many_ref([elem, array]);
 
     let (set_dims, is_elem) = match (elem_ty.dims.clone(), array_ty.dims.clone()) {
@@ -77,22 +75,10 @@ fn try_lock_dims(
         (None, Some(array_dims)) => (array_dims, false),
     };
 
-    let (to_lock_ty, other_ty) = match is_elem {
-        true => (array, elem),
-        false => (elem, array),
-    };
+    let to_lock_ty = if is_elem { array } else { elem };
 
     let num_dims_i32 = set_dims.len() as i32 + if is_elem { -1 } else { 1 } * array_to_elem_delta;
-    let num_dims_u8 = num_dims_i32.try_into().map_err(|_| {
-        let other_ty = types.probe_value(other_ty);
-        TypingError::NotEnoughDims {
-            ty: types.render(other_ty),
-            ty_is_elem: is_elem,
-            array_to_elem_delta,
-            array_span: array_span.clone(),
-            elem_span: elem_span.clone(),
-        }
-    })?;
+    let num_dims_u8 = num_dims_i32.try_into().map_err(|_| is_elem)?;
     let ty = types.context.array(num_dims_u8);
     let ty_dims = ty.dims.clone().expect("Array returns initialized dims");
     types
@@ -134,7 +120,7 @@ pub fn solve_constraint<'a>(
     match constraint {
         Constraint::ArrayOf {
             elem_ty,
-            ref elem_span,
+            elem_span: _,
             array_ty,
             ref array_span,
             len,
@@ -145,14 +131,20 @@ pub fn solve_constraint<'a>(
                 fs.vals.render_key(elem_ty)
             );
             // Get references to the types (type key pointees)
-            let is_locked = try_lock_dims(
-                &mut fs.vals,
-                elem_ty,
-                elem_span.clone(),
-                array_ty,
-                array_span.clone(),
-                -1,
-            )?;
+            let is_locked =
+                try_lock_dims(&mut fs.vals, elem_ty, array_ty, -1).map_err(|set_is_elem| {
+                    assert!(
+                        !set_is_elem,
+                        "array_to_elem_delta is negative, should be unreachable"
+                    );
+                    let ty = fs.vals.render_key(array_ty);
+                    TypingError::NotEnoughDims {
+                        ty,
+                        needed_dims: 1,
+                        span: array_span.clone(),
+                        reason: NotEnoughDimsReason::ArrayLiteral,
+                    }
+                })?;
 
             if let Some((elem_dims, _arr_dims)) = is_locked {
                 let elem = fs.vals.probe_value_ref(elem_ty);
@@ -196,47 +188,83 @@ pub fn solve_constraint<'a>(
                 fs.vals.render_key(array_ty),
                 index
             );
-            let delta = dims_delta(&index);
-            let is_locked = try_lock_dims(
-                &mut fs.vals,
-                ret_ty,
-                ret_span.clone(),
-                array_ty,
-                array_span.clone(),
-                delta,
-            )?;
+            let delta = dbg!(dims_delta(&index));
+            let needed_arr_dims = index
+                .iter()
+                .filter(|(idx, _s)| matches!(*idx, IndexDelta::Keep | IndexDelta::Reduce))
+                .count();
+            let needed_ret_dims = index
+                .iter()
+                .filter(|(idx, _s)| matches!(*idx, IndexDelta::Keep | IndexDelta::New))
+                .count();
 
-            if let Some((elem_dims, _array_dims)) = is_locked {
-                let ret = fs.vals.probe_value_ref(ret_ty);
+            let is_locked =
+                try_lock_dims(&mut fs.vals, ret_ty, array_ty, delta).map_err(|set_is_elem| {
+                    let (ty_key, needed_dims, span) = match set_is_elem {
+                        true => (ret_ty, needed_ret_dims as u8, ret_span.clone()),
+                        false => (array_ty, needed_arr_dims as u8, array_span.clone()),
+                    };
+                    let ty = fs.vals.render_key(ty_key);
+                    let reason = NotEnoughDimsReason::Indexing {
+                        is_source: !set_is_elem,
+                    };
+                    TypingError::NotEnoughDims {
+                        ty,
+                        needed_dims,
+                        span,
+                        reason,
+                    }
+                })?;
 
-                let scalar = ret.scalar;
+            if let Some((elem_dims, array_dims)) = dbg!(is_locked) {
+                if array_dims.len() < needed_arr_dims {
+                    let ty = fs.vals.render_key(array_ty);
+                    let reason = NotEnoughDimsReason::Indexing { is_source: true };
+                    return Err(TypingError::NotEnoughDims {
+                        ty,
+                        needed_dims: needed_arr_dims as u8,
+                        span: array_span.clone(),
+                        reason,
+                    });
+                }
+
+                if elem_dims.len() < needed_ret_dims {
+                    let ty = fs.vals.render_key(ret_ty);
+                    let reason = NotEnoughDimsReason::Indexing { is_source: false };
+                    return Err(TypingError::NotEnoughDims {
+                        ty,
+                        needed_dims: needed_ret_dims as u8,
+                        span: ret_span.clone(),
+                        reason,
+                    });
+                }
+
+                let scalar = fs.vals.probe_value_ref(array_ty).scalar;
 
                 // Now that they are fixed, unify the dims
-                let mut ret_it = elem_dims.into_iter();
+                let mut arr_it = array_dims.into_iter();
 
-                // TODO: this reason is bunk
-                // try compiling val i: float = 0.0[.]
-                let reason = "try_lock_dimms was called with delta";
-                let expected_array_dims = index
+                let reason = "Length is checked above";
+                let expected_elem_dims = index
                     .iter()
-                    .flat_map(|index_type| match index_type {
-                        IndexDelta::Reduce => Some(fs.vals.context.dim.new_key(Dim::Top)),
-                        IndexDelta::Keep => Some(ret_it.next().expect(reason)),
-                        IndexDelta::New => {
-                            ret_it.next().expect(reason);
+                    .flat_map(|(index_type, _s)| match index_type {
+                        IndexDelta::New => Some(fs.vals.context.dim.new_key(Dim::Top)),
+                        IndexDelta::Keep => Some(arr_it.next().expect(reason)),
+                        IndexDelta::Reduce => {
+                            arr_it.next().expect(reason);
                             None
                         }
                     })
                     .collect_vec();
 
-                let expected_array_ty = Type {
+                let expected_elem_ty = Type {
                     scalar,
-                    dims: Some(expected_array_dims),
+                    dims: Some(expected_elem_dims),
                 };
 
                 fs.vals
-                    .unify_var_value(array_ty, expected_array_ty)
-                    .map_err(|e| e.render(&mut fs.vals, array_span.clone(), ret_span.clone()))?;
+                    .unify_var_value(ret_ty, expected_elem_ty)
+                    .map_err(|e| e.render(&mut fs.vals, ret_span.clone(), array_span.clone()))?;
 
                 println!(
                     "  solved: {:?} = {:?}{:?}",

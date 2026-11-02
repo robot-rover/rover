@@ -208,12 +208,13 @@ where
                 .unify_var_var(array_sk, ret_ty.scalar)
                 .expect("ret_ty is fresh");
             let ret_tk = bs.fs.vals.new_key(ret_ty);
+            let index_spans = indicies.iter().map(|index| index.span.clone());
             bs.fs.add_constraint(Constraint::IndexFrom {
                 array_ty: array_tk,
                 array_span: array.span.clone(),
                 ret_ty: ret_tk,
                 ret_span: expr.span.clone(),
-                index: indicies.iter().map(From::from).collect(),
+                index: indicies.iter().map(From::from).zip(index_spans).collect(),
             });
 
             let mut index_exprs = Vec::new();
