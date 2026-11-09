@@ -6,11 +6,19 @@ main
 function u0:0() system_v {
     gv0 = symbol colocated userextname0
     sig0 = (i64) -> i32 system_v
-    sig1 = () system_v
-    fn0 = u0:3 sig0
-    fn1 = colocated u0:1 sig1
+    sig1 = (i64) -> i64 system_v
+    sig2 = (i64, i64) -> i64 system_v
+    sig3 = () system_v
+    fn0 = u0:4 sig0
+    fn1 = u0:5 sig1
+    fn2 = colocated u0:1 sig2
+    fn3 = colocated u0:2 sig3
 
 block0:
+    v92 = iconst.i64 0
+    v89 = iconst.i64 0
+    v86 = iconst.i64 0
+    v76 = iconst.i64 0
     jump block1
 
 block1:
@@ -19,18 +27,97 @@ block1:
     v2 = iconst.i64 1
     v3 = iconst.i64 15
     v4 = call fn0(v1)
-    call fn1()
-    v5 = iconst.i64 1
-    v6 = ineg v5  ; v5 = 1
+    v5 = iconst.i64 2
+    v6 = iconst.i64 1
+    v7 = iconst.i64 8
+    v8 = imul v5, v7  ; v5 = 2, v7 = 8
+    v9 = call fn1(v8)
+    v10 = iconst.i64 1
+    v11 = iconst.i64 0
+    v12 = iconst.i64 8
+    v13 = imul v10, v12  ; v10 = 1, v12 = 8
+    v14 = imul v13, v11  ; v11 = 0
+    v15 = iadd v9, v14
+    v16 = iconst.i64 1
+    store v16, v15  ; v16 = 1
+    v17 = iconst.i64 1
+    v18 = iconst.i64 8
+    v19 = imul v10, v18  ; v10 = 1, v18 = 8
+    v20 = imul v19, v17  ; v17 = 1
+    v21 = iadd v9, v20
+    v22 = iconst.i64 2
+    store v22, v21  ; v22 = 2
+    v23 = iconst.i64 2
+    v24 = iconst.i64 1
+    v25 = iconst.i64 8
+    v26 = imul v23, v25  ; v23 = 2, v25 = 8
+    v27 = call fn1(v26)
+    v28 = iconst.i64 1
+    v29 = iconst.i64 0
+    v30 = iconst.i64 8
+    v31 = imul v28, v30  ; v28 = 1, v30 = 8
+    v32 = imul v31, v29  ; v29 = 0
+    v33 = iadd v27, v32
+    v34 = iconst.i64 3
+    store v34, v33  ; v34 = 3
+    v35 = iconst.i64 1
+    v36 = iconst.i64 8
+    v37 = imul v28, v36  ; v28 = 1, v36 = 8
+    v38 = imul v37, v35  ; v35 = 1
+    v39 = iadd v27, v38
+    v40 = iconst.i64 4
+    store v40, v39  ; v40 = 4
+    v41 = iconst.i64 0
+    jump block2(v41)  ; v41 = 0
+
+block2(v43: i64):
+    v45 = icmp slt v43, v76  ; v76 = 0
+    brif v45, block3, block4
+
+block3:
+    v49 = iconst.i64 8
+    v50 = imul.i64 v10, v49  ; v10 = 1, v49 = 8
+    v52 = imul v50, v43
+    v53 = iadd.i64 v9, v52
+    v57 = iconst.i64 8
+    v58 = imul.i64 v28, v57  ; v28 = 1, v57 = 8
+    v59 = imul v58, v43
+    v60 = iadd.i64 v27, v59
+    v64 = iconst.i64 8
+    v65 = imul.i64 v92, v64  ; v92 = 0, v64 = 8
+    v66 = imul v65, v43
+    v67 = iadd.i64 v89, v66  ; v89 = 0
+    v68 = load.i64 v53
+    v69 = load.i64 v60
+    v70 = call fn2(v68, v69)
+    store v70, v67
+    v71 = iconst.i64 1
+    v72 = iadd.i64 v43, v71  ; v71 = 1
+    jump block2(v72)
+
+block4:
+    call fn3()
+    v73 = iconst.i64 1
+    v74 = ineg v73  ; v73 = 1
     return
+}
+
+mult_generic
+function u0:0(i64, i64) -> i64 system_v {
+block0(v0: i64, v1: i64):
+    jump block1
+
+block1:
+    v4 = imul.i64 v0, v1
+    return v4
 }
 
 test
 function u0:0() system_v {
     sig0 = (i64) -> i64 system_v
     sig1 = (i64, i64) -> i64 system_v
-    fn0 = u0:4 sig0
-    fn1 = colocated u0:2 sig1
+    fn0 = u0:5 sig0
+    fn1 = colocated u0:3 sig1
 
 block0:
     v142 = iconst.i64 0

@@ -83,6 +83,41 @@ functions:
             body:
               Call:
                 func:
+                  name: mult_generic
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 1
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 2
+                            span: "#"
+                    span: "#"
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 3
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 4
+                            span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+      - body:
+          Void:
+            body:
+              Call:
+                func:
                   name: test
                   span: "#"
                 args: []

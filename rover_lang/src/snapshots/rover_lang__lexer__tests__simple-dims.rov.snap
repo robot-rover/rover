@@ -37,6 +37,21 @@ expression: lexer test for simple/dims.rov
 - StringLiteral: "\"Hello, world!\""
 - CloseParen
 - Newline
+- Ident: mult_generic
+- OpenParen
+- OpenBrace
+- IntLiteral: 1
+- Comma
+- IntLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- IntLiteral: 3
+- Comma
+- IntLiteral: 4
+- CloseBrace
+- CloseParen
+- Newline
 - Ident: test
 - OpenParen
 - CloseParen

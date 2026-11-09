@@ -411,7 +411,7 @@ impl<'a> FunctionTranslator<'a> {
                     let elem = self.translate_expr_new(element_expr);
                     self.push(Instr::Store {
                         src: elem,
-                        arr: dest,
+                        arr: ptr,
                     });
                 }
 
