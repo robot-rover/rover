@@ -1,6 +1,10 @@
-use std::fmt::{Debug, Display};
+use std::{fmt::{Debug, Display}, sync::atomic::AtomicBool};
+
+use owo_colors::{OwoColorize, Stream::Stdout, colors::css::DimGrey};
 
 use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Index, Instr, Literal, Program, TermInstr}, type_lowering::RtType}, indices::PlaceKey};
+
+pub static ENABLE_COLORS: AtomicBool = AtomicBool::new(false);
 
 impl Debug for RtType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -39,7 +43,11 @@ impl Display for Literal {
 struct FmtPlace<'a>(&'a Function, PlaceKey);
 impl<'a> Display for FmtPlace<'a> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "p{}: {:?}", self.1.raw(), self.0.types[self.0.places[self.1]])
+        if ENABLE_COLORS.load(std::sync::atomic::Ordering::Relaxed) {
+            write!(f, "p{}{}{:?}", self.1.raw(), ": ".fg::<DimGrey>(), self.0.types[self.0.places[self.1]].fg::<DimGrey>())
+        } else {
+            write!(f, "p{}: {:?}", self.1.raw(), self.0.types[self.0.places[self.1]])
+        }
     }
 }
 

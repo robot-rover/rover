@@ -1,9 +1,11 @@
+use std::sync::atomic::Ordering;
+
 use ariadne::{Config, Source};
 use rover_lang::{
-    CodegenContext, IrBuilder, Lexer, ProgramParser, Runtime, check_program, render_parser_error,
-    render_typing_error,
+    CodegenContext, ENABLE_COLORS, IrBuilder, Lexer, ProgramParser, Runtime, check_program, render_parser_error, render_typing_error,
 };
 fn main() {
+    ENABLE_COLORS.store(true, Ordering::Relaxed);
     let path = std::env::args().nth(1).expect("Please provide a file path");
     let file_contents = std::fs::read_to_string(&path).expect("Could not read file");
 
