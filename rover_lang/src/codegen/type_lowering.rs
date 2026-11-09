@@ -97,7 +97,7 @@ impl RtVal {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RtType {
     Unit,
     Primitive(Type),

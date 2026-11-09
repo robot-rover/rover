@@ -9,6 +9,7 @@ use crate::{
 };
 
 pub mod translate;
+pub mod format;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Program {
@@ -143,7 +144,9 @@ pub enum Index {
 #[cfg(test)]
 mod tests {
 
-    use crate::{
+    use std::fmt::Write;
+
+use crate::{
         check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_simple,
     };
 
@@ -167,9 +170,13 @@ mod tests {
         let _ir_main_key = builder.translate(tst_main_key);
         let ir_functions = builder.finish();
 
-        insta::assert_yaml_snapshot!(test_name, ir_functions, {
-            ".**.span" => "#"
-        });
+        let mut rendered = String::new();
+
+        for fun in &ir_functions.functions {
+            writeln!(&mut rendered, "{:#}", fun).unwrap();
+        }
+
+        insta::assert_snapshot!(test_name, rendered);
     }
 
     test_simple!(sample_test);

@@ -1,244 +1,76 @@
 ---
 source: rover_lang/src/codegen/ir.rs
-expression: ir_functions
+expression: rendered
 ---
-functions:
-  - name: main
-    is_pure: false
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Immediate:
-              - Int: 1
-              - 3
-          - Immediate:
-              - Int: 3
-              - 4
-          - Call:
-              func:
-                Program: 3
-              args:
-                - 3
-                - 4
-              dest: 2
-          - Immediate:
-              - Int: 1
-              - 6
-          - Call:
-              func:
-                Builtin:
-                  UnaryNumeric:
-                    kind: Negate
-                    integral: true
-              args:
-                - 6
-              dest: 5
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Equal
-                        invert: false
-                    integral: true
-              args:
-                - 2
-                - 5
-              dest: 1
-        terminator:
-          Branch:
-            cond: 1
-            true_block: 1
-            false_block: 2
-      - instructions:
-          - Constant:
-              - 0
-              - 8
-          - Call:
-              func:
-                Builtin: Print
-              args:
-                - 8
-              dest: 7
-        terminator:
-          Jump: 3
-      - instructions:
-          - Constant:
-              - 1
-              - 10
-          - Call:
-              func:
-                Builtin: Print
-              args:
-                - 10
-              dest: 9
-        terminator:
-          Jump: 3
-      - instructions: []
-        terminator: Return
-    places:
-      - 0
-      - 1
-      - 2
-      - 2
-      - 2
-      - 2
-      - 2
-      - 0
-      - 3
-      - 0
-      - 3
-    types:
-      - Unit
-      - Primitive: 116
-      - Primitive: 119
-      - DynArray:
-          - Primitive: 116
-          - 1
-    constants:
-      - String: "\"Yes!\""
-      - String: "\"No!\""
-  - name: one
-    is_pure: true
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Immediate:
-              - Int: 1
-              - 0
-        terminator: Return
-    places:
-      - 0
-    types:
-      - Primitive: 119
-    constants: []
-  - name: zero
-    is_pure: true
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Immediate:
-              - Int: 0
-              - 0
-        terminator: Return
-    places:
-      - 0
-    types:
-      - Primitive: 119
-    constants: []
-  - name: cmp
-    is_pure: true
-    args:
-      - - name: l
-          span: "#"
-        - 0
-      - - name: r
-          span: "#"
-        - 0
-    ret_type: 0
-    body:
-      - instructions:
-          - Move:
-              src: 1
-              dest: 4
-          - Move:
-              src: 2
-              dest: 5
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 4
-                - 5
-              dest: 3
-        terminator:
-          Branch:
-            cond: 3
-            true_block: 1
-            false_block: 2
-      - instructions:
-          - Call:
-              func:
-                Program: 1
-              args: []
-              dest: 6
-          - Call:
-              func:
-                Builtin:
-                  UnaryNumeric:
-                    kind: Negate
-                    integral: true
-              args:
-                - 6
-              dest: 0
-        terminator: Return
-      - instructions: []
-        terminator:
-          Jump: 3
-      - instructions:
-          - Move:
-              src: 2
-              dest: 8
-          - Move:
-              src: 1
-              dest: 9
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Greater
-                        invert: false
-                    integral: true
-              args:
-                - 8
-                - 9
-              dest: 7
-        terminator:
-          Branch:
-            cond: 7
-            true_block: 4
-            false_block: 5
-      - instructions:
-          - Call:
-              func:
-                Program: 1
-              args: []
-              dest: 0
-        terminator: Return
-      - instructions: []
-        terminator:
-          Jump: 6
-      - instructions:
-          - Call:
-              func:
-                Program: 2
-              args: []
-              dest: 0
-        terminator: Return
-    places:
-      - 0
-      - 0
-      - 0
-      - 1
-      - 0
-      - 0
-      - 0
-      - 1
-      - 0
-      - 0
-    types:
-      - Primitive: 119
-      - Primitive: 116
-    constants: []
+proc main() -> (){
+  constants:
+    c0: ""Yes!""
+    c1: ""No!""
+  places:
+    p0: ()
+    p1: i8
+    p2: i64
+    p3: i64
+    p4: i64
+    p5: i64
+    p6: i64
+    p7: ()
+    p8: i8[1]
+    p9: ()
+    p10: i8[1]
+  B0:
+    p3: i64 <- 1
+    p4: i64 <- 3
+    p2: i64 <- fn_3(p3: i64, p4: i64)
+    p6: i64 <- 1
+    p5: i64 <- ineg(p6: i64)
+    p1: i8 <- i`=`(p2: i64, p5: i64)
+  B1:
+    p8: i8[1] <- ""Yes!"" (c0)
+    p7: () <- write(p8: i8[1])
+  B2:
+    p10: i8[1] <- ""No!"" (c1)
+    p9: () <- write(p10: i8[1])
+  B3:
+
+func one() -> i64{
+  places:
+    p0: i64
+  B0:
+    p0: i64 <- 1
+
+func zero() -> i64{
+  places:
+    p0: i64
+  B0:
+    p0: i64 <- 0
+
+func cmp(l: i64, r: i64) -> i64{
+  places:
+    p0: i64
+    p1: i64
+    p2: i64
+    p3: i8
+    p4: i64
+    p5: i64
+    p6: i64
+    p7: i8
+    p8: i64
+    p9: i64
+  B0:
+    p4: i64 <- p1: i64
+    p5: i64 <- p2: i64
+    p3: i8 <- i`<`(p4: i64, p5: i64)
+  B1:
+    p6: i64 <- fn_1()
+    p0: i64 <- ineg(p6: i64)
+  B2:
+  B3:
+    p8: i64 <- p2: i64
+    p9: i64 <- p1: i64
+    p7: i8 <- i`>`(p8: i64, p9: i64)
+  B4:
+    p0: i64 <- fn_1()
+  B5:
+  B6:
+    p0: i64 <- fn_2()

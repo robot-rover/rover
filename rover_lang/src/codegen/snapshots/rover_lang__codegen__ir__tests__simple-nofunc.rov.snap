@@ -1,32 +1,14 @@
 ---
 source: rover_lang/src/codegen/ir.rs
-expression: codegen ir test for simple/nofunc.rov
+expression: rendered
 ---
-functions:
-  - name: main
-    is_pure: false
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Constant:
-              - 0
-              - 2
-          - Call:
-              func:
-                Builtin: Print
-              args:
-                - 2
-              dest: 1
-        terminator: Return
-    places:
-      - 0
-      - 0
-      - 1
-    types:
-      - Unit
-      - DynArray:
-          - Primitive: 116
-          - 1
-    constants:
-      - String: "\"Greta loves Sam\""
+proc main() -> (){
+  constants:
+    c0: ""Greta loves Sam""
+  places:
+    p0: ()
+    p1: ()
+    p2: i8[1]
+  B0:
+    p2: i8[1] <- ""Greta loves Sam"" (c0)
+    p1: () <- write(p2: i8[1])

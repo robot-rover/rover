@@ -1,435 +1,133 @@
 ---
 source: rover_lang/src/codegen/ir.rs
-expression: ir_functions
+expression: rendered
 ---
-functions:
-  - name: main
-    is_pure: false
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Constant:
-              - 0
-              - 3
-          - Call:
-              func:
-                Builtin: Print
-              args:
-                - 3
-              dest: 2
-          - Call:
-              func:
-                Program: 1
-              args: []
-              dest: 4
-          - Immediate:
-              - Int: 1
-              - 5
-          - Call:
-              func:
-                Builtin:
-                  UnaryNumeric:
-                    kind: Negate
-                    integral: true
-              args:
-                - 5
-              dest: 1
-        terminator: Return
-    places:
-      - 0
-      - 1
-      - 0
-      - 2
-      - 0
-      - 1
-    types:
-      - Unit
-      - Primitive: 119
-      - DynArray:
-          - Primitive: 116
-          - 1
-    constants:
-      - String: "\"Hello, world!\""
-  - name: test
-    is_pure: false
-    args: []
-    ret_type: 0
-    body:
-      - instructions:
-          - Immediate:
-              - Int: 0
-              - 6
-          - Alloc:
-              lengths: []
-              dest: 7
-          - Store:
-              src: 6
-              arr: 7
-          - Index:
-              arr: 7
-              dim: 0
-              index: Broadcast
-              dest: 8
-          - Move:
-              src: 8
-              dest: 1
-          - Immediate:
-              - Int: 0
-              - 9
-          - Immediate:
-              - Int: 20
-              - 10
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Subtract
-                    integral: true
-              args:
-                - 10
-                - 9
-              dest: 11
-          - Alloc:
-              lengths:
-                - 11
-              dest: 2
-          - Immediate:
-              - Int: 0
-              - 13
-          - Immediate:
-              - Int: 1
-              - 14
-        terminator:
-          Jump: 1
-      - instructions:
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 13
-                - 11
-              dest: 15
-        terminator:
-          Branch:
-            cond: 15
-            true_block: 2
-            false_block: 3
-      - instructions:
-          - Index:
-              arr: 2
-              dim: 0
-              index:
-                Select: 13
-              dest: 12
-          - Store:
-              src: 9
-              arr: 12
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 9
-                - 14
-              dest: 9
-          - Immediate:
-              - Int: 1
-              - 16
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 13
-                - 16
-              dest: 13
-        terminator:
-          Jump: 1
-      - instructions:
-          - Immediate:
-              - Int: 0
-              - 17
-          - Immediate:
-              - Int: 20
-              - 18
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Subtract
-                    integral: true
-              args:
-                - 18
-                - 17
-              dest: 19
-          - Alloc:
-              lengths:
-                - 19
-              dest: 3
-          - Immediate:
-              - Int: 0
-              - 21
-          - Immediate:
-              - Int: 1
-              - 22
-        terminator:
-          Jump: 4
-      - instructions:
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 21
-                - 19
-              dest: 23
-        terminator:
-          Branch:
-            cond: 23
-            true_block: 5
-            false_block: 6
-      - instructions:
-          - Index:
-              arr: 3
-              dim: 0
-              index:
-                Select: 21
-              dest: 20
-          - Store:
-              src: 17
-              arr: 20
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 17
-                - 22
-              dest: 17
-          - Immediate:
-              - Int: 1
-              - 24
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 21
-                - 24
-              dest: 21
-        terminator:
-          Jump: 4
-      - instructions:
-          - Immediate:
-              - Int: 1
-              - 4
-          - Move:
-              src: 3
-              dest: 25
-          - Move:
-              src: 4
-              dest: 27
-          - Alloc:
-              lengths: []
-              dest: 28
-          - Store:
-              src: 27
-              arr: 28
-          - Index:
-              arr: 28
-              dim: 0
-              index: Broadcast
-              dest: 29
-          - Move:
-              src: 29
-              dest: 26
-          - Immediate:
-              - Int: 0
-              - 30
-          - Len:
-              arr: 5
-              dim: 0
-              dest: 31
-        terminator:
-          Jump: 7
-      - instructions:
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind:
-                      Compare:
-                        kind: Less
-                        invert: false
-                    integral: true
-              args:
-                - 30
-                - 31
-              dest: 32
-        terminator:
-          Branch:
-            cond: 32
-            true_block: 8
-            false_block: 9
-      - instructions:
-          - Index:
-              arr: 25
-              dim: 0
-              index:
-                Select: 30
-              dest: 33
-          - Index:
-              arr: 26
-              dim: 0
-              index:
-                Select: 30
-              dest: 34
-          - Index:
-              arr: 5
-              dim: 0
-              index:
-                Select: 30
-              dest: 35
-          - Load:
-              arr: 33
-              dest: 36
-          - Load:
-              arr: 34
-              dest: 37
-          - Call:
-              func:
-                Program: 2
-              args:
-                - 36
-                - 37
-              dest: 38
-          - Store:
-              src: 38
-              arr: 35
-          - Immediate:
-              - Int: 1
-              - 39
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 30
-                - 39
-              dest: 30
-        terminator:
-          Jump: 7
-      - instructions: []
-        terminator: Return
-    places:
-      - 0
-      - 1
-      - 1
-      - 1
-      - 2
-      - 1
-      - 2
-      - 3
-      - 1
-      - 2
-      - 2
-      - 2
-      - 3
-      - 2
-      - 2
-      - 4
-      - 2
-      - 2
-      - 2
-      - 2
-      - 3
-      - 2
-      - 2
-      - 4
-      - 2
-      - 1
-      - 1
-      - 2
-      - 3
-      - 1
-      - 2
-      - 2
-      - 4
-      - 3
-      - 3
-      - 3
-      - 2
-      - 2
-      - 2
-      - 2
-    types:
-      - Unit
-      - DynArray:
-          - Primitive: 119
-          - 1
-      - Primitive: 119
-      - DynArray:
-          - Primitive: 119
-          - 0
-      - Primitive: 116
-    constants: []
-  - name: add
-    is_pure: true
-    args:
-      - - name: a
-          span: "#"
-        - 0
-      - - name: b
-          span: "#"
-        - 0
-    ret_type: 0
-    body:
-      - instructions:
-          - Move:
-              src: 1
-              dest: 3
-          - Move:
-              src: 2
-              dest: 4
-          - Call:
-              func:
-                Builtin:
-                  BinaryNumeric:
-                    kind: Add
-                    integral: true
-              args:
-                - 3
-                - 4
-              dest: 0
-        terminator: Return
-    places:
-      - 0
-      - 0
-      - 0
-      - 0
-      - 0
-    types:
-      - Primitive: 119
-    constants: []
+proc main() -> (){
+  constants:
+    c0: ""Hello, world!""
+  places:
+    p0: ()
+    p1: i64
+    p2: ()
+    p3: i8[1]
+    p4: ()
+    p5: i64
+  B0:
+    p3: i8[1] <- ""Hello, world!"" (c0)
+    p2: () <- write(p3: i8[1])
+    p4: () <- fn_1()
+    p5: i64 <- 1
+    p1: i64 <- ineg(p5: i64)
+
+proc test() -> (){
+  places:
+    p0: ()
+    p1: i64[1]
+    p2: i64[1]
+    p3: i64[1]
+    p4: i64
+    p5: i64[1]
+    p6: i64
+    p7: &i64
+    p8: i64[1]
+    p9: i64
+    p10: i64
+    p11: i64
+    p12: &i64
+    p13: i64
+    p14: i64
+    p15: i8
+    p16: i64
+    p17: i64
+    p18: i64
+    p19: i64
+    p20: &i64
+    p21: i64
+    p22: i64
+    p23: i8
+    p24: i64
+    p25: i64[1]
+    p26: i64[1]
+    p27: i64
+    p28: &i64
+    p29: i64[1]
+    p30: i64
+    p31: i64
+    p32: i8
+    p33: &i64
+    p34: &i64
+    p35: &i64
+    p36: i64
+    p37: i64
+    p38: i64
+    p39: i64
+  B0:
+    p6: i64 <- 0
+    p7: &i64 <- alloc
+    *(p7: &i64) <- p6: i64
+    p8: i64[1] <- (p7: &i64)[.]
+    p1: i64[1] <- p8: i64[1]
+    p9: i64 <- 0
+    p10: i64 <- 20
+    p11: i64 <- isub(p10: i64, p9: i64)
+    p2: i64[1] <- alloc [p11: i64]
+    p13: i64 <- 0
+    p14: i64 <- 1
+  B1:
+    p15: i8 <- i`<`(p13: i64, p11: i64)
+  B2:
+    p12: &i64 <- (p2: i64[1])[p13: i64]
+    *(p12: &i64) <- p9: i64
+    p9: i64 <- iadd(p9: i64, p14: i64)
+    p16: i64 <- 1
+    p13: i64 <- iadd(p13: i64, p16: i64)
+  B3:
+    p17: i64 <- 0
+    p18: i64 <- 20
+    p19: i64 <- isub(p18: i64, p17: i64)
+    p3: i64[1] <- alloc [p19: i64]
+    p21: i64 <- 0
+    p22: i64 <- 1
+  B4:
+    p23: i8 <- i`<`(p21: i64, p19: i64)
+  B5:
+    p20: &i64 <- (p3: i64[1])[p21: i64]
+    *(p20: &i64) <- p17: i64
+    p17: i64 <- iadd(p17: i64, p22: i64)
+    p24: i64 <- 1
+    p21: i64 <- iadd(p21: i64, p24: i64)
+  B6:
+    p4: i64 <- 1
+    p25: i64[1] <- p3: i64[1]
+    p27: i64 <- p4: i64
+    p28: &i64 <- alloc
+    *(p28: &i64) <- p27: i64
+    p29: i64[1] <- (p28: &i64)[.]
+    p26: i64[1] <- p29: i64[1]
+    p30: i64 <- 0
+    p31: i64 <- len(p5: i64[1], 0)
+  B7:
+    p32: i8 <- i`<`(p30: i64, p31: i64)
+  B8:
+    p33: &i64 <- (p25: i64[1])[p30: i64]
+    p34: &i64 <- (p26: i64[1])[p30: i64]
+    p35: &i64 <- (p5: i64[1])[p30: i64]
+    p36: i64 <- *(p33: &i64)
+    p37: i64 <- *(p34: &i64)
+    p38: i64 <- fn_2(p36: i64, p37: i64)
+    *(p35: &i64) <- p38: i64
+    p39: i64 <- 1
+    p30: i64 <- iadd(p30: i64, p39: i64)
+  B9:
+
+func add(a: i64, b: i64) -> i64{
+  places:
+    p0: i64
+    p1: i64
+    p2: i64
+    p3: i64
+    p4: i64
+  B0:
+    p3: i64 <- p1: i64
+    p4: i64 <- p2: i64
+    p0: i64 <- iadd(p3: i64, p4: i64)
