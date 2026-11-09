@@ -12,3 +12,4 @@ proc main() -> (){
   B0:
     p2: i8[1] <- ""Greta loves Sam"" (c0)
     p1: () <- write(p2: i8[1])
+    ret

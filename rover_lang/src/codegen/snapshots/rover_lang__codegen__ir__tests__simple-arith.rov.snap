@@ -53,53 +53,69 @@ proc main() -> (){
     p6: i64 <- p1: i64
     p7: i64 <- p2: i64
     p5: i8 <- i`=`(p6: i64, p7: i64)
+    br (p5: i8) ? B1 : B2
   B1:
     p9: i8[1] <- ""Yes!"" (c0)
     p8: () <- write(p9: i8[1])
+    jmp B3
   B2:
     p11: i8[1] <- ""No!"" (c1)
     p10: () <- write(p11: i8[1])
+    jmp B3
   B3:
     p3: i64 <- 0
+    jmp B4
   B4:
     p13: i64 <- p3: i64
     p14: i64 <- 10
     p12: i8 <- i`<`(p13: i64, p14: i64)
+    br (p12: i8) ? B5 : B6
   B5:
     p16: i8[1] <- ""#"" (c2)
     p15: () <- write(p16: i8[1])
     p17: i64 <- p3: i64
     p18: i64 <- 1
     p3: i64 <- iadd(p17: i64, p18: i64)
+    jmp B4
   B6:
     p20: i8[1] <- "" "" (c3)
     p19: () <- write(p20: i8[1])
     p21: i64 <- 4
     p4: i64 <- fn_1(p21: i64)
     p3: i64 <- 0
+    jmp B7
   B7:
     p23: i64 <- p3: i64
     p24: i64 <- p4: i64
     p22: i8 <- i`<`(p23: i64, p24: i64)
+    br (p22: i8) ? B8 : B9
   B8:
     p26: i8[1] <- ""f"" (c4)
     p25: () <- write(p26: i8[1])
     p27: i64 <- p3: i64
     p28: i64 <- 1
     p3: i64 <- iadd(p27: i64, p28: i64)
+    jmp B7
   B9:
     p29: i8 <- true
+    br (p29: i8) ? B10 : B11
   B10:
     p31: i8[1] <- ""true"" (c5)
     p30: () <- write(p31: i8[1])
+    jmp B12
   B11:
+    jmp B12
   B12:
     p32: i8 <- false
+    br (p32: i8) ? B13 : B14
   B13:
     p34: i8[1] <- ""false"" (c6)
     p33: () <- write(p34: i8[1])
+    jmp B15
   B14:
+    jmp B15
   B15:
+    ret
 
 func fib(i: i64) -> i64{
   places:
@@ -123,16 +139,22 @@ func fib(i: i64) -> i64{
     p3: i64 <- p1: i64
     p4: i64 <- 0
     p2: i8 <- i`<`(p3: i64, p4: i64)
+    br (p2: i8) ? B1 : B2
   B1:
     p0: i64 <- 0
+    ret
   B2:
+    jmp B3
   B3:
     p6: i64 <- p1: i64
     p7: i64 <- 1
     p5: i8 <- i`=`(p6: i64, p7: i64)
+    br (p5: i8) ? B4 : B5
   B4:
     p0: i64 <- 1
+    ret
   B5:
+    jmp B6
   B6:
     p10: i64 <- p1: i64
     p11: i64 <- 1
@@ -143,3 +165,4 @@ func fib(i: i64) -> i64{
     p13: i64 <- isub(p14: i64, p15: i64)
     p12: i64 <- fn_1(p13: i64)
     p0: i64 <- iadd(p8: i64, p12: i64)
+    ret

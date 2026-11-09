@@ -1,6 +1,6 @@
 use std::fmt::{Debug, Display};
 
-use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Index, Instr, Literal, Program}, type_lowering::RtType}, indices::PlaceKey};
+use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Index, Instr, Literal, Program, TermInstr}, type_lowering::RtType}, indices::PlaceKey};
 
 impl Debug for RtType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -154,6 +154,19 @@ impl<'a> Display for FmtInstr<'a> {
     }
 }
 
+struct FmtTerm<'a>(&'a Function, &'a TermInstr);
+impl<'a> Display for FmtTerm<'a> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.1 {
+            TermInstr::Return => write!(f, "ret"),
+            TermInstr::Jump(block_key) => write!(f, "jmp B{}", block_key.raw()),
+            TermInstr::Branch { cond, true_block, false_block }
+                => write!(f, "br ({}) ? B{} : B{}", FmtPlace(self.0, *cond), true_block.raw(), false_block.raw()),
+            TermInstr::Trap => write!(f, "trap"),
+        }
+    }
+}
+
 impl Display for Function {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kw = if self.is_pure { "func" } else { "proc" };
@@ -184,6 +197,11 @@ impl Display for Function {
                 writeln!(f, "  B{}:", idx.raw())?;
                 for instr in &block.instructions {
                     writeln!(f, "    {}", FmtInstr(self, instr))?;
+                }
+                if let Some(term) = &block.terminator {
+                    writeln!(f, "    {}", FmtTerm(self, term))?;
+                } else {
+                    writeln!(f, "    <missing>")?;
                 }
             }
         }

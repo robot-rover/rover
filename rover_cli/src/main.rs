@@ -50,9 +50,9 @@ fn main() {
     for fun in &program.functions {
         println!("{:#}", fun);
     }
-    // let runtime = Runtime::new();
-    // let mut context = CodegenContext::new(runtime, &program);
-    // let f = context.compile(main_ir_key);
-    // println!("{:x}", f as *const u8 as usize);
-    // unsafe { f() };
+    let runtime = Runtime::new();
+    let mut context = CodegenContext::new(runtime, &program);
+    let f = context.compile(main_ir_key);
+    println!("{:x}", f as *const u8 as usize);
+    unsafe { f() };
 }

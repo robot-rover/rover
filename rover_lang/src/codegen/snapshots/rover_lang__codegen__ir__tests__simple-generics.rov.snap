@@ -25,25 +25,31 @@ proc main() -> (){
     p6: i64 <- 1
     p5: i64 <- ineg(p6: i64)
     p1: i8 <- i`=`(p2: i64, p5: i64)
+    br (p1: i8) ? B1 : B2
   B1:
     p8: i8[1] <- ""Yes!"" (c0)
     p7: () <- write(p8: i8[1])
+    jmp B3
   B2:
     p10: i8[1] <- ""No!"" (c1)
     p9: () <- write(p10: i8[1])
+    jmp B3
   B3:
+    ret
 
 func one() -> i64{
   places:
     p0: i64
   B0:
     p0: i64 <- 1
+    ret
 
 func zero() -> i64{
   places:
     p0: i64
   B0:
     p0: i64 <- 0
+    ret
 
 func cmp(l: i64, r: i64) -> i64{
   places:
@@ -61,16 +67,23 @@ func cmp(l: i64, r: i64) -> i64{
     p4: i64 <- p1: i64
     p5: i64 <- p2: i64
     p3: i8 <- i`<`(p4: i64, p5: i64)
+    br (p3: i8) ? B1 : B2
   B1:
     p6: i64 <- fn_1()
     p0: i64 <- ineg(p6: i64)
+    ret
   B2:
+    jmp B3
   B3:
     p8: i64 <- p2: i64
     p9: i64 <- p1: i64
     p7: i8 <- i`>`(p8: i64, p9: i64)
+    br (p7: i8) ? B4 : B5
   B4:
     p0: i64 <- fn_1()
+    ret
   B5:
+    jmp B6
   B6:
     p0: i64 <- fn_2()
+    ret
