@@ -1,6 +1,7 @@
 use std::{collections::VecDeque, iter, mem};
 
 use ena::unify::InPlaceUnificationTable;
+use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
@@ -283,7 +284,7 @@ pub fn solve_constraint<'a>(
             let inst = ty_scope.vals.render_func(&FuncInstance {
                 args: call_constraint.args_ty.clone(),
                 generics: Vec::new(),
-                dims: Vec::new(),
+                dims: IndexVec::new(),
                 ret: call_constraint.ret_ty,
             });
             println!(

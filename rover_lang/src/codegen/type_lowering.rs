@@ -239,7 +239,7 @@ impl ToRtType for ResolvedType {
             .get_dims()
             .iter()
             .map(|&d| match d {
-                Dim::Variable(idx) => mono_call.pfc.dims[idx as usize],
+                Dim::Variable(idx) => todo!("{:?}", mono_call.pfc.dims[usize::from(idx)]),
                 other => other,
             })
             .collect::<Vec<_>>();

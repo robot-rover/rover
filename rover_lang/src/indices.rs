@@ -7,6 +7,9 @@ index_vec::define_index_type! {
 index_vec::define_index_type! {
     pub struct GlobalVarKey = u32;
 }
+index_vec::define_index_type! {
+    pub struct DimVarKey = u32;
+}
 
 // From typing/scope.rs
 index_vec::define_index_type! {

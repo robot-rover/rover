@@ -3,7 +3,7 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{error::Span, typing::format::TypeRenderer};
+use crate::{error::Span, indices::DimVarKey, typing::format::TypeRenderer};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -78,20 +78,20 @@ impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 pub enum Dim {
     Top,
     Constant(u32),
-    Variable(u32),
+    Variable(DimVarKey),
     Dynamic,
 }
 
 impl Dim {
     pub fn subst_ty_vars(self, dim_args: &[Dim]) -> Dim {
         match self {
-            Dim::Variable(idx) => dim_args[idx as usize],
+            Dim::Variable(idx) => dim_args[usize::from(idx)],
             other => other,
         }
     }
 
     pub fn variable(idx: usize) -> Self {
-        Dim::Variable(u32::try_from(idx).expect("Too many variables"))
+        Dim::Variable(idx.into())
     }
 }
 

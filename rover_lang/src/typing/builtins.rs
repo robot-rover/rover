@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -68,7 +69,7 @@ pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Iden
             FuncType {
                 args: vec![("printee", ResolvedType::scalar(Scalar::TyVar(0)))],
                 generics: vec!["T"],
-                named_dims: Vec::new(),
+                named_dims: IndexVec::new(),
                 ret: ResolvedType::scalar(Scalar::Unit),
             },
         ));

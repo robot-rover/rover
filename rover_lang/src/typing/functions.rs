@@ -1,10 +1,9 @@
 use ena::unify::InPlaceUnificationTable;
+use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey,
-    indices::{ModuleFnKey, ProgramFnKey},
-    typing::{
+    TypeKey, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
         builtins::Builtin,
         constraints::CallConstraint,
         types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
@@ -17,7 +16,7 @@ pub enum CallKind<'ast> {
     ModuleFn {
         key: ModuleFnKey,
         generics: Vec<ScalarKey>,
-        dims: Vec<DimKey>,
+        dims: IndexVec<DimVarKey, DimKey>,
         vec_dims: usize,
     },
 }
@@ -32,7 +31,7 @@ pub enum ModuleFnKind {
 pub struct FuncType<S> {
     pub args: Vec<(S, ResolvedType)>,
     pub generics: Vec<S>,
-    pub named_dims: Vec<S>,
+    pub named_dims: IndexVec<DimVarKey, S>,
     pub ret: ResolvedType,
 }
 
@@ -52,7 +51,7 @@ impl<'a, S: From<&'a str>> FuncType<S> {
             args,
             ret,
             generics: Vec::new(),
-            named_dims: Vec::new(),
+            named_dims: IndexVec::new(),
         }
     }
 }
@@ -62,9 +61,9 @@ impl<'a, S> FuncType<S> {
         let generics: Vec<ScalarKey> = (0..self.generics.len())
             .map(|_| vals.context.scalar.new_key(Scalar::Top))
             .collect();
-        let dims: Vec<DimKey> = (0..self.named_dims.len())
+        let dims = self.named_dims.indices()
             .map(|_| vals.context.dim.new_key(Dim::Top))
-            .collect();
+            .collect::<IndexVec<DimVarKey, DimKey>>();
         let mut subst_type = |ty: &ResolvedType| {
             let scalar = if let Scalar::TyVar(i) = ty.scalar {
                 generics[i as usize]
@@ -78,7 +77,7 @@ impl<'a, S> FuncType<S> {
                 .iter()
                 .map(|d| {
                     if let &Dim::Variable(i) = d {
-                        dims[i as usize]
+                        dims[i]
                     } else {
                         vals.context.dim.new_key(*d)
                     }
@@ -121,6 +120,6 @@ impl<'a, S> FuncType<S> {
 pub struct FuncInstance {
     pub args: Vec<TypeKey>,
     pub generics: Vec<ScalarKey>,
-    pub dims: Vec<DimKey>,
+    pub dims: IndexVec<DimVarKey, DimKey>,
     pub ret: TypeKey,
 }

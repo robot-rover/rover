@@ -163,7 +163,7 @@ impl<'a> IrBuilder<'a> {
                     .enumerate()
                     .find_map(|(arg_idx, (_name, arg_ty))| {
                         arg_ty.get_dims().iter().enumerate().find(|&(_idx, d)| {
-                    matches!(d, &Dim::Variable(n) if n as usize == dim_idx)
+                    matches!(d, &Dim::Variable(n) if usize::from(n) == dim_idx)
                 }).map(|(d_idx, _)| (arg_idx, d_idx))
                     })
                     .unwrap();
@@ -428,14 +428,7 @@ impl<'a> FunctionTranslator<'a> {
                 self.push(Instr::Move { src, dest })
             }
             VariableRef::Global(_global_var_key) => todo!(),
-            VariableRef::Dim(dim) => match dim {
-                Dim::Constant(c) => self.imm(dest, c as i64),
-                Dim::Variable(i) => self.push(Instr::Move {
-                    src: self.dims[i as usize],
-                    dest,
-                }),
-                _ => unreachable!(),
-            },
+            VariableRef::Dim(_dim_key) => todo!(),
         }
     }
 

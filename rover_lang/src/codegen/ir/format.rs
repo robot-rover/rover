@@ -158,6 +158,7 @@ impl<'a> Display for FmtInstr<'a> {
             }
             Instr::Len { arr, dim, dest }
                 => write!(f, "{} <- len({}, {})", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr), *dim),
+            Instr::Assert(pk) => write!(f, "assert {}", FmtPlace(self.0, *pk)),
         }
     }
 }

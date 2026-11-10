@@ -93,7 +93,7 @@ impl fmt::Debug for Dim {
         match self {
             Dim::Top => write!(f, "?"),
             Dim::Constant(n) => write!(f, "{n}"),
-            Dim::Variable(i) => write!(f, "#{i}"),
+            Dim::Variable(i) => write!(f, "#{}", i.raw()),
             Dim::Dynamic => write!(f, "*"),
         }
     }

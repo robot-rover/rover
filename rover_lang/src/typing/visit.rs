@@ -11,7 +11,7 @@ use crate::{
 
 use super::{
     constraints::Constraint,
-    scope::{BlockScope, DimOrVar, FuncScope, ModScope},
+    scope::{BlockScope, FuncScope, ModScope},
     types::{Dim, Scalar, Type, TypeKey},
 };
 
@@ -42,9 +42,9 @@ pub fn visit_function<'ast, 'm>(
             .new_parsed_type(&ident.name, Scalar::ty_var(idx));
     }
 
-    for (idx, ident) in func_ty.named_dims.iter().enumerate() {
+    for (idx, ident) in func_ty.named_dims.iter_enumerated() {
         fs.as_scope()
-            .new_parsed_dim(&ident.name, Dim::variable(idx));
+            .new_parsed_dim(&ident.name, idx);
     }
 
     for (name, typ) in &func.args {
@@ -243,17 +243,7 @@ where
         }
         ExpressionBody::Ident(ident_ref) => {
             match bs.as_scope().vals_vis.get(ident_ref.ident.name.as_str()) {
-                Some(&DimOrVar::Dim(dim)) => {
-                    assert!(
-                        ident_ref
-                            .var_key
-                            .replace(Some(VariableRef::Dim(dim.clone())))
-                            .is_none()
-                    );
-                    let ty = bs.fs.vals.context.scalar(Scalar::Integral);
-                    bs.fs.vals.new_key(ty)
-                }
-                Some(&DimOrVar::Var(variable_ref, type_key)) => {
+                Some(&(variable_ref, type_key)) => {
                     assert!(ident_ref.var_key.replace(Some(variable_ref)).is_none());
                     type_key
                 }

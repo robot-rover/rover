@@ -459,8 +459,7 @@ functions:
                   span: "#"
                 - body:
                     Ident:
-                      Dim:
-                        Variable: 0
+                      Dim: 0
                   typ:
                     scalar: Integral
                     dims: []
@@ -643,8 +642,7 @@ functions:
                   span: "#"
                 - body:
                     Ident:
-                      Dim:
-                        Variable: 0
+                      Dim: 0
                   typ:
                     scalar: Integral
                     dims: []
@@ -670,8 +668,7 @@ functions:
                         span: "#"
                       - body:
                           Ident:
-                            Dim:
-                              Variable: 1
+                            Dim: 1
                         typ:
                           scalar: Integral
                           dims: []
@@ -1153,8 +1150,7 @@ functions:
                             args:
                               - body:
                                   Ident:
-                                    Dim:
-                                      Variable: 0
+                                    Dim: 0
                                 typ:
                                   scalar: Integral
                                   dims: []

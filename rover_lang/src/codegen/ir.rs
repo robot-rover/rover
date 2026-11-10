@@ -41,6 +41,7 @@ impl Block {}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Instr {
+    Assert(PlaceKey),
     Constant(ConstantKey, PlaceKey),
     Immediate(Immediate, PlaceKey),
     Move {

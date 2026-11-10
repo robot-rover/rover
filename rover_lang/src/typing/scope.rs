@@ -4,10 +4,7 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult, VariableRef,
-    indices::{CallKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
-    parser::ast::*,
-    typing::{
+    TypingError, TypingResult, VariableRef, indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
         functions::{CallKind, FuncType, ModuleFnKind},
         types::ResolvedType,
     },
@@ -58,23 +55,8 @@ impl From<&Index> for IndexDelta {
     }
 }
 
-#[derive(Debug, Clone)]
-pub enum DimOrVar {
-    Dim(Dim),
-    Var(VariableRef, TypeKey),
-}
-impl DimOrVar {
-    pub fn as_dim(&self) -> Option<Dim> {
-        if let Self::Dim(d) = self {
-            Some(*d)
-        } else {
-            None
-        }
-    }
-}
-
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
-pub type ValVis<'ast> = im::HashMap<&'ast str, DimOrVar>;
+pub type ValVis<'ast> = im::HashMap<&'ast str, (VariableRef, TypeKey)>;
 
 pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
@@ -113,12 +95,16 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             &SrcDimKind::Sized(size) => u32::try_from(size)
                 .map(|s| Dim::Constant(s))
                 .map_err(|_| TypingError::FixedDimTooLarge(size, dim.span.clone())),
-            SrcDimKind::Generic(ident) => self
-                .vals_vis
-                .get(ident.name.as_str())
-                .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?
-                .as_dim()
-                .ok_or_else(|| TypingError::VariableInDimContext(ident.clone())),
+            SrcDimKind::Generic(ident) => {
+                let (var_ref, _tk) = self
+                    .vals_vis
+                    .get(ident.name.as_str())
+                    .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?;
+                match var_ref {
+                    VariableRef::Dim(key) => Ok(Dim::Variable(*key)),
+                    _ => Err(TypingError::VariableInDimContext(ident.clone())),
+                }
+            },
             SrcDimKind::Elided => Ok(Dim::Top),
         }
     }
@@ -166,9 +152,9 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     }
                 })
                 .unique_by(|ident| &ident.name)
-                .collect::<Vec<_>>();
-            for (idx, name) in named_dims.iter().enumerate() {
-                ty_scope.new_parsed_dim(&name.name, Dim::variable(idx));
+                .collect::<IndexVec<_, _>>();
+            for (idx, name) in named_dims.iter_enumerated() {
+                ty_scope.new_parsed_dim(&name.name, idx);
             }
 
             let args = func_def
@@ -199,7 +185,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         slot: VariableRef,
     ) -> TypeKey {
         self.vals_vis
-            .insert(ident.name.as_str(), DimOrVar::Var(slot, type_key));
+            .insert(ident.name.as_str(), (slot, type_key));
 
         type_key
     }
@@ -208,8 +194,10 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         self.types_vis.insert(ident, scalar);
     }
 
-    pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: Dim) {
-        self.vals_vis.insert(ident, DimOrVar::Dim(dim));
+    pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: DimVarKey) {
+        let ty = self.vals.context.scalar(Scalar::Integral);
+        let tk = self.typed_key(ty);
+        self.vals_vis.insert(ident, (VariableRef::Dim(dim), tk));
     }
 
     pub fn typed_key(&mut self, ty: Type) -> TypeKey {

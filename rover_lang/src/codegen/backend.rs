@@ -179,6 +179,10 @@ impl<'a> FunctionTranslator<'a> {
                 let val = self.builder.use_var(arr.dims[dim].len);
                 self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             }
+            &ir::Instr::Assert(cond) => {
+                let val = self.builder.use_var(self.vars[cond].unwrap_prim());
+                self.builder.ins().trapnz(val, TrapCode::unwrap_user(1));
+            },
         };
     }
 
