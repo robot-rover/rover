@@ -1,4 +1,5 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
+use index_vec::IndexSlice;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -83,9 +84,9 @@ pub enum Dim {
 }
 
 impl Dim {
-    pub fn subst_ty_vars(self, dim_args: &[Dim]) -> Dim {
+    pub fn subst_ty_vars(self, dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Dim {
         match self {
-            Dim::Variable(idx) => dim_args[usize::from(idx)],
+            Dim::Variable(idx) => dim_args[idx],
             other => other,
         }
     }
@@ -150,7 +151,7 @@ impl ResolvedType {
         Self::scalar(Scalar::Unit)
     }
 
-    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> ResolvedType {
+    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> ResolvedType {
         ResolvedType {
             scalar: self.scalar.subst_ty_vars(type_args),
             dims: self

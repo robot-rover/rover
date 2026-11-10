@@ -1,23 +1,17 @@
 use hashbrown::HashSet;
-use index_vec::{IndexVec, index_vec};
+use index_vec::{IndexSlice, IndexVec, index_vec};
 use itertools::Itertools;
 use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope, TypingError,
-    error::Span,
-    indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
-    parser::ast::Ident,
-    tst::FuncDef,
-    typing::{
+    ModScope, TypingError, error::Span, indices::{ChildFnKey, ContractKey, DimVarKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
         constraints::{CallConstraint, solve_call},
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
         tst::{Child, Program, ProgramFnCall},
         types::{Dim, ResolvedType, Scalar},
-    },
-    unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
+    }, unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
@@ -51,7 +45,7 @@ pub struct Contract {
 }
 
 impl Contract {
-    fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> Self {
+    fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Self {
         let args = self
             .args
             .iter()
@@ -92,7 +86,7 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
             .collect::<Vec<_>>();
         let dims = (0..func.named_dims.len())
             .map(|i| Dim::Variable(i.try_into().expect("Too many dim variables")))
-            .collect::<Vec<_>>();
+            .collect::<IndexVec<_, _>>();
         let contracts = func.contracts.clone();
 
         let resolver = Resolver::new(program, &mut all_child_contract_maps, contracts);
@@ -329,7 +323,7 @@ impl<'a, T> Resolver<'a, T> {
         &mut self,
         parent_func_key: ProgramFnKey,
         type_args: &[Scalar],
-        dim_args: &[Dim],
+        dim_args: &IndexSlice<DimVarKey, [Dim]>,
         depth: usize,
         call_site: Span,
     ) -> PartialChildContractMap {
@@ -423,7 +417,7 @@ impl<'a, T> Resolver<'a, T> {
         mut self,
         parent_func_key: ProgramFnKey,
         type_args: &[Scalar],
-        dim_args: &[Dim],
+        dim_args: &IndexSlice<DimVarKey, [Dim]>,
     ) -> (
         PartialChildContractMapWithResolved,
         IndexVec<ContractKey, Contract>,

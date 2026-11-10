@@ -1,12 +1,8 @@
-use index_vec::IndexVec;
+use index_vec::{IndexSlice, IndexVec};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypingError, VariableRef,
-    error::Span,
-    indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey},
-    parser::ast::{AssignType, Ident},
-    typing::{
+    TypingError, VariableRef, error::Span, indices::{ChildFnKey, ContractKey, DimVarKey, LocalVarKey, ProgramFnKey}, parser::ast::{AssignType, Ident}, typing::{
         builtins::Builtin,
         contract::{ChildContractMap, Contract},
         types::{Dim, ResolvedType, Scalar},
@@ -68,11 +64,11 @@ pub enum Child {
 pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
-    pub dims: Vec<Dim>,
+    pub dims: IndexVec<DimVarKey, Dim>,
 }
 
 impl ProgramFnCall {
-    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &[Dim]) -> Self {
+    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Self {
         ProgramFnCall {
             key: self.key,
             generics: self

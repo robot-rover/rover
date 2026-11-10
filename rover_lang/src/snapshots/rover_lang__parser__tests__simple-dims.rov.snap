@@ -118,6 +118,33 @@ functions:
             body:
               Call:
                 func:
+                  name: sum
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 1
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 3
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 2
+                            span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+      - body:
+          Void:
+            body:
+              Call:
+                func:
                   name: test
                   span: "#"
                 args: []

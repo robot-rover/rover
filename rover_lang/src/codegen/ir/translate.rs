@@ -61,7 +61,7 @@ impl<'a> IrBuilder<'a> {
         let main_pfc = ProgramFnCall {
             key: main_id,
             generics: Vec::new(),
-            dims: Vec::new(),
+            dims: IndexVec::new(),
         };
         let main_mono = MonoCall {
             pfc: main_pfc,
