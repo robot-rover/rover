@@ -5,8 +5,8 @@ use index_vec::{IndexVec, index_vec};
 
 use crate::builtins::{BinaryNumeric, CompareKind};
 use crate::codegen::ir::*;
-use crate::codegen::type_lowering::ToRtType;
-use crate::indices::{ChildFnKey, ContractKey, LocalVarKey, ProgramFnKey};
+use crate::codegen::type_lowering::{INTEGRAL, ToRtType};
+use crate::indices::{ChildFnKey, ContractKey, DimVarKey, LocalVarKey, ProgramFnKey};
 use crate::tst::ProgramFnCall;
 use crate::unique_index_vec::UniqueIndexVec;
 use crate::{Dim, ResolvedType, Scalar};
@@ -44,6 +44,8 @@ pub struct IrBuilder<'a> {
 
 impl<'a> IrBuilder<'a> {
     pub fn new(program: &'a tst::Program) -> Self {
+        // TODO: next step: add init/val variables for each dim
+        // Every time we encounter a value with a dim, either init or assert the dim
         Self {
             functions: IndexVec::new(),
             function_ids: HashMap::new(),
@@ -61,7 +63,7 @@ impl<'a> IrBuilder<'a> {
         let main_pfc = ProgramFnCall {
             key: main_id,
             generics: Vec::new(),
-            dims: IndexVec::new(),
+            // dims: IndexVec::new(),
         };
         let main_mono = MonoCall {
             pfc: main_pfc,
@@ -138,6 +140,7 @@ impl<'a> IrBuilder<'a> {
                 .iter()
                 .map(|ty| types.insert(ty.to_rt_type(&mono_call))),
         );
+        places.extend(tst_function.named_dims.indices().map(|_| types.insert(RtType::Primitive(INTEGRAL))));
 
         let mut body = IndexVec::new();
         let current_block = body.push(Block::default());
@@ -209,6 +212,20 @@ struct FunctionTranslator<'a> {
 }
 
 impl<'a> FunctionTranslator<'a> {
+    fn ret_place(&self) -> PlaceKey {
+        PlaceKey::new(0)
+    }
+
+    fn arg_place(&self, arg_idx: usize) -> PlaceKey {
+        assert!(arg_idx < self.tst_function.args.len());
+        PlaceKey::new(arg_idx + 1)
+    }
+
+    fn dim_place(&self, dim_idx: DimVarKey) -> PlaceKey {
+        assert!(dim_idx < self.tst_function.named_dims.len());
+        PlaceKey::new(dim_idx.index() + self.tst_function.args.len() + 1)
+    }
+
     fn push(&mut self, instr: Instr) {
         self.body[self.current_block].instructions.push(instr)
     }
@@ -322,7 +339,7 @@ impl<'a> FunctionTranslator<'a> {
                 // Assuming we are setting up for a broadcast
                 if ty.get_dims().len() == 0 {
                     let elem = arr;
-                    arr = self.place(&RtType::DynArray(elem_ty.clone().into(), 0));
+                    arr = self.place(&RtType::DynArray(elem_ty.clone().into(), vec![]));
                     self.push(Instr::Alloc {
                         lengths: vec![],
                         dest: arr,
@@ -388,7 +405,7 @@ impl<'a> FunctionTranslator<'a> {
             tst::Literal::Array(elements) => {
                 assert!(elements.iter().all(|expr| expr.typ.get_dims().is_empty()));
                 let dest_ty = self.types.get(self.places[dest]);
-                let RtType::DynArray(elem_rt_ty, 1) = dest_ty.clone() else {
+                let RtType::DynArray(elem_rt_ty, 0) = dest_ty.clone() else {
                     panic!()
                 };
 
@@ -398,7 +415,7 @@ impl<'a> FunctionTranslator<'a> {
                 self.push(Instr::Alloc { lengths, dest });
 
                 let index_val = self.place(&Scalar::Integral);
-                let ptr = self.place(&RtType::DynArray(elem_rt_ty, 0));
+                let ptr = self.place(&RtType::DynArray(elem_rt_ty, vec![]));
                 for (idx, element_expr) in elements.iter().enumerate() {
                     self.imm(index_val, idx);
                     let index = Index::Select(index_val);
@@ -645,7 +662,7 @@ impl<'a> FunctionTranslator<'a> {
         let RtType::DynArray(elem_ty, 1) = arr_ty else {
             panic!()
         };
-        let ptr_ty = RtType::DynArray(elem_ty, 0);
+        let ptr_ty = RtType::DynArray(elem_ty, vec![]);
         let ptr = self.place(&ptr_ty);
 
         let loop_pl = self.place(&Scalar::Integral);

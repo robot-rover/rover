@@ -64,11 +64,11 @@ pub enum Child {
 pub struct ProgramFnCall {
     pub key: ProgramFnKey,
     pub generics: Vec<Scalar>,
-    pub dims: IndexVec<DimVarKey, Dim>,
+    // pub dims: IndexVec<DimVarKey, Dim>,
 }
 
 impl ProgramFnCall {
-    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Self {
+    pub fn subst_ty_vars(&self, type_args: &[Scalar], /* dim_args: &IndexSlice<DimVarKey, [Dim]> */) -> Self {
         ProgramFnCall {
             key: self.key,
             generics: self
@@ -76,11 +76,11 @@ impl ProgramFnCall {
                 .iter()
                 .map(|ty| ty.subst_ty_vars(type_args))
                 .collect(),
-            dims: self
-                .dims
-                .iter()
-                .map(|dim| dim.subst_ty_vars(dim_args))
-                .collect(),
+            // dims: self
+            //     .dims
+            //     .iter()
+            //     .map(|dim| dim.subst_ty_vars(dim_args))
+            //     .collect(),
         }
     }
 }
@@ -154,7 +154,7 @@ pub struct FuncDef {
     pub name: String,
     pub is_pure: bool,
     pub generics: Vec<Ident>,
-    pub named_dims: Vec<Ident>,
+    pub named_dims: IndexVec<DimVarKey, Ident>,
     pub args: Vec<(Ident, ResolvedType)>,
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,

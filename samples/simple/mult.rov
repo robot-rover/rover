@@ -1,6 +1,9 @@
 proc main():
   # mult_generic([1, 2], [3, 4])
-  mult_generic([[1.0, 2.0], [3.0, 4.0]], [[1.0, 2.0], [3.0, 4.0]])
+  # mult_generic([[1.0, 2.0], [3.0, 4.0]], [[1.0, 2.0], [3.0, 4.0]])
+  var s: string
+  print(s)
 
 func mult_generic<T>(a: T, b: T) -> T:
   ret a * b
+

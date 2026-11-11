@@ -1,9 +1,8 @@
 use cranelift_codegen::ir::{AbiParam, Type, Value, types};
 use cranelift_frontend::{FunctionBuilder, Variable};
-use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
-use crate::{Dim, ResolvedType, Scalar, codegen::ir::translate::MonoCall};
+use crate::{Dim, ResolvedType, Scalar, codegen::ir::translate::MonoCall, indices::DimVarKey};
 
 #[derive(Copy, Clone, Debug)]
 pub struct RtDim {
@@ -15,7 +14,7 @@ pub struct RtDim {
 pub struct RtArray {
     pub meta: Variable,
     pub start: Variable,
-    pub dims: Vec<RtDim>,
+    // pub dims: Vec<RtDim>,
 }
 
 impl RtArray {
@@ -25,14 +24,14 @@ impl RtArray {
         builder: &mut FunctionBuilder,
         meta: Value,
         start: Value,
-        dims: Vec<[Value; 2]>,
+        // dims: Vec<[Value; 2]>,
     ) {
         builder.def_var(self.meta, meta);
         builder.def_var(self.start, start);
-        for (&RtDim { stride, len }, [stride_val, len_val]) in self.dims.iter().zip_eq(dims) {
-            builder.def_var(stride, stride_val);
-            builder.def_var(len, len_val);
-        }
+        // for (&RtDim { stride, len }, [stride_val, len_val]) in self.dims.iter().zip_eq(dims) {
+        //     builder.def_var(stride, stride_val);
+        //     builder.def_var(len, len_val);
+        // }
     }
 }
 
@@ -51,14 +50,14 @@ impl RtVal {
             RtType::DynArray(_, ty_dims) => {
                 let meta = builder.declare_var(pointer_type);
                 let start = builder.declare_var(pointer_type);
-                let dims = (0..*ty_dims)
-                    .map(|_| {
-                        let stride = builder.declare_var(pointer_type);
-                        let len = builder.declare_var(pointer_type);
-                        RtDim { stride, len }
-                    })
-                    .collect();
-                RtVal::DynArray(RtArray { meta, start, dims })
+                // let dims = (0..*ty_dims)
+                //     .map(|_| {
+                //         let stride = builder.declare_var(pointer_type);
+                //         let len = builder.declare_var(pointer_type);
+                //         RtDim { stride, len }
+                //     })
+                //     .collect();
+                RtVal::DynArray(RtArray { meta, start, /* dims */ })
             }
         }
     }
@@ -67,10 +66,8 @@ impl RtVal {
         match self {
             RtVal::Unit => vec![],
             &RtVal::Primitive(var) => vec![var],
-            RtVal::DynArray(RtArray { meta, start, dims }) => {
-                let mut values = vec![*meta, *start];
-                values.extend(dims.iter().flat_map(|&d| [d.stride, d.len]));
-                values
+            RtVal::DynArray(RtArray { meta, start }) => {
+                vec![*meta, *start]
             }
         }
     }
@@ -79,10 +76,8 @@ impl RtVal {
         match (self, values) {
             (RtVal::Unit, []) => {}
             (RtVal::Primitive(var), [val]) => builder.def_var(*var, *val),
-            (RtVal::DynArray(arr), [meta, start, dim_vals @ ..]) => {
-                let (dim_slices, empty) = dim_vals.as_chunks::<2>();
-                assert!(empty.is_empty());
-                arr.define(builder, *meta, *start, dim_slices.into());
+            (RtVal::DynArray(arr), [meta, start]) => {
+                arr.define(builder, *meta, *start);
             }
             _ => panic!(),
         }
@@ -103,7 +98,7 @@ pub enum RtType {
     Primitive(Type),
     // Pointer,
     // Array { element: Box<RtType>, length: u32 },
-    DynArray(Box<RtType>, usize),
+    DynArray(Box<RtType>, Vec<DimVarKey>),
 }
 
 impl RtType {
@@ -117,9 +112,9 @@ impl RtType {
             //     layout.size *= *length;
             //     layout
             // }
-            RtType::DynArray(_rt_type, dims) => {
+            RtType::DynArray(_, _) => {
                 let mut ptr = Layout::of(pointer_type);
-                ptr.size *= 2 * (*dims) + 2;
+                ptr.size *= 2;
                 ptr
             }
         }
@@ -137,7 +132,7 @@ impl RtType {
             &RtType::Primitive(t) => vec![t],
             // RtType::Pointer => vec![pointer_type],
             // TODO: allow SOA
-            RtType::DynArray(_, dims) => vec![pointer_type; 2 + (*dims as usize) * 2],
+            RtType::DynArray(_, _) => vec![pointer_type; 2],
         }
     }
 
@@ -152,9 +147,7 @@ impl RtType {
         match (self, value) {
             (RtType::Unit, RtVal::Unit) => true,
             (RtType::Primitive(_), RtVal::Primitive(_)) => true,
-            (RtType::DynArray(_, ty_dims), RtVal::DynArray(RtArray { dims: val_dims, .. })) => {
-                *ty_dims == val_dims.len()
-            }
+            (RtType::DynArray(_, ty_dims), RtVal::DynArray(RtArray { .. })) => true,
             _ => false,
         }
     }
@@ -162,6 +155,13 @@ impl RtType {
     pub fn unwrap_prim(&self) -> Type {
         match self {
             &RtType::Primitive(ty) => ty,
+            _ => panic!(),
+        }
+    }
+
+    pub fn unwrap_arr(&self) -> (&RtType, &Vec<DimVarKey>) {
+        match self {
+            RtType::DynArray(ty, dims) => (&ty, dims),
             _ => panic!(),
         }
     }

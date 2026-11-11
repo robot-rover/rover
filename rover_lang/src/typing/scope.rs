@@ -23,21 +23,6 @@ pub struct ModScope<'ast> {
     pub globals: IndexVec<GlobalVarKey, ResolvedType>,
 }
 
-// #[derive(Debug, Clone, Copy)]
-// pub struct IdentKey(u32);
-//
-// #[derive(Debug, Clone, Copy)]
-// pub enum DimOrTypeKey {
-//     DimKey(DimKey),
-//     TypeKey(TypeKey),
-// }
-//
-// #[derive(Debug)]
-// pub struct IdentData {
-//     key: DimOrTypeKey,
-//     is_var: bool,
-// }
-
 #[derive(Clone, Debug)]
 pub enum IndexDelta {
     Reduce,
