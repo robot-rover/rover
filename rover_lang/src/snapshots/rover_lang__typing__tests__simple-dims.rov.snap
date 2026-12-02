@@ -46,6 +46,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims: []
@@ -83,6 +84,7 @@ functions:
                     scalar: String
                     dims: []
                   span: "#"
+              dims: []
           typ:
             scalar: Unit
             dims: []
@@ -139,6 +141,7 @@ functions:
                     dims:
                       - Constant: 2
                   span: "#"
+              dims: []
           typ:
             scalar: Integral
             dims:
@@ -181,6 +184,8 @@ functions:
                     dims:
                       - Constant: 3
                   span: "#"
+              dims:
+                - Constant: 3
           typ:
             scalar: Integral
             dims: []
@@ -193,6 +198,7 @@ functions:
                   - 2
                   - 0
               args: []
+              dims: []
           typ:
             scalar: Unit
             dims: []
@@ -216,6 +222,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims: []
@@ -226,24 +233,19 @@ functions:
       - - key: 2
           generics:
             - Integral
-          dims: []
         - start: 295
           end: 323
       - - key: 6
           generics:
             - Integral
-          dims:
-            - Constant: 3
         - start: 326
           end: 340
       - - key: 8
           generics: []
-          dims: []
         - start: 424
           end: 430
       - - key: 4
           generics: []
-          dims: []
         - start: 0
           end: 0
     children_contract_map:
@@ -312,6 +314,7 @@ functions:
                         TyVar: 0
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar:
                 TyVar: 0
@@ -354,16 +357,19 @@ functions:
           span: "#"
         - scalar: Integral
           dims:
-            - Variable: 0
+            - Variable:
+                Dim: 0
       - - name: b
           span: "#"
         - scalar: Integral
           dims:
-            - Variable: 0
+            - Variable:
+                Dim: 0
     ret_type:
       scalar: Integral
       dims:
-        - Variable: 0
+        - Variable:
+            Dim: 0
     body:
       - VarDef:
           is_val: true
@@ -383,7 +389,8 @@ functions:
                     typ:
                       scalar: Integral
                       dims:
-                        - Variable: 0
+                        - Variable:
+                            Dim: 0
                     span: "#"
                   - body:
                       Ident:
@@ -391,24 +398,28 @@ functions:
                     typ:
                       scalar: Integral
                       dims:
-                        - Variable: 0
+                        - Variable:
+                            Dim: 0
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims:
-                - Variable: 0
+                - Variable:
+                    Dim: 0
             span: "#"
-          slot: 2
+          slot: 3
       - Ret:
           key_span: "#"
           val:
             body:
               Ident:
-                Local: 2
+                Local: 3
             typ:
               scalar: Integral
               dims:
-                - Variable: 0
+                - Variable:
+                    Dim: 0
             span: "#"
     contracts: []
     callees: []
@@ -416,13 +427,18 @@ functions:
     locals:
       - scalar: Integral
         dims:
-          - Variable: 0
+          - Variable:
+              Dim: 0
       - scalar: Integral
         dims:
-          - Variable: 0
+          - Variable:
+              Dim: 0
+      - scalar: Integral
+        dims: []
       - scalar: Integral
         dims:
-          - Variable: 0
+          - Variable:
+              Dim: 0
     errors: []
   - name: zero
     is_pure: true
@@ -486,7 +502,8 @@ functions:
         - scalar:
             TyVar: 0
           dims:
-            - Variable: 0
+            - Variable:
+                Dim: 0
     ret_type:
       scalar:
         TyVar: 0
@@ -500,15 +517,16 @@ functions:
                 func:
                   Contract: 0
                 args: []
+                dims: []
             typ:
               scalar:
                 TyVar: 0
               dims: []
             span: "#"
-          slot: 1
+          slot: 2
       - ForLoop:
           key_span: "#"
-          var: 2
+          var: 3
           range:
             body:
               Range:
@@ -536,7 +554,7 @@ functions:
                 target:
                   body:
                     Ident:
-                      Local: 1
+                      Local: 2
                   typ:
                     scalar:
                       TyVar: 0
@@ -551,7 +569,7 @@ functions:
                       args:
                         - body:
                             Ident:
-                              Local: 1
+                              Local: 2
                           typ:
                             scalar:
                               TyVar: 0
@@ -567,13 +585,14 @@ functions:
                                   scalar:
                                     TyVar: 0
                                   dims:
-                                    - Variable: 0
+                                    - Variable:
+                                        Dim: 0
                                 span: "#"
                               indicies:
                                 - Single:
                                     body:
                                       Ident:
-                                        Local: 2
+                                        Local: 3
                                     typ:
                                       scalar: Integral
                                       dims: []
@@ -583,6 +602,7 @@ functions:
                               TyVar: 0
                             dims: []
                           span: "#"
+                      dims: []
                   typ:
                     scalar:
                       TyVar: 0
@@ -593,7 +613,7 @@ functions:
           val:
             body:
               Ident:
-                Local: 1
+                Local: 2
             typ:
               scalar:
                 TyVar: 0
@@ -630,7 +650,10 @@ functions:
       - scalar:
           TyVar: 0
         dims:
-          - Variable: 0
+          - Variable:
+              Dim: 0
+      - scalar: Integral
+        dims: []
       - scalar:
           TyVar: 0
         dims: []
@@ -652,19 +675,25 @@ functions:
           span: "#"
         - scalar: Rational
           dims:
-            - Variable: 0
-            - Variable: 1
+            - Variable:
+                Dim: 0
+            - Variable:
+                Dim: 1
       - - name: b
           span: "#"
         - scalar: Rational
           dims:
-            - Variable: 1
-            - Variable: 2
+            - Variable:
+                Dim: 1
+            - Variable:
+                Dim: 2
     ret_type:
       scalar: Rational
       dims:
-        - Variable: 0
-        - Variable: 2
+        - Variable:
+            Dim: 0
+        - Variable:
+            Dim: 2
     body:
       - VarDef:
           is_val: false
@@ -685,13 +714,15 @@ functions:
             typ:
               scalar: Rational
               dims:
-                - Variable: 0
-                - Variable: 2
+                - Variable:
+                    Dim: 0
+                - Variable:
+                    Dim: 2
             span: "#"
-          slot: 2
+          slot: 5
       - ForLoop:
           key_span: "#"
-          var: 3
+          var: 6
           range:
             body:
               Range:
@@ -717,7 +748,7 @@ functions:
           body:
             - ForLoop:
                 key_span: "#"
-                var: 4
+                var: 7
                 range:
                   body:
                     Range:
@@ -769,14 +800,16 @@ functions:
                                               typ:
                                                 scalar: Rational
                                                 dims:
-                                                  - Variable: 0
-                                                  - Variable: 1
+                                                  - Variable:
+                                                      Dim: 0
+                                                  - Variable:
+                                                      Dim: 1
                                               span: "#"
                                             indicies:
                                               - Single:
                                                   body:
                                                     Ident:
-                                                      Local: 3
+                                                      Local: 6
                                                   typ:
                                                     scalar: Integral
                                                     dims: []
@@ -787,7 +820,8 @@ functions:
                                         typ:
                                           scalar: Rational
                                           dims:
-                                            - Variable: 1
+                                            - Variable:
+                                                Dim: 1
                                         span: "#"
                                       - body:
                                           Indexed:
@@ -798,8 +832,10 @@ functions:
                                               typ:
                                                 scalar: Rational
                                                 dims:
-                                                  - Variable: 1
-                                                  - Variable: 2
+                                                  - Variable:
+                                                      Dim: 1
+                                                  - Variable:
+                                                      Dim: 2
                                               span: "#"
                                             indicies:
                                               - Sliced:
@@ -808,7 +844,7 @@ functions:
                                               - Single:
                                                   body:
                                                     Ident:
-                                                      Local: 4
+                                                      Local: 7
                                                   typ:
                                                     scalar: Integral
                                                     dims: []
@@ -816,18 +852,24 @@ functions:
                                         typ:
                                           scalar: Rational
                                           dims:
-                                            - Variable: 1
+                                            - Variable:
+                                                Dim: 1
                                         span: "#"
+                                    dims: []
                                 typ:
                                   scalar: Rational
                                   dims:
-                                    - Variable: 1
+                                    - Variable:
+                                        Dim: 1
                                 span: "#"
+                            dims:
+                              - Variable:
+                                  Dim: 1
                         typ:
                           scalar: Rational
                           dims: []
                         span: "#"
-                      slot: 5
+                      slot: 8
                   - Assign:
                       target:
                         body:
@@ -835,18 +877,20 @@ functions:
                             array:
                               body:
                                 Ident:
-                                  Local: 2
+                                  Local: 5
                               typ:
                                 scalar: Rational
                                 dims:
-                                  - Variable: 0
-                                  - Variable: 2
+                                  - Variable:
+                                      Dim: 0
+                                  - Variable:
+                                      Dim: 2
                               span: "#"
                             indicies:
                               - Single:
                                   body:
                                     Ident:
-                                      Local: 3
+                                      Local: 6
                                   typ:
                                     scalar: Integral
                                     dims: []
@@ -854,7 +898,7 @@ functions:
                               - Single:
                                   body:
                                     Ident:
-                                      Local: 4
+                                      Local: 7
                                   typ:
                                     scalar: Integral
                                     dims: []
@@ -879,18 +923,20 @@ functions:
                                     array:
                                       body:
                                         Ident:
-                                          Local: 2
+                                          Local: 5
                                       typ:
                                         scalar: Rational
                                         dims:
-                                          - Variable: 0
-                                          - Variable: 2
+                                          - Variable:
+                                              Dim: 0
+                                          - Variable:
+                                              Dim: 2
                                       span: "#"
                                     indicies:
                                       - Single:
                                           body:
                                             Ident:
-                                              Local: 3
+                                              Local: 6
                                           typ:
                                             scalar: Integral
                                             dims: []
@@ -898,7 +944,7 @@ functions:
                                       - Single:
                                           body:
                                             Ident:
-                                              Local: 4
+                                              Local: 7
                                           typ:
                                             scalar: Integral
                                             dims: []
@@ -909,11 +955,12 @@ functions:
                                 span: "#"
                               - body:
                                   Ident:
-                                    Local: 5
+                                    Local: 8
                                 typ:
                                   scalar: Rational
                                   dims: []
                                 span: "#"
+                            dims: []
                         typ:
                           scalar: Rational
                           dims: []
@@ -923,25 +970,24 @@ functions:
           val:
             body:
               Ident:
-                Local: 2
+                Local: 5
             typ:
               scalar: Rational
               dims:
-                - Variable: 0
-                - Variable: 2
+                - Variable:
+                    Dim: 0
+                - Variable:
+                    Dim: 2
             span: "#"
     contracts: []
     callees:
       - - key: 6
           generics:
             - Rational
-          dims:
-            - Variable: 1
         - start: 1008
           end: 1030
       - - key: 5
           generics: []
-          dims: []
         - start: 0
           end: 0
     children_contract_map:
@@ -957,16 +1003,28 @@ functions:
     locals:
       - scalar: Rational
         dims:
-          - Variable: 0
-          - Variable: 1
+          - Variable:
+              Dim: 0
+          - Variable:
+              Dim: 1
       - scalar: Rational
         dims:
-          - Variable: 1
-          - Variable: 2
+          - Variable:
+              Dim: 1
+          - Variable:
+              Dim: 2
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
       - scalar: Rational
         dims:
-          - Variable: 0
-          - Variable: 2
+          - Variable:
+              Dim: 0
+          - Variable:
+              Dim: 2
       - scalar: Integral
         dims: []
       - scalar: Integral
@@ -1100,6 +1158,7 @@ functions:
                       dims:
                         - Dynamic
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims:
@@ -1110,7 +1169,6 @@ functions:
     callees:
       - - key: 0
           generics: []
-          dims: []
         - start: 1243
           end: 1255
     children_contract_map:
@@ -1142,11 +1200,13 @@ functions:
           span: "#"
         - scalar: Integral
           dims:
-            - Variable: 0
+            - Variable:
+                Dim: 0
     ret_type:
       scalar: Integral
       dims:
-        - Variable: 0
+        - Variable:
+            Dim: 0
     body:
       - VarDef:
           is_val: false
@@ -1158,13 +1218,13 @@ functions:
               scalar: Boolean
               dims: []
             span: "#"
-          slot: 1
+          slot: 2
       - WhileLoop:
           key_span: "#"
           cond:
             body:
               Ident:
-                Local: 1
+                Local: 2
             typ:
               scalar: Boolean
               dims: []
@@ -1174,7 +1234,7 @@ functions:
                 target:
                   body:
                     Ident:
-                      Local: 1
+                      Local: 2
                   typ:
                     scalar: Boolean
                     dims: []
@@ -1190,7 +1250,7 @@ functions:
                   span: "#"
             - ForLoop:
                 key_span: "#"
-                var: 2
+                var: 3
                 range:
                   body:
                     Range:
@@ -1224,6 +1284,7 @@ functions:
                                   scalar: Integral
                                   dims: []
                                 span: "#"
+                            dims: []
                         typ:
                           scalar: Integral
                           dims: []
@@ -1258,13 +1319,14 @@ functions:
                                       typ:
                                         scalar: Integral
                                         dims:
-                                          - Variable: 0
+                                          - Variable:
+                                              Dim: 0
                                       span: "#"
                                     indicies:
                                       - Single:
                                           body:
                                             Ident:
-                                              Local: 2
+                                              Local: 3
                                           typ:
                                             scalar: Integral
                                             dims: []
@@ -1282,7 +1344,8 @@ functions:
                                       typ:
                                         scalar: Integral
                                         dims:
-                                          - Variable: 0
+                                          - Variable:
+                                              Dim: 0
                                       span: "#"
                                     indicies:
                                       - Single:
@@ -1297,7 +1360,7 @@ functions:
                                               args:
                                                 - body:
                                                     Ident:
-                                                      Local: 2
+                                                      Local: 3
                                                   typ:
                                                     scalar: Integral
                                                     dims: []
@@ -1309,6 +1372,7 @@ functions:
                                                     scalar: Integral
                                                     dims: []
                                                   span: "#"
+                                              dims: []
                                           typ:
                                             scalar: Integral
                                             dims: []
@@ -1317,6 +1381,7 @@ functions:
                                   scalar: Integral
                                   dims: []
                                 span: "#"
+                            dims: []
                         typ:
                           scalar: Boolean
                           dims: []
@@ -1334,13 +1399,14 @@ functions:
                                     typ:
                                       scalar: Integral
                                       dims:
-                                        - Variable: 0
+                                        - Variable:
+                                            Dim: 0
                                     span: "#"
                                   indicies:
                                     - Single:
                                         body:
                                           Ident:
-                                            Local: 2
+                                            Local: 3
                                         typ:
                                           scalar: Integral
                                           dims: []
@@ -1349,7 +1415,7 @@ functions:
                                 scalar: Integral
                                 dims: []
                               span: "#"
-                            slot: 3
+                            slot: 4
                         - Assign:
                             target:
                               body:
@@ -1361,13 +1427,14 @@ functions:
                                     typ:
                                       scalar: Integral
                                       dims:
-                                        - Variable: 0
+                                        - Variable:
+                                            Dim: 0
                                     span: "#"
                                   indicies:
                                     - Single:
                                         body:
                                           Ident:
-                                            Local: 2
+                                            Local: 3
                                         typ:
                                           scalar: Integral
                                           dims: []
@@ -1387,7 +1454,8 @@ functions:
                                     typ:
                                       scalar: Integral
                                       dims:
-                                        - Variable: 0
+                                        - Variable:
+                                            Dim: 0
                                     span: "#"
                                   indicies:
                                     - Single:
@@ -1402,7 +1470,7 @@ functions:
                                             args:
                                               - body:
                                                   Ident:
-                                                    Local: 2
+                                                    Local: 3
                                                 typ:
                                                   scalar: Integral
                                                   dims: []
@@ -1414,6 +1482,7 @@ functions:
                                                   scalar: Integral
                                                   dims: []
                                                 span: "#"
+                                            dims: []
                                         typ:
                                           scalar: Integral
                                           dims: []
@@ -1433,7 +1502,8 @@ functions:
                                     typ:
                                       scalar: Integral
                                       dims:
-                                        - Variable: 0
+                                        - Variable:
+                                            Dim: 0
                                     span: "#"
                                   indicies:
                                     - Single:
@@ -1448,7 +1518,7 @@ functions:
                                             args:
                                               - body:
                                                   Ident:
-                                                    Local: 2
+                                                    Local: 3
                                                 typ:
                                                   scalar: Integral
                                                   dims: []
@@ -1460,6 +1530,7 @@ functions:
                                                   scalar: Integral
                                                   dims: []
                                                 span: "#"
+                                            dims: []
                                         typ:
                                           scalar: Integral
                                           dims: []
@@ -1472,7 +1543,7 @@ functions:
                             value:
                               body:
                                 Ident:
-                                  Local: 3
+                                  Local: 4
                               typ:
                                 scalar: Integral
                                 dims: []
@@ -1481,7 +1552,7 @@ functions:
                             target:
                               body:
                                 Ident:
-                                  Local: 1
+                                  Local: 2
                               typ:
                                 scalar: Boolean
                                 dims: []
@@ -1506,7 +1577,8 @@ functions:
             typ:
               scalar: Integral
               dims:
-                - Variable: 0
+                - Variable:
+                    Dim: 0
             span: "#"
     contracts: []
     callees: []
@@ -1514,7 +1586,10 @@ functions:
     locals:
       - scalar: Integral
         dims:
-          - Variable: 0
+          - Variable:
+              Dim: 0
+      - scalar: Integral
+        dims: []
       - scalar: Boolean
         dims: []
       - scalar: Integral
@@ -1567,10 +1642,12 @@ functions:
                               scalar: String
                               dims: []
                             span: "#"
+                        dims: []
                     typ:
                       scalar: Boolean
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []

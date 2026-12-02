@@ -4,7 +4,7 @@ use std::assert_matches;
 use std::ffi::CString;
 
 use cranelift_codegen::ir::{Block, FuncRef, InstBuilder, MemFlagsData, TrapCode, Value};
-use cranelift_frontend::FunctionBuilder;
+use cranelift_frontend::{FunctionBuilder, Variable};
 use cranelift_jit::JITModule;
 use cranelift_module::{DataDescription, FuncId, Module};
 
@@ -13,8 +13,7 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    runtime::{RuntimeCache, RuntimeFn},
-    type_lowering::{BOOLEAN, FALSE, INTEGRAL, TRUE},
+    runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, FALSE, INTEGRAL, RtDim, RtTyDim, TRUE},
 };
 use crate::{
     codegen::{
@@ -161,10 +160,9 @@ impl<'a> FunctionTranslator<'a> {
             ir::Instr::Alloc { lengths, dest } => self.allocate_buffer(lengths, *dest),
             &ir::Instr::Index {
                 arr,
-                dim,
                 index,
                 dest,
-            } => self.index(arr, dim, index, dest),
+            } => self.index(arr, index, dest),
             &ir::Instr::Move { src, dest } => {
                 assert_eq!(self.function.places[src], self.function.places[dest]);
                 let src_vars = self.vars[src].to_vars();
@@ -174,12 +172,19 @@ impl<'a> FunctionTranslator<'a> {
                     self.builder.def_var(dest_var, val);
                 }
             }
-            &ir::Instr::Len { arr, dim, dest } => {
-                let RtVal::DynArray(arr) = &self.vars[arr] else {
+            &ir::Instr::DynLen { arr, dim, dest } => {
+                let RtVal::DynArray(arr_val) = &self.vars[arr] else {
                     panic!()
                 };
-                // let val = self.builder.use_var(arr.dims[dim].len);
-                let val = todo!("Use Len var");
+                let RtType::DynArray(elem_ty, dims_ty) = &self.function.types[self.function.places[arr]] else {
+                    panic!()
+                };
+                let ty_dim = dims_ty[dim];
+                let val_dim = arr_val.dims[dim];
+                let val = match (ty_dim, val_dim) {
+                    (RtTyDim::Dynamic, RtDim::Dynamic(place)) => self.builder.use_var(place),
+                    _ => panic!(),
+                };
                 self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             }
             &ir::Instr::Assert(cond) => {
@@ -230,7 +235,7 @@ impl<'a> FunctionTranslator<'a> {
                 // Meta is a null pointer since this is not GC'd memory
                 let meta = self.builder.ins().iconst(pointer, 0);
                 let start = self.builder.ins().symbol_value(pointer, global);
-                arr.define(&mut self.builder, meta, start);
+                arr.define(&mut self.builder, meta, start, &[]);
             }
         }
     }
@@ -324,11 +329,11 @@ impl<'a> FunctionTranslator<'a> {
         let RtVal::DynArray(arr) = &self.vars[dest] else {
             panic!()
         };
-        arr.define(&mut self.builder, start, start);
+        arr.define(&mut self.builder, start, start, &lengths);
     }
 
-    fn index(&mut self, arr: PlaceKey, dim: usize, index: ir::Index, dest: PlaceKey) {
-        let RtType::DynArray(src_ty, _) = &self.function.types[self.function.places[arr]] else {
+    fn index(&mut self, arr: PlaceKey, index: PlaceKey, dest: PlaceKey) {
+        let RtType::DynArray(src_ty, src_dims) = &self.function.types[self.function.places[arr]] else {
             panic!()
         };
         let RtType::DynArray(dest_ty, _) = &self.function.types[self.function.places[dest]] else {
@@ -336,52 +341,40 @@ impl<'a> FunctionTranslator<'a> {
         };
         assert!(src_ty == dest_ty);
 
-        let RtVal::DynArray(arr) = &self.vars[arr] else {
+        let RtVal::DynArray(arr) = self.vars[arr].clone() else {
             panic!()
         };
-        let RtVal::DynArray(dest_arr) = &self.vars[dest] else {
+        let RtVal::DynArray(dest_arr) = self.vars[dest].clone() else {
             panic!()
         };
-        let pointer_type = self.module.target_config().pointer_type();
-        match index {
-            ir::Index::Select(place_key) => {
-                todo!("assert!(dim < arr.dims.len());");
-                // match &arr.dims[..] {
-                //     [] => unreachable!(),
-                //     // [idx] => {
-                //     //     let meta = self.builder.use_var(arr.meta);
-                //     //     let start = self.builder.use_var(arr.start);
-                //     //     let stride = self.builder.use_var(idx.stride);
-                //     //     let elem_bytes = dest_ty.unwrap_prim().bytes();
-                //     //     let byte_stride = self.builder.ins().imul_imm_u(stride, elem_bytes as i64);
-                //     //     let index = self.builder.use_var(self.vars[place_key].unwrap_prim());
-                //     //     let offset = self.builder.ins().imul(byte_stride, index);
-                //     //     let new_start = self.builder.ins().iadd(start, offset);
-                //     //     dest_arr.define(&mut self.builder, meta, new_start, vec![]);
-                //     // }
-                //     _ => todo!(),
-                // }
+        let dim_vals = arr.dims.iter().zip_eq(src_dims).skip(1).map(|(&dim, &ty_dim)| {
+            self.get_dim_val(dim, ty_dim)
+        }).collect_vec();
+        let stride = dim_vals.into_iter().reduce(|lhs, rhs| {
+            self.builder.ins().imul(lhs, rhs)
+        }).unwrap();
+        match &arr.dims[..] {
+            [] => unreachable!(),
+            [dim] => {
+                let meta = self.builder.use_var(arr.meta);
+                let start = self.builder.use_var(arr.start);
+                let elem_bytes = dest_ty.unwrap_prim().bytes();
+                let byte_stride = self.builder.ins().imul_imm_u(stride, elem_bytes as i64);
+                let index = self.get_dim_val(*dim, src_dims[0]);
+                let offset = self.builder.ins().imul(byte_stride, index);
+                let new_start = self.builder.ins().iadd(start, offset);
+                dest_arr.define(&mut self.builder, meta, new_start, &[]);
             }
-            ir::Index::Slice(None, None) => {}
-            ir::Index::Slice(_start, _end) => todo!(),
-            ir::Index::Broadcast => {
-                todo!("assert!(dest_arr.dims.len() == arr.dims.len() + 1);");
-                // let meta = self.builder.use_var(arr.meta);
-                // let start = self.builder.use_var(arr.start);
-                // let mut dims = arr
-                //     .dims
-                //     .iter()
-                //     .map(|rd| {
-                //         let stride = self.builder.use_var(rd.stride);
-                //         let len = self.builder.use_var(rd.len);
-                //         [len, stride]
-                //     })
-                //     .collect_vec();
-                // let one = self.builder.ins().iconst(pointer_type, 1);
-                // let zero = self.builder.ins().iconst(pointer_type, 0);
-                // dims.insert(dim, [zero, one]);
-                // dest_arr.define(&mut self.builder, meta, start, dims);
-            }
+            _ => todo!(),
+        }
+    }
+
+    fn get_dim_val(&mut self, dim: RtDim<Variable>, ty_dim: RtTyDim) -> Value {
+        match (dim, ty_dim) {
+            (RtDim::Static, RtTyDim::Place(pk)) => self.builder.use_var(self.vars[pk].unwrap_prim()),
+            (RtDim::Static, RtTyDim::Const(n)) => self.builder.ins().iconst(INTEGRAL, n as i64),
+            (RtDim::Dynamic(pk), RtTyDim::Dynamic) => self.builder.use_var(pk),
+            _ => panic!(),
         }
     }
 }

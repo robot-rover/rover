@@ -27,6 +27,7 @@ functions:
                     scalar: String
                     dims: []
                   span: "#"
+              dims: []
           typ:
             scalar: Unit
             dims: []

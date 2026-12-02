@@ -1,29 +1,41 @@
-use std::{fmt::{Debug, Display}, sync::atomic::AtomicBool};
+use std::{fmt, sync::atomic::AtomicBool};
 
 use owo_colors::{OwoColorize, Stream::Stdout, colors::css::DimGrey};
 
-use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Index, Instr, Literal, Program, TermInstr}, type_lowering::RtType}, indices::PlaceKey};
+use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Instr, Literal, Program, TermInstr}, type_lowering::{RtTyDim, RtType}}, indices::PlaceKey};
 
 pub static ENABLE_COLORS: AtomicBool = AtomicBool::new(false);
 
-impl Debug for RtType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
+struct FmtType<'a>(&'a Function, &'a RtType);
+impl<'a> fmt::Display for FmtType<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
+        match self.1 {
             RtType::Unit => write!(f, "()"),
             RtType::Primitive(prim) => write!(f, "{}", prim),
-            RtType::DynArray(rt_type, n_dims) => {
-                if *n_dims > 0 {
-                    write!(f, "{:?}[{}]", rt_type, n_dims)
+            RtType::DynArray(rt_type, dims) => {
+                if !dims.is_empty() {
+                    write!(f, "{}[", FmtType(self.0, rt_type))?;
+                    for (idx, &dim) in dims.iter().enumerate() {
+                        match dim {
+                            RtTyDim::Place(pk) => write!(f, "{}", FmtPlace(self.0, pk)),
+                            RtTyDim::Const(c) => write!(f, "{}", c),
+                            RtTyDim::Dynamic => write!(f, "."),
+                        }?;
+                        if idx + 1 < dims.len() {
+                            write!(f, ", ");
+                        }
+                    }
+                    write!(f, "]")
                 } else {
-                    write!(f, "&{:?}", rt_type)
+                    write!(f, "&{}", FmtType(self.0, rt_type))
                 }
             },
         }
     }
 }
 
-impl Display for Immediate {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for Immediate {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match *self {
             Immediate::Int(i) => write!(f, "{i}"),
             Immediate::Float(r) => write!(f, "{r}"),
@@ -33,26 +45,26 @@ impl Display for Immediate {
     }
 }
 
-impl Display for Literal {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for Literal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         let Literal::String(s) = self;
         write!(f, "\"{}\"", s)
     }
 }
 
 struct FmtPlace<'a>(&'a Function, PlaceKey);
-impl<'a> Display for FmtPlace<'a> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<'a> fmt::Display for FmtPlace<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         if ENABLE_COLORS.load(std::sync::atomic::Ordering::Relaxed) {
-            write!(f, "p{}{}{:?}", self.1.raw(), ": ".fg::<DimGrey>(), self.0.types[self.0.places[self.1]].fg::<DimGrey>())
+            write!(f, "p{}{}{}", self.1.raw(), ": ".fg::<DimGrey>(), FmtType(self.0, &self.0.types[self.0.places[self.1]]).fg::<DimGrey>())
         } else {
-            write!(f, "p{}: {:?}", self.1.raw(), self.0.types[self.0.places[self.1]])
+            write!(f, "p{}: {}", self.1.raw(), FmtType(self.0, &self.0.types[self.0.places[self.1]]))
         }
     }
 }
 
-impl Display for CallTarget {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for CallTarget {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CallTarget::Builtin(builtin) => write!(f, "{}", builtin),
             // TODO: make this better w/ a reference to Program
@@ -61,8 +73,8 @@ impl Display for CallTarget {
     }
 }
 
-impl Display for Builtin {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for Builtin {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match *self {
             Builtin::Print => write!(f, "write"),
             Builtin::BinaryNumeric { kind, integral } => {
@@ -95,25 +107,9 @@ impl Display for Builtin {
     }
 }
 
-struct FmtIndex<'a>(&'a Function, Index);
-impl<'a> Display for FmtIndex<'a> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self.1 {
-            Index::Select(place_key) => write!(f, "{}", FmtPlace(self.0, place_key)),
-            Index::Slice(start, stop) => {
-                if let Some(start) = start { write!(f, "{}", FmtPlace(self.0, start))?; }
-                write!(f, ":")?;
-                if let Some(stop) = stop { write!(f, "{}", FmtPlace(self.0, stop))?; }
-                Ok(())
-            }
-            Index::Broadcast => write!(f, "."),
-        }
-    }
-}
-
 struct FmtInstr<'a>(&'a Function, &'a Instr);
-impl<'a> Display for FmtInstr<'a> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<'a> fmt::Display for FmtInstr<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match self.1 {
             Instr::Constant(ck, pk)
                 => write!(f, "{} <- {} (c{})", FmtPlace(self.0, *pk), self.0.constants[*ck], ck.raw()),
@@ -149,14 +145,11 @@ impl<'a> Display for FmtInstr<'a> {
                 }
                 Ok(())
             }
-            Instr::Index { arr, dim, index, dest } => {
+            Instr::Index { arr, index, dest } => {
                 write!(f, "{} <- ({})[", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr))?;
-                for _ in 0..*dim {
-                    write!(f, ":, ")?;
-                }
-                write!(f, "{}]", FmtIndex(self.0, *index))
+                write!(f, "{}]", FmtPlace(self.0, *index))
             }
-            Instr::Len { arr, dim, dest }
+            Instr::DynLen { arr, dim, dest }
                 => write!(f, "{} <- len({}, {})", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr), *dim),
             Instr::Assert(pk) => write!(f, "assert {}", FmtPlace(self.0, *pk)),
         }
@@ -164,8 +157,8 @@ impl<'a> Display for FmtInstr<'a> {
 }
 
 struct FmtTerm<'a>(&'a Function, &'a TermInstr);
-impl<'a> Display for FmtTerm<'a> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl<'a> fmt::Display for FmtTerm<'a> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match self.1 {
             TermInstr::Return => write!(f, "ret"),
             TermInstr::Jump(block_key) => write!(f, "jmp B{}", block_key.raw()),
@@ -176,17 +169,17 @@ impl<'a> Display for FmtTerm<'a> {
     }
 }
 
-impl Display for Function {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Display for Function {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         let kw = if self.is_pure { "func" } else { "proc" };
         write!(f, "{} {}(", kw, self.name)?;
         for (idx, (arg_name, arg_tk)) in self.args.iter().enumerate() {
-            write!(f, "{}: {:?}", arg_name.name, self.types[*arg_tk])?;
+            write!(f, "{}: {}", arg_name.name, FmtType(self, &self.types[*arg_tk]))?;
             if idx + 1 < self.args.len() {
                 write!(f, ", ")?;
             }
         }
-        write!(f, ") -> {:?}", self.types[self.ret_type])?;
+        write!(f, ") -> {}", FmtType(self, &self.types[self.ret_type]))?;
         if f.alternate() {
             writeln!(f, "{{")?;
             if !self.constants.is_empty() {

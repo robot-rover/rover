@@ -45,6 +45,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []
@@ -90,6 +91,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []
@@ -148,10 +150,12 @@ functions:
                                       scalar: Integral
                                       dims: []
                                     span: "#"
+                                dims: []
                             typ:
                               scalar: Integral
                               dims: []
                             span: "#"
+                        dims: []
                     typ:
                       scalar: Integral
                       dims: []
@@ -186,14 +190,17 @@ functions:
                                       scalar: Integral
                                       dims: []
                                     span: "#"
+                                dims: []
                             typ:
                               scalar: Integral
                               dims: []
                             span: "#"
+                        dims: []
                     typ:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims: []
@@ -202,12 +209,10 @@ functions:
     callees:
       - - key: 0
           generics: []
-          dims: []
         - start: 76
           end: 86
       - - key: 0
           generics: []
-          dims: []
         - start: 89
           end: 99
     children_contract_map:
@@ -277,6 +282,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []
@@ -297,6 +303,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -317,6 +324,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -361,6 +369,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []
@@ -381,6 +390,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -419,6 +429,7 @@ functions:
                             scalar: Integral
                             dims: []
                           span: "#"
+                      dims: []
                   typ:
                     scalar: Integral
                     dims: []
@@ -438,6 +449,7 @@ functions:
                     scalar: String
                     dims: []
                   span: "#"
+              dims: []
           typ:
             scalar: Unit
             dims: []
@@ -459,6 +471,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Integral
               dims: []
@@ -511,6 +524,7 @@ functions:
                       scalar: Integral
                       dims: []
                     span: "#"
+                dims: []
             typ:
               scalar: Boolean
               dims: []
@@ -531,6 +545,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -569,6 +584,7 @@ functions:
                             scalar: Integral
                             dims: []
                           span: "#"
+                      dims: []
                   typ:
                     scalar: Integral
                     dims: []
@@ -599,6 +615,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -630,6 +647,7 @@ functions:
                           scalar: String
                           dims: []
                         span: "#"
+                    dims: []
                 typ:
                   scalar: Unit
                   dims: []
@@ -639,7 +657,6 @@ functions:
     callees:
       - - key: 0
           generics: []
-          dims: []
         - start: 279
           end: 285
     children_contract_map:

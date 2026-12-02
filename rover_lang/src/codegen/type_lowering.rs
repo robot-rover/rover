@@ -9,15 +9,29 @@ use crate::{Dim, ResolvedType, Scalar, VariableRef, codegen::ir::translate::{Fun
 pub enum RtTyDim {
     Place(PlaceKey),
     Const(u32),
-    // Put the dynamic length place here?
     Dynamic,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RtDim<V> {
+    Static,
+    Dynamic(V),
+}
+
+impl<V> RtDim<V> {
+    fn to_op(self) -> Option<V> {
+        match self {
+            RtDim::Static => None,
+            RtDim::Dynamic(v) => Some(v),
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 pub struct RtArray {
     pub meta: Variable,
     pub start: Variable,
-    pub dims: Vec<Variable>,
+    pub dims: Vec<RtDim<Variable>>,
 }
 
 impl RtArray {
@@ -26,12 +40,12 @@ impl RtArray {
         builder: &mut FunctionBuilder,
         meta: Value,
         start: Value,
-        dims: Vec<Value>,
+        dims: &[Value],
     ) {
         builder.def_var(self.meta, meta);
         builder.def_var(self.start, start);
-        for (len_var, len) in self.dims.iter().cloned().zip_eq(dims) {
-            builder.def_var(len_var, len);
+        for (var, &val) in self.dims.iter().cloned().filter_map(RtDim::to_op).zip_eq(dims) {
+            builder.def_var(var, val);
         }
     }
 }
@@ -54,10 +68,10 @@ impl RtVal {
                 let dims = ty_dims.iter()
                     .map(|d| {
                         match d {
-                            RtTyDim::Dynamic => Some(builder.declare_var(pointer_type)),
-                            _ => None,
+                            RtTyDim::Dynamic => RtDim::Dynamic(builder.declare_var(pointer_type)),
+                            _ => RtDim::Static,
                         }
-                    }).flatten()
+                    })
                     .collect();
                 RtVal::DynArray(RtArray { meta, start, dims })
             }
@@ -70,7 +84,10 @@ impl RtVal {
             &RtVal::Primitive(var) => vec![var],
             RtVal::DynArray(RtArray { meta, start, dims }) => {
                 let mut vals = vec![*meta, *start];
-                vals.extend(dims.iter());
+                vals.extend(dims.iter().filter_map(|&d| match d {
+                    RtDim::Dynamic(v) => Some(v),
+                    RtDim::Static => None,
+                }));
                 vals
             }
         }
@@ -81,7 +98,7 @@ impl RtVal {
             (RtVal::Unit, []) => {}
             (RtVal::Primitive(var), [val]) => builder.def_var(*var, *val),
             (RtVal::DynArray(arr), [meta, start, rest @ ..]) => {
-                arr.define(builder, *meta, *start, rest.into());
+                arr.define(builder, *meta, *start, rest);
             }
             _ => panic!(),
         }
@@ -96,7 +113,7 @@ impl RtVal {
     }
 }
 
-#[derive(Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RtType {
     Unit,
     Primitive(Type),

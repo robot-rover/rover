@@ -21,6 +21,10 @@ pub const INTEGER_ADD: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
     kind: BinaryNumeric::Add,
     integral: true,
 });
+pub const INTEGER_MULT: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
+    kind: BinaryNumeric::Multiply,
+    integral: true,
+});
 pub const INTEGER_LT: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
     kind: BinaryNumeric::Compare {
         kind: CompareKind::Less,
@@ -35,6 +39,13 @@ pub const INTEGER_EQ: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
     },
     integral: true,
 });
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum RtIndex {
+    Broadcast(PlaceKey),
+    Slice(PlaceKey, PlaceKey),
+    Select(PlaceKey),
+}
 
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -224,6 +235,12 @@ impl<'a> FunctionTranslator<'a> {
         self.push(Instr::Immediate(imm.into(), place));
     }
 
+    fn imm_new<T: ToRtType, I: Into<Immediate>>(&mut self, ty: &T, imm: I) -> PlaceKey {
+        let place = self.place(ty);
+        self.push(Instr::Immediate(imm.into(), place));
+        place
+    }
+
     fn translate_expr_new(&mut self, expr: &tst::Expression) -> PlaceKey {
         let dest = self.place(&expr.typ);
         self.translate_expr(expr, dest);
@@ -321,6 +338,24 @@ impl<'a> FunctionTranslator<'a> {
         }
     }
 
+    fn dim_to_len(&mut self, rt_ty_dim: RtTyDim, if_dyn: Option<(PlaceKey, usize)>) -> PlaceKey {
+        match rt_ty_dim {
+            RtTyDim::Place(place_key) => {
+                place_key
+            },
+            RtTyDim::Const(c) => {
+                self.imm_new(&Scalar::Integral, c as i64)
+            },
+            // TODO: better error message here
+            RtTyDim::Dynamic => {
+                let (arr, dim) = if_dyn.unwrap();
+                let len = self.place(&Scalar::Integral);
+                self.push(Instr::DynLen { arr, dim, dest: len });
+                len
+            },
+        }
+    }
+
     fn translate_indexed(&mut self, indexed: &tst::Indexed, dest: PlaceKey) {
         let ty = &indexed.array.typ;
         let elem_ty = ty.scalar.to_rt_type(&self);
@@ -328,9 +363,9 @@ impl<'a> FunctionTranslator<'a> {
 
         // TODO: handle indexing to a scalar
         let (dest_dims, dest_indirect) = match self.types.get(self.places[dest]) {
-            RtType::Unit => return,
+            RtType::Unit => todo!(),
             RtType::Primitive(_) => (Vec::new(), false),
-            RtType::DynArray(rt_type, rt_ty_dims) => (rt_ty_dims.clone(), true),
+            RtType::DynArray(_rt_type, rt_ty_dims) => (rt_ty_dims.clone(), true),
         };
 
         let (elem_ty, arr_dims) = self.types.get(self.places[arr]).unwrap_arr();
@@ -338,50 +373,67 @@ impl<'a> FunctionTranslator<'a> {
         let arr_dims = arr_dims.clone();
 
         let mut arr_dim = 0;
-        let mut result_dims = Vec::new();
-        let output_dims = indexed.indicies.iter().map(|index| match index {
-            tst::Index::Broadcast => {
-                result_dims.push(dest_dims[result_dims.len()]);
-            },
-            tst::Index::Single(index) => {
-                arr_dim += 1;
-            },
-            tst::Index::Sliced(None, None) => {
-                result_dims.push(arr_dims[arr_dim]);
-                arr_dim += 1;
+        let mut output_dims = Vec::new();
+        let mut indices = indexed.indicies.iter().map(|index| {
+            match index {
+                tst::Index::Broadcast => {
+                    let dim = dest_dims[output_dims.len()];
+                    let len = self.dim_to_len(dim, None);
+                    output_dims.push(len);
+                    RtIndex::Broadcast(len)
+                },
+                tst::Index::Single(index) => {
+                    arr_dim += 1;
+                    let place = self.translate_expr_new(index);
+                    RtIndex::Select(place)
+                },
+                // TODO: maybe handle None,None special (since the dim is guaranteed to match)
+                tst::Index::Sliced(start_expr, end_expr) => {
+                    let start = self.place(&Scalar::Integral);
+                    if let Some(expr) = start_expr {
+                        self.translate_expr(expr, start);
+                    } else {
+                        self.imm(start, 0i64);
+                    }
+
+                    let length = self.dim_to_len(arr_dims[arr_dim], Some((arr, arr_dim)));
+                    let end = self.place(&Scalar::Integral);
+                    if let Some(expr) = end_expr {
+                        self.translate_expr(expr, end);
+                    } else {
+                        self.push(Instr::Move { src: length, dest: end });
+                    }
+                    let sliced_length = self.place(&Scalar::Integral);
+                    self.push(Instr::Call { func: INTEGER_SUB, args: vec![end, start], dest: sliced_length });
+
+                    output_dims.push(sliced_length);
+
+                    arr_dim += 1;
+                    RtIndex::Slice(start, end)
+                },
             }
-            tst::Index::Sliced(start_expr, end_expr) => {
-                let start = self.place(&Scalar::Integral);
-                if let Some(expr) = start_expr {
-                    self.translate_expr(expr, start);
-                } else {
-                    self.push(Instr::Immediate(Immediate::Int(0), start));
-                }
-
-                let length = match arr_dims[arr_dim] {
-                    RtTyDim::Place(place_key) => place_key,
-                    RtTyDim::Const(n) => {
-                        let place = self.place(&Scalar::Integral);
-                        self.push(Instr::Immediate(Immediate::Int(n as i64), place));
-                        place
-
-                    },
-                    RtTyDim::Dynamic => {
-                        let place = self.place(&Scalar::Integral);
-                        self.push(Instr::DynLen { arr, dim: arr_dim, dest: place });
-                        place
-                    },
-                };
-                let end = self.place(&Scalar::Integral);
-                if let Some(expr) = end_expr {
-                    self.translate_expr(expr, end);
-                } else {
-                    self.push(Instr::Move { src: length, dest: end });
-                }
-                let length = self.place(&Scalar::Integral);
-                self.push(Instr::Call { func: INTEGER_SUB, args: vec![end, start], dest: length });
-            },
         }).collect_vec();
+
+        for (idx, &pass_dim) in arr_dims.iter().enumerate().skip(arr_dim) {
+            let length = self.dim_to_len(pass_dim, Some((arr, idx)));
+            output_dims.push(length);
+            indices.push(RtIndex::Slice(self.imm_new(&Scalar::Integral, 0i64), length));
+        }
+
+        // Length checks
+        for (dest_dim, &out_dim) in dest_dims.iter().cloned().zip_eq(&output_dims) {
+            // TODO: this is missing some automatic constant check passes since it is always a place
+            self.translate_length_check(dest_dim, RtTyDim::Place(out_dim));
+        }
+
+        let prod = output_dims.iter().cloned().reduce(|lhs, rhs| {
+            let dest = self.place(&Scalar::Integral);
+            self.push(Instr::Call { func: INTEGER_MULT, args: vec![lhs, rhs], dest });
+            dest
+        }).unwrap();
+        self.push(Instr::Alloc { lengths: output_dims, dest });
+        let flat = self.place(&RtType::DynArray(elem_ty.clone().into(), vec![RtTyDim::Place(prod)]));
+        self.push(Instr::Move { src: dest, dest: flat });
 
         // Special case for starting from a scalar
         // Assuming we are setting up for a broadcast
@@ -395,46 +447,45 @@ impl<'a> FunctionTranslator<'a> {
             self.push(Instr::Store { src: elem, arr });
         };
 
-        let mut dim = 0;
-        let mut n_dims = ty.get_dims().len() as i32;
-        let result_dims = Vec::new();
-        for index in &indexed.indicies {
-            println!("Indexing into {:?}", self.types.get(self.places[arr]));
-            let (total_delta, index, current_delta) = match index {
-                tst::Index::Single(expr) => {
-                    let idx_val = self.translate_expr_new(expr);
-                    (-1, Index::Select(idx_val), 0)
-                    // rt_ty.1 -= 1;
-                    // let new_arr = self.place(&ty);
-                    // let index = Index::Select(idx_val);
-                    // self.push(Instr::Index { arr, dim: dim_idx, index, dest: new_arr});
-                }
-                // TODO: skip if both are none?
-                tst::Index::Sliced(start, end) => {
-                    let start_val =
-                        start.as_ref().map(|expr| self.translate_expr_new(expr));
-                    let end_val = end.as_ref().map(|expr| self.translate_expr_new(expr));
-                    let index = Index::Slice(start_val, end_val);
-                    todo!("(0, index, 1)")
-                }
-                tst::Index::Broadcast => todo!("(1, Index::Broadcast, 1)"),
-            };
-            n_dims += total_delta;
-            let new_arr = self.place(&RtType::DynArray(
-                elem_ty.clone().into(),
-                // TODO: this only works if there aren't any sliced or broadcast
+        let flat_idx = self.imm_new(&Scalar::Integral, 0i64);
+        self.translate_indexed_inner(arr, &indices, &arr_dims, flat, flat_idx, elem_ty);
+    }
 
-            ));
-            self.push(Instr::Index {
-                arr,
-                dim,
-                index,
-                dest: new_arr,
-            });
-            arr = new_arr;
-            dim += current_delta;
+    fn translate_indexed_inner(&mut self, arr: PlaceKey, indices: &[RtIndex], arr_dims: &[RtTyDim], flat: PlaceKey, flat_idx: PlaceKey, elem_ty: RtType) {
+        if let [next_idx, rest @ ..] = indices {
+            match *next_idx {
+                RtIndex::Broadcast(end_var) => {
+                    let loop_var = self.imm_new(&Scalar::Integral, 0i64);
+                    self.translate_arange(loop_var, end_var, |ft| {
+                        ft.translate_indexed_inner(arr, rest, arr_dims, flat, flat_idx, elem_ty);
+                        false
+                    });
+                },
+                RtIndex::Slice(start, end) => {
+                    let inner_arr_ty = RtType::DynArray(elem_ty.clone().into(), arr_dims[1..].to_vec());
+                    let inner_arr = self.place(&inner_arr_ty);
+                    self.translate_arange(start, end, |ft| {
+                        ft.push(Instr::Index { arr, index: start, dest: inner_arr });
+                        ft.translate_indexed_inner(arr, rest, &arr_dims[1..], flat, flat_idx, elem_ty);
+                        false
+                    });
+                },
+                RtIndex::Select(select) => {
+                    let inner_arr_ty = RtType::DynArray(elem_ty.clone().into(), arr_dims[1..].to_vec());
+                    let inner_arr = self.place(&inner_arr_ty);
+                    self.push(Instr::Index{ arr, index: select, dest: inner_arr });
+                    self.translate_indexed_inner(inner_arr, rest, &arr_dims[1..], flat, flat_idx, elem_ty);
+                },
+            }
+        } else {
+            let temp = self.place(&elem_ty);
+            self.push(Instr::Load { arr, dest: temp });
+            let flat_ptr = self.place(&RtType::DynArray(elem_ty.clone().into(), vec![]));
+            self.push(Instr::Index { arr: flat, index: flat_idx, dest: flat_ptr });
+            self.push(Instr::Store { src: temp, arr: flat_ptr });
+            let one = self.imm_new(&Scalar::Integral, 1i64);
+            self.push(Instr::Call { func: INTEGER_ADD, args: vec![flat_idx, one], dest: flat_idx });
         }
-        self.push(Instr::Move { src: arr, dest });
     }
 
     fn translate_lit(&mut self, lit: &tst::Literal, dest: PlaceKey) {
@@ -455,8 +506,7 @@ impl<'a> FunctionTranslator<'a> {
                 };
                 assert_eq!(dims.get(0), Some(&RtTyDim::Const(elements.len().try_into().unwrap())));
 
-                let top_len = self.place(&Scalar::Integral);
-                self.imm(top_len, elements.len());
+                let top_len = self.imm_new(&Scalar::Integral, elements.len());
                 let lengths = vec![top_len];
                 self.push(Instr::Alloc { lengths, dest });
 
@@ -464,11 +514,9 @@ impl<'a> FunctionTranslator<'a> {
                 let ptr = self.place(&RtType::DynArray(elem_rt_ty, vec![]));
                 for (idx, element_expr) in elements.iter().enumerate() {
                     self.imm(index_val, idx);
-                    let index = Index::Select(index_val);
                     self.push(Instr::Index {
                         arr: dest,
-                        dim: 0,
-                        index,
+                        index: index_val,
                         dest: ptr,
                     });
                     let elem = self.translate_expr_new(element_expr);
@@ -526,96 +574,96 @@ impl<'a> FunctionTranslator<'a> {
     }
 
     fn translate_vector_call(&mut self, func: CallSite, args: Vec<PlaceKey>, dest: PlaceKey) {
-        let CallSite { target, vec_dims } = func;
-
-        if vec_dims == 0 {
-            let args = args
-                .into_iter()
-                .map(|arg| {
-                    if let RtType::DynArray(elem, 0) = self.types.get(self.places[arg]) {
-                        let elem = (**elem).clone();
-                        let new_arg = self.place(&elem);
-                        self.push(Instr::Load {
-                            arr: arg,
-                            dest: new_arg,
-                        });
-                        new_arg
-                    } else {
-                        arg
-                    }
-                })
-                .collect();
-            if let RtType::DynArray(elem, 0) = self.types.get(self.places[dest]) {
-                let elem = (**elem).clone();
-                let new_dest = self.place(&elem);
-                self.push(Instr::Call {
-                    func: target,
-                    args,
-                    dest: new_dest,
-                });
-                self.push(Instr::Store {
-                    src: new_dest,
-                    arr: dest,
-                });
-            } else {
-                self.push(Instr::Call {
-                    func: target,
-                    args,
-                    dest,
-                });
-            };
-        } else {
-            // TODO: if no return type, get dims from args
-            let inner_func = CallSite {
-                target,
-                vec_dims: vec_dims - 1,
-            };
-            let int = ResolvedType::scalar(Scalar::Integral);
-            let loop_pl = self.place(&int);
-            self.imm(loop_pl, 0i64);
-            let stop_pl = self.place(&int);
-            // TODO hoist out of loop
-            self.push(Instr::Len {
-                arr: dest,
-                dim: 0,
-                dest: stop_pl,
-            });
-
-            self.translate_arange(loop_pl, stop_pl, |ft| {
-                let inner_args = args
-                    .iter()
-                    .map(|&arg| {
-                        let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[arg]) else {
-                            panic!()
-                        };
-                        let inner_type = RtType::DynArray(elem.clone(), ndims - 1);
-                        let inner_arg = ft.place(&inner_type);
-                        ft.push(Instr::Index {
-                            arr: arg,
-                            dim: 0,
-                            index: Index::Select(loop_pl),
-                            dest: inner_arg,
-                        });
-                        inner_arg
-                    })
-                    .collect();
-
-                let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[dest]) else {
-                    panic!()
-                };
-                let inner_dest_type = RtType::DynArray(elem.clone(), ndims - 1);
-                let inner_dest = ft.place(&inner_dest_type);
-                ft.push(Instr::Index {
-                    arr: dest,
-                    dim: 0,
-                    index: Index::Select(loop_pl),
-                    dest: inner_dest,
-                });
-                ft.translate_vector_call(inner_func, inner_args, inner_dest);
-
-                false
-            });
-        }
+        todo!()
+        // let CallSite { target, vec_dims } = func;
+        //
+        // if vec_dims == 0 {
+        //     let args = args
+        //         .into_iter()
+        //         .map(|arg| {
+        //             if let RtType::DynArray(elem, 0) = self.types.get(self.places[arg]) {
+        //                 let elem = (**elem).clone();
+        //                 let new_arg = self.place(&elem);
+        //                 self.push(Instr::Load {
+        //                     arr: arg,
+        //                     dest: new_arg,
+        //                 });
+        //                 new_arg
+        //             } else {
+        //                 arg
+        //             }
+        //         })
+        //         .collect();
+        //     if let RtType::DynArray(elem, 0) = self.types.get(self.places[dest]) {
+        //         let elem = (**elem).clone();
+        //         let new_dest = self.place(&elem);
+        //         self.push(Instr::Call {
+        //             func: target,
+        //             args,
+        //             dest: new_dest,
+        //         });
+        //         self.push(Instr::Store {
+        //             src: new_dest,
+        //             arr: dest,
+        //         });
+        //     } else {
+        //         self.push(Instr::Call {
+        //             func: target,
+        //             args,
+        //             dest,
+        //         });
+        //     };
+        // } else {
+        //     // TODO: if no return type, get dims from args
+        //     let inner_func = CallSite {
+        //         target,
+        //         vec_dims: vec_dims - 1,
+        //     };
+        //     let int = ResolvedType::scalar(Scalar::Integral);
+        //     let loop_pl = self.imm_new(&int, 0i64);
+        //     let stop_pl = self.place(&int);
+        //     // TODO hoist out of loop
+        //     self.push(Instr::Len {
+        //         arr: dest,
+        //         dim: 0,
+        //         dest: stop_pl,
+        //     });
+        //
+        //     self.translate_arange(loop_pl, stop_pl, |ft| {
+        //         let inner_args = args
+        //             .iter()
+        //             .map(|&arg| {
+        //                 let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[arg]) else {
+        //                     panic!()
+        //                 };
+        //                 let inner_type = RtType::DynArray(elem.clone(), ndims - 1);
+        //                 let inner_arg = ft.place(&inner_type);
+        //                 ft.push(Instr::Index {
+        //                     arr: arg,
+        //                     dim: 0,
+        //                     index: Index::Select(loop_pl),
+        //                     dest: inner_arg,
+        //                 });
+        //                 inner_arg
+        //             })
+        //             .collect();
+        //
+        //         let RtType::DynArray(elem, ndims) = ft.types.get(ft.places[dest]) else {
+        //             panic!()
+        //         };
+        //         let inner_dest_type = RtType::DynArray(elem.clone(), ndims - 1);
+        //         let inner_dest = ft.place(&inner_dest_type);
+        //         ft.push(Instr::Index {
+        //             arr: dest,
+        //             dim: 0,
+        //             index: Index::Select(loop_pl),
+        //             dest: inner_dest,
+        //         });
+        //         ft.translate_vector_call(inner_func, inner_args, inner_dest);
+        //
+        //         false
+        //     });
+        // }
     }
 
     fn translate_assign(&mut self, assign: &tst::Assign) {
@@ -709,21 +757,18 @@ impl<'a> FunctionTranslator<'a> {
             panic!()
         };
         if let &[dim] = &*dims {
-            self.translate_length_check(dim, length);
+            self.translate_length_check(dim, RtTyDim::Place(length));
         } else { panic!() }
+
         let ptr_ty = RtType::DynArray(elem_ty, vec![]);
         let ptr = self.place(&ptr_ty);
 
-        let loop_pl = self.place(&Scalar::Integral);
-        self.imm(loop_pl, 0i64);
-        let one = self.place(&Scalar::Integral);
-        self.imm(one, 1i64);
+        let loop_pl = self.imm_new(&Scalar::Integral, 0i64);
+        let one = self.imm_new(&Scalar::Integral, 1i64);
         self.translate_arange(loop_pl, length, |ft| {
-            let index = Index::Select(loop_pl);
             ft.push(Instr::Index {
                 arr: dest,
-                dim: 0,
-                index,
+                index: loop_pl,
                 dest: ptr,
             });
             ft.push(Instr::Store {
@@ -790,7 +835,11 @@ impl<'a> FunctionTranslator<'a> {
         terminal
     }
 
-    fn translate_length_check(&mut self, expected: RtTyDim, actual: PlaceKey) {
+    fn translate_length_check(&mut self, expected: RtTyDim, actual: RtTyDim) {
+        if expected == actual {
+            return
+        }
+
         let expect_place = match expected {
             RtTyDim::Place(place_key) => place_key,
             RtTyDim::Const(n) => {
@@ -800,8 +849,18 @@ impl<'a> FunctionTranslator<'a> {
             },
             RtTyDim::Dynamic => return,
         };
+        let actual_place = match actual {
+            RtTyDim::Place(place_key) => place_key,
+            RtTyDim::Const(n) => {
+                let actual = self.place(&Scalar::Integral);
+                self.push(Instr::Immediate(Immediate::Int(n as i64), actual));
+                actual
+            },
+            RtTyDim::Dynamic => panic!(),
+        };
+
         let dest = self.place(&Scalar::Integral);
-        self.push(Instr::Call { func: INTEGER_EQ, args: vec![expect_place, actual], dest });
+        self.push(Instr::Call { func: INTEGER_EQ, args: vec![expect_place, actual_place], dest });
         self.push(Instr::Assert(dest));
     }
 }

@@ -67,8 +67,7 @@ pub enum Instr {
     },
     Index {
         arr: PlaceKey,
-        dim: usize,
-        index: Index,
+        index: PlaceKey,
         dest: PlaceKey,
     },
     DynLen {
@@ -133,13 +132,6 @@ impl From<usize> for Immediate {
     fn from(value: usize) -> Self {
         Self::Int(i64::try_from(value).unwrap())
     }
-}
-
-#[derive(Copy, Clone, Debug, Serialize, Deserialize)]
-pub enum Index {
-    Select(PlaceKey),
-    Slice(Option<PlaceKey>, Option<PlaceKey>),
-    Broadcast,
 }
 
 #[cfg(test)]
