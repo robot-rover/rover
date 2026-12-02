@@ -3,7 +3,7 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
+    TypeKey, VariableRef, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
         builtins::Builtin,
         constraints::CallConstraint,
         types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
@@ -76,10 +76,12 @@ impl<'a, S> FuncType<S> {
                 .expect("Function arg/return types always have defined dimensionality")
                 .iter()
                 .map(|d| {
-                    if let &Dim::Variable(i) = d {
+                    // A function's top level dims are always variables
+                    if let &Dim::Variable(VariableRef::Dim(i)) = d {
                         dims[i]
                     } else {
-                        vals.context.dim.new_key(*d)
+                        panic!()
+                        // vals.context.dim.new_key(*d)
                     }
                 })
                 .collect();

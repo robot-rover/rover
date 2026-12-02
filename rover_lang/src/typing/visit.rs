@@ -59,6 +59,13 @@ pub fn visit_function<'ast, 'm>(
         "Assuming elsewhere that the first local entries are args"
     );
 
+    let dim_ty = fs.as_scope().resolved_key(&ResolvedType::scalar(Scalar::Integral));
+    for &name in &func_ty.named_dims {
+        fs.locals.push((dim_ty, name.clone()));
+    }
+    assert!(fs.locals.len() == func.args.len() + func_ty.named_dims.len(),
+        "Assuming elsewhere that second local entries are dims");
+
     let ret_key = fs.ret_key;
     let ret_type = fs.as_scope().resolved_key(&func_ty.ret);
     fs.vals

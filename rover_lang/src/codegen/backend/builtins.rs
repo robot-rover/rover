@@ -28,6 +28,7 @@ impl<'a> FunctionTranslator<'a> {
                 let RtVal::DynArray(RtArray {
                     meta: _,
                     start,
+                    dims: _,
                 }) = dbg!(arg)
                 else {
                     unimplemented!("Print is only for strings")

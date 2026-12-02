@@ -85,10 +85,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     .vals_vis
                     .get(ident.name.as_str())
                     .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?;
-                match var_ref {
-                    VariableRef::Dim(key) => Ok(Dim::Variable(*key)),
-                    _ => Err(TypingError::VariableInDimContext(ident.clone())),
-                }
+                Ok(Dim::Variable(*var_ref))
             },
             SrcDimKind::Elided => Ok(Dim::Top),
         }

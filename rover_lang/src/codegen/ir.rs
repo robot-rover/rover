@@ -71,7 +71,7 @@ pub enum Instr {
         index: Index,
         dest: PlaceKey,
     },
-    Len {
+    DynLen {
         arr: PlaceKey,
         dim: usize,
         dest: PlaceKey,

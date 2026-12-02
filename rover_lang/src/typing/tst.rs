@@ -89,6 +89,7 @@ impl ProgramFnCall {
 pub struct Call {
     pub func: Option<Child>,
     pub args: Vec<Expression>,
+    pub dims: IndexVec<DimVarKey, Dim>,
 }
 
 // Statements
@@ -164,4 +165,16 @@ pub struct FuncDef {
     pub children_contract_map: ChildContractMap,
     pub locals: IndexVec<LocalVarKey, ResolvedType>,
     pub errors: Vec<TypingError>,
+}
+
+impl FuncDef {
+    fn arg(&self, arg_idx: usize) -> LocalVarKey {
+        assert!(arg_idx < self.args.len());
+        LocalVarKey::new(arg_idx)
+    }
+
+    fn dim(&self, dim_idx: DimVarKey) -> LocalVarKey {
+        assert!(dim_idx < self.named_dims.len());
+        LocalVarKey::new(self.args.len() + dim_idx.index())
+    }
 }

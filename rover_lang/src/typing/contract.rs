@@ -5,7 +5,7 @@ use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope, TypingError, error::Span, indices::{ChildFnKey, ContractKey, DimVarKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
+    ModScope, TypingError, VariableRef, error::Span, indices::{ChildFnKey, ContractKey, DimVarKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
         constraints::{CallConstraint, solve_call},
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
@@ -45,13 +45,13 @@ pub struct Contract {
 }
 
 impl Contract {
-    fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Self {
+    fn subst_ty_vars(&self, type_args: &[Scalar]) -> Self {
         let args = self
             .args
             .iter()
-            .map(|ty| ty.subst_ty_vars(type_args, dim_args))
+            .map(|ty| ty.subst_ty_vars(type_args))
             .collect();
-        let ret = self.ret.subst_ty_vars(type_args, dim_args);
+        let ret = self.ret.subst_ty_vars(type_args);
 
         Contract {
             name: self.name.clone(),
@@ -84,14 +84,11 @@ pub fn resolve_contracts(program: &mut Program, module: &ModScope) {
         let args = (0..func.generics.len())
             .map(|i| Scalar::TyVar(i.try_into().expect("Too many type variables")))
             .collect::<Vec<_>>();
-        let dims = (0..func.named_dims.len())
-            .map(|i| Dim::Variable(i.try_into().expect("Too many dim variables")))
-            .collect::<IndexVec<_, _>>();
         let contracts = func.contracts.clone();
 
         let resolver = Resolver::new(program, &mut all_child_contract_maps, contracts);
 
-        let (child_contracts, contracts) = resolver.resolve(func_key, &args, &dims);
+        let (child_contracts, contracts) = resolver.resolve(func_key, &args);
 
         let func = &mut program.functions[func_key];
         func.contracts = contracts;
@@ -238,15 +235,10 @@ fn find_resolver(
                     .into_iter()
                     .map(|sk| ty_scope.vals.context.scalar.probe_value(sk))
                     .collect();
-                let dims = dims
-                    .into_iter()
-                    .map(|dk| ty_scope.vals.context.dim.probe_value(dk))
-                    .collect();
                 let cfk = function.callees.push((
                     ProgramFnCall {
                         key,
                         generics,
-                        dims,
                     },
                     0..0,
                 ));
@@ -323,7 +315,6 @@ impl<'a, T> Resolver<'a, T> {
         &mut self,
         parent_func_key: ProgramFnKey,
         type_args: &[Scalar],
-        dim_args: &IndexSlice<DimVarKey, [Dim]>,
         depth: usize,
         call_site: Span,
     ) -> PartialChildContractMap {
@@ -349,7 +340,7 @@ impl<'a, T> Resolver<'a, T> {
                 // Way back in constraints I need to record when contracts are fulfilled
                 //
                 // TODO: how to handle self recursion?
-                let subst_call = call.subst_ty_vars(type_args, dim_args);
+                let subst_call = call.subst_ty_vars(type_args);
 
                 if self.seen.contains(&subst_call) {
                     return None;
@@ -361,7 +352,7 @@ impl<'a, T> Resolver<'a, T> {
                     .iter()
                     .map(|contract| {
                         let my_contract =
-                            contract.subst_ty_vars(&subst_call.generics, &subst_call.dims);
+                            contract.subst_ty_vars(&subst_call.generics);
                         if my_contract.is_generic() {
                             ParentContractKey::Inherited(self.contracts.insert(my_contract))
                         } else {
@@ -380,7 +371,6 @@ impl<'a, T> Resolver<'a, T> {
                     self.add_child_contracts(
                         subst_call.key,
                         &subst_call.generics,
-                        &subst_call.dims,
                         depth + 1,
                         call_site,
                     );
@@ -417,12 +407,11 @@ impl<'a, T> Resolver<'a, T> {
         mut self,
         parent_func_key: ProgramFnKey,
         type_args: &[Scalar],
-        dim_args: &IndexSlice<DimVarKey, [Dim]>,
     ) -> (
         PartialChildContractMapWithResolved,
         IndexVec<ContractKey, Contract>,
     ) {
-        let map = self.add_child_contracts(parent_func_key, type_args, dim_args, 0, 0..0);
+        let map = self.add_child_contracts(parent_func_key, type_args, 0, 0..0);
 
         (
             PartialChildContractMapWithResolved {

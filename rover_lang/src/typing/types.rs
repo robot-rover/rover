@@ -4,7 +4,7 @@ use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{error::Span, indices::DimVarKey, typing::format::TypeRenderer};
+use crate::{VariableRef, error::Span, indices::DimVarKey, typing::format::TypeRenderer};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -79,21 +79,21 @@ impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 pub enum Dim {
     Top,
     Constant(u32),
-    Variable(DimVarKey),
+    Variable(VariableRef),
     Dynamic,
 }
 
 impl Dim {
-    pub fn subst_ty_vars(self, dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Dim {
-        match self {
-            Dim::Variable(idx) => dim_args[idx],
-            other => other,
-        }
-    }
-
-    pub fn variable(idx: usize) -> Self {
-        Dim::Variable(idx.into())
-    }
+    // pub fn subst_ty_vars(self, dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Dim {
+    //     match self {
+    //         Dim::Variable(idx) => dim_args[idx],
+    //         other => other,
+    //     }
+    // }
+    //
+    // pub fn variable(idx: usize) -> Self {
+    //     Dim::Variable(idx.into())
+    // }
 }
 
 impl UnifyValue for Dim {
@@ -151,13 +151,11 @@ impl ResolvedType {
         Self::scalar(Scalar::Unit)
     }
 
-    pub fn subst_ty_vars(&self, type_args: &[Scalar], dim_args: &IndexSlice<DimVarKey, [Dim]>) -> ResolvedType {
+    pub fn subst_ty_vars(&self, type_args: &[Scalar]) -> ResolvedType {
         ResolvedType {
             scalar: self.scalar.subst_ty_vars(type_args),
             dims: self
-                .dims
-                .as_ref()
-                .map(|vec| vec.iter().map(|d| d.subst_ty_vars(dim_args)).collect()),
+                .dims.clone()
         }
     }
 

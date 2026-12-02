@@ -185,7 +185,7 @@ fn typify_expression(
         }
         ast::ExpressionBody::Call(call) => {
             let call_key = call.key.get().expect(VISITOR_SETS);
-            let child = if let Some(call_kind) = &fs.calls[call_key] {
+            let (child, dims) = if let Some(call_kind) = &fs.calls[call_key] {
                 match call_kind {
                     CallKind::Contract(constraint) => {
                         // TODO: can remove this clone if I rework resolve/render_key to borrow just `vals`
@@ -219,7 +219,7 @@ fn typify_expression(
                             ret,
                             call_site: expr.span.clone(),
                         };
-                        Some(Child::Contract(typed.contracts.push(contract)))
+                        (Some(Child::Contract(typed.contracts.push(contract))), IndexVec::new())
                     }
                     CallKind::ModuleFn {
                         key,
@@ -230,7 +230,7 @@ fn typify_expression(
                         let mfk = &fs.ms.functions[*key].0;
                         match mfk {
                             ModuleFnKind::Builtin(builtin) => {
-                                Some(Child::Builtin(*builtin, *vec_dims))
+                                (Some(Child::Builtin(*builtin, *vec_dims)), IndexVec::new())
                             }
                             ModuleFnKind::ProgramFn(prog_func_key) => {
                                 let generics = generics
@@ -241,23 +241,22 @@ fn typify_expression(
                                     .iter()
                                     .map(|k| fs.vals.context.dim.probe_value(*k))
                                     .collect();
-                                Some(Child::Program(
+                                (Some(Child::Program(
                                     typed.callees.push((
                                         ProgramFnCall {
                                             key: *prog_func_key,
                                             generics,
-                                            dims,
                                         },
                                         expr.span.clone(),
                                     )),
                                     *vec_dims,
-                                ))
+                                )), dims)
                             }
                         }
                     }
                 }
             } else {
-                None
+                (None, IndexVec::new())
             };
             let args = call
                 .args
@@ -265,7 +264,7 @@ fn typify_expression(
                 .map(|arg| typify_expression(arg, fs, typed))
                 .collect();
             // TODO this should be an index vec
-            tst::ExpressionBody::Call(tst::Call { func: child, args })
+            tst::ExpressionBody::Call(tst::Call { func: child, args, dims })
         }
         ast::ExpressionBody::Range(start, end) => {
             let start = Box::new(typify_expression(start, fs, typed));

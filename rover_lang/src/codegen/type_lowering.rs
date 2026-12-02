@@ -1,37 +1,38 @@
 use cranelift_codegen::ir::{AbiParam, Type, Value, types};
 use cranelift_frontend::{FunctionBuilder, Variable};
+use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
-use crate::{Dim, ResolvedType, Scalar, codegen::ir::translate::MonoCall, indices::DimVarKey};
+use crate::{Dim, ResolvedType, Scalar, VariableRef, codegen::ir::translate::{FunctionTranslator, MonoCall}, indices::{DimVarKey, PlaceKey}};
 
-#[derive(Copy, Clone, Debug)]
-pub struct RtDim {
-    pub stride: Variable,
-    pub len: Variable,
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+pub enum RtTyDim {
+    Place(PlaceKey),
+    Const(u32),
+    // Put the dynamic length place here?
+    Dynamic,
 }
 
 #[derive(Clone, Debug)]
 pub struct RtArray {
     pub meta: Variable,
     pub start: Variable,
-    // pub dims: Vec<RtDim>,
+    pub dims: Vec<Variable>,
 }
 
 impl RtArray {
-    // TODO: this would be better if we had an RtArray that had values rather than variables
     pub fn define(
         &self,
         builder: &mut FunctionBuilder,
         meta: Value,
         start: Value,
-        // dims: Vec<[Value; 2]>,
+        dims: Vec<Value>,
     ) {
         builder.def_var(self.meta, meta);
         builder.def_var(self.start, start);
-        // for (&RtDim { stride, len }, [stride_val, len_val]) in self.dims.iter().zip_eq(dims) {
-        //     builder.def_var(stride, stride_val);
-        //     builder.def_var(len, len_val);
-        // }
+        for (len_var, len) in self.dims.iter().cloned().zip_eq(dims) {
+            builder.def_var(len_var, len);
+        }
     }
 }
 
@@ -50,14 +51,15 @@ impl RtVal {
             RtType::DynArray(_, ty_dims) => {
                 let meta = builder.declare_var(pointer_type);
                 let start = builder.declare_var(pointer_type);
-                // let dims = (0..*ty_dims)
-                //     .map(|_| {
-                //         let stride = builder.declare_var(pointer_type);
-                //         let len = builder.declare_var(pointer_type);
-                //         RtDim { stride, len }
-                //     })
-                //     .collect();
-                RtVal::DynArray(RtArray { meta, start, /* dims */ })
+                let dims = ty_dims.iter()
+                    .map(|d| {
+                        match d {
+                            RtTyDim::Dynamic => Some(builder.declare_var(pointer_type)),
+                            _ => None,
+                        }
+                    }).flatten()
+                    .collect();
+                RtVal::DynArray(RtArray { meta, start, dims })
             }
         }
     }
@@ -66,8 +68,10 @@ impl RtVal {
         match self {
             RtVal::Unit => vec![],
             &RtVal::Primitive(var) => vec![var],
-            RtVal::DynArray(RtArray { meta, start }) => {
-                vec![*meta, *start]
+            RtVal::DynArray(RtArray { meta, start, dims }) => {
+                let mut vals = vec![*meta, *start];
+                vals.extend(dims.iter());
+                vals
             }
         }
     }
@@ -76,8 +80,8 @@ impl RtVal {
         match (self, values) {
             (RtVal::Unit, []) => {}
             (RtVal::Primitive(var), [val]) => builder.def_var(*var, *val),
-            (RtVal::DynArray(arr), [meta, start]) => {
-                arr.define(builder, *meta, *start);
+            (RtVal::DynArray(arr), [meta, start, rest @ ..]) => {
+                arr.define(builder, *meta, *start, rest.into());
             }
             _ => panic!(),
         }
@@ -98,7 +102,7 @@ pub enum RtType {
     Primitive(Type),
     // Pointer,
     // Array { element: Box<RtType>, length: u32 },
-    DynArray(Box<RtType>, Vec<DimVarKey>),
+    DynArray(Box<RtType>, Vec<RtTyDim>),
 }
 
 impl RtType {
@@ -159,7 +163,7 @@ impl RtType {
         }
     }
 
-    pub fn unwrap_arr(&self) -> (&RtType, &Vec<DimVarKey>) {
+    pub fn unwrap_arr(&self) -> (&RtType, &Vec<RtTyDim>) {
         match self {
             RtType::DynArray(ty, dims) => (&ty, dims),
             _ => panic!(),
@@ -209,13 +213,13 @@ pub const FALSE: i64 = 0;
 pub const TRUE: i64 = 1;
 
 pub trait ToRtType {
-    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType;
+    fn to_rt_type(&self, builder: &FunctionTranslator) -> RtType;
 }
 
 impl ToRtType for ResolvedType {
-    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+    fn to_rt_type(&self, builder: &FunctionTranslator) -> RtType {
         let scalar = match self.scalar {
-            Scalar::TyVar(idx) => mono_call.pfc.generics[idx as usize],
+            Scalar::TyVar(idx) => builder.mono_call.pfc.generics[idx as usize],
             other => other,
         };
 
@@ -224,8 +228,9 @@ impl ToRtType for ResolvedType {
             Scalar::Integral => RtType::Primitive(INTEGRAL),
             Scalar::Rational => RtType::Primitive(RATIONAL),
             Scalar::String => {
-                let elem = RtType::Primitive(CHAR_FRAGMENT);
-                RtType::DynArray(elem.into(), 1)
+                // let elem = RtType::Primitive(CHAR_FRAGMENT);
+                // RtType::DynArray(elem.into(), 1)
+                todo!()
             }
             Scalar::Boolean => RtType::Primitive(BOOLEAN),
             Scalar::Unit => return RtType::Unit,
@@ -239,26 +244,23 @@ impl ToRtType for ResolvedType {
             .get_dims()
             .iter()
             .map(|&d| match d {
-                Dim::Variable(idx) => mono_call.pfc.dims[idx],
-                other => other,
+                Dim::Variable(VariableRef::Dim(dvk)) => RtTyDim::Place(builder.dim_place(dvk)),
+                Dim::Variable(VariableRef::Local(lvk)) => RtTyDim::Place(builder.get_place_of_local(lvk)),
+                Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
+                Dim::Top => panic!(),
+                Dim::Constant(n) => RtTyDim::Const(n),
+                Dim::Dynamic => todo!(),
             })
             .collect::<Vec<_>>();
 
-        for dim in subst_dims.iter() {
-            match dim {
-                Dim::Top | Dim::Variable(_) => panic!(),
-                _ => {}
-            };
-        }
-
-        RtType::DynArray(element.into(), subst_dims.len())
+        RtType::DynArray(element.into(), subst_dims)
     }
 }
 
 impl ToRtType for Scalar {
-    fn to_rt_type(&self, mono_call: &MonoCall) -> RtType {
+    fn to_rt_type(&self, builder: &FunctionTranslator) -> RtType {
         let scalar = match *self {
-            Scalar::TyVar(idx) => mono_call.pfc.generics[idx as usize],
+            Scalar::TyVar(idx) => builder.mono_call.pfc.generics[idx as usize],
             other => other,
         };
 
@@ -268,7 +270,8 @@ impl ToRtType for Scalar {
             Scalar::Rational => RtType::Primitive(RATIONAL),
             Scalar::String => {
                 let elem = RtType::Primitive(CHAR_FRAGMENT);
-                RtType::DynArray(elem.into(), 1)
+                // RtType::DynArray(elem.into(), 1)
+                todo!()
             }
             Scalar::Boolean => RtType::Primitive(BOOLEAN),
             Scalar::Unit => return RtType::Unit,
@@ -277,13 +280,13 @@ impl ToRtType for Scalar {
 }
 
 impl ToRtType for Type {
-    fn to_rt_type(&self, _mono_call: &MonoCall) -> RtType {
+    fn to_rt_type(&self, _builder: &FunctionTranslator) -> RtType {
         RtType::Primitive(*self)
     }
 }
 
 impl ToRtType for RtType {
-    fn to_rt_type(&self, _mono_call: &MonoCall) -> RtType {
+    fn to_rt_type(&self, _builder: &FunctionTranslator) -> RtType {
         self.clone()
     }
 }
