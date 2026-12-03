@@ -81,8 +81,9 @@ functions:
                     Literal:
                       String: "\"Hello, world!\""
                   typ:
-                    scalar: String
-                    dims: []
+                    scalar: Integral
+                    dims:
+                      - Constant: 15
                   span: "#"
               dims: []
           typ:
@@ -1595,89 +1596,5 @@ functions:
       - scalar: Integral
         dims: []
       - scalar: Integral
-        dims: []
-    errors: []
-  - name: is_tim
-    is_pure: true
-    generics: []
-    named_dims: []
-    args:
-      - - name: maybe_tim
-          span: "#"
-        - scalar: String
-          dims: []
-    ret_type:
-      scalar: Boolean
-      dims: []
-    body:
-      - IfStmt:
-          key_span: "#"
-          cond:
-            body:
-              Call:
-                func:
-                  Builtin:
-                    - Not
-                    - 0
-                args:
-                  - body:
-                      Call:
-                        func:
-                          Builtin:
-                            - StringEqual:
-                                negate: false
-                            - 0
-                        args:
-                          - body:
-                              Ident:
-                                Local: 0
-                            typ:
-                              scalar: String
-                              dims: []
-                            span: "#"
-                          - body:
-                              Literal:
-                                String: "\"Tim\""
-                            typ:
-                              scalar: String
-                              dims: []
-                            span: "#"
-                        dims: []
-                    typ:
-                      scalar: Boolean
-                      dims: []
-                    span: "#"
-                dims: []
-            typ:
-              scalar: Boolean
-              dims: []
-            span: "#"
-          body:
-            - Ret:
-                key_span: "#"
-                val:
-                  body:
-                    Literal:
-                      Boolean: false
-                  typ:
-                    scalar: Boolean
-                    dims: []
-                  span: "#"
-          else_body:
-            - Ret:
-                key_span: "#"
-                val:
-                  body:
-                    Literal:
-                      Boolean: true
-                  typ:
-                    scalar: Boolean
-                    dims: []
-                  span: "#"
-    contracts: []
-    callees: []
-    children_contract_map: []
-    locals:
-      - scalar: String
         dims: []
     errors: []

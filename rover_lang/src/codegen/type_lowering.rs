@@ -244,11 +244,6 @@ impl ToRtType for ResolvedType {
             Scalar::Top | Scalar::TyVar(_) => panic!(),
             Scalar::Integral => RtType::Primitive(INTEGRAL),
             Scalar::Rational => RtType::Primitive(RATIONAL),
-            Scalar::String => {
-                // let elem = RtType::Primitive(CHAR_FRAGMENT);
-                // RtType::DynArray(elem.into(), 1)
-                todo!()
-            }
             Scalar::Boolean => RtType::Primitive(BOOLEAN),
             Scalar::Unit => return RtType::Unit,
         };
@@ -285,11 +280,6 @@ impl ToRtType for Scalar {
             Scalar::Top | Scalar::TyVar(_) => panic!(),
             Scalar::Integral => RtType::Primitive(INTEGRAL),
             Scalar::Rational => RtType::Primitive(RATIONAL),
-            Scalar::String => {
-                let elem = RtType::Primitive(CHAR_FRAGMENT);
-                // RtType::DynArray(elem.into(), 1)
-                todo!()
-            }
             Scalar::Boolean => RtType::Primitive(BOOLEAN),
             Scalar::Unit => return RtType::Unit,
         }

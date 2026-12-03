@@ -78,8 +78,8 @@ func bubble_sort(a: int[N]) -> int[N]:
         pass
   ret a
 
-func is_tim(maybe_tim: str) -> bool:
-  if !(maybe_tim == "Tim"):
-    ret false
-  else:
-    ret true
+# func is_tim(maybe_tim: str) -> bool:
+#   if !(maybe_tim == "Tim"):
+#     ret false
+#   else:
+#     ret true

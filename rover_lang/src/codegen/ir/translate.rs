@@ -5,6 +5,7 @@ use index_vec::{IndexVec, index_vec};
 use itertools::{EitherOrBoth, Itertools};
 
 use crate::builtins::{BinaryNumeric, CompareKind};
+use crate::codegen::ir::format::FmtPlace;
 use crate::codegen::ir::*;
 use crate::codegen::type_lowering::{INTEGRAL, RtTyDim, ToRtType};
 use crate::indices::{ChildFnKey, ContractKey, DimVarKey, LocalVarKey, ProgramFnKey};
@@ -574,7 +575,7 @@ impl<'a> FunctionTranslator<'a> {
     }
 
     fn translate_vector_call(&mut self, func: CallSite, args: Vec<PlaceKey>, dest: PlaceKey) {
-        todo!()
+        todo!("{:?} {:?} {:?}", func, args, dest);
         // let CallSite { target, vec_dims } = func;
         //
         // if vec_dims == 0 {

@@ -52,7 +52,7 @@ impl fmt::Display for Literal {
     }
 }
 
-struct FmtPlace<'a>(&'a Function, PlaceKey);
+pub struct FmtPlace<'a>(pub &'a Function, pub PlaceKey);
 impl<'a> fmt::Display for FmtPlace<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         if ENABLE_COLORS.load(std::sync::atomic::Ordering::Relaxed) {

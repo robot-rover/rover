@@ -26,17 +26,13 @@ block1:
 block2:
     v6 = iconst.i64 0
     v7 = symbol_value.i64 gv0
-    v8 = iconst.i64 1
-    v9 = iconst.i64 6
-    v10 = call fn1(v7)
+    v8 = call fn1(v7)
     jump block4
 
 block3:
-    v11 = iconst.i64 0
-    v12 = symbol_value.i64 gv1
-    v13 = iconst.i64 1
-    v14 = iconst.i64 5
-    v15 = call fn1(v12)
+    v9 = iconst.i64 0
+    v10 = symbol_value.i64 gv1
+    v11 = call fn1(v10)
     jump block4
 
 block4:

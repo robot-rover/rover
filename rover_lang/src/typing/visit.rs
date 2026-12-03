@@ -167,10 +167,10 @@ where
             .fs
             .as_scope()
             .resolved_key(&ResolvedType::scalar(Scalar::Rational)),
-        ExpressionBody::Literal(Literal::String(_)) => bs
+        ExpressionBody::Literal(Literal::String(s)) => bs
             .fs
             .as_scope()
-            .resolved_key(&ResolvedType::scalar(Scalar::String)),
+            .resolved_key(&ResolvedType { scalar: Scalar::Integral, dims: Some(vec![Dim::Constant(s.len().try_into().unwrap())]) }),
         ExpressionBody::Literal(Literal::Boolean(_)) => bs
             .fs
             .as_scope()

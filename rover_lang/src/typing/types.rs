@@ -40,7 +40,6 @@ pub enum Scalar {
     Top,
     Integral,
     Rational,
-    String,
     Boolean,
     TyVar(u32),
     Unit,

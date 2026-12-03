@@ -79,7 +79,6 @@ impl fmt::Debug for Scalar {
             Scalar::Top => write!(f, "?"),
             Scalar::Integral => write!(f, "int"),
             Scalar::Rational => write!(f, "float"),
-            Scalar::String => write!(f, "string"),
             Scalar::Boolean => write!(f, "bool"),
             Scalar::TyVar(i) => write!(f, "@{i}"),
             Scalar::Unit => write!(f, "()"),

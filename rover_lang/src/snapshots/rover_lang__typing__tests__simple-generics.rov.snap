@@ -351,8 +351,9 @@ functions:
                           Literal:
                             String: "\"Yes!\""
                         typ:
-                          scalar: String
-                          dims: []
+                          scalar: Integral
+                          dims:
+                            - Constant: 6
                         span: "#"
                     dims: []
                 typ:
@@ -372,8 +373,9 @@ functions:
                           Literal:
                             String: "\"No!\""
                         typ:
-                          scalar: String
-                          dims: []
+                          scalar: Integral
+                          dims:
+                            - Constant: 5
                         span: "#"
                     dims: []
                 typ:

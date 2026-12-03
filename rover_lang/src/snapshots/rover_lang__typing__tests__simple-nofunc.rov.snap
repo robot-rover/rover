@@ -24,8 +24,9 @@ functions:
                     Literal:
                       String: "\"Greta loves Sam\""
                   typ:
-                    scalar: String
-                    dims: []
+                    scalar: Integral
+                    dims:
+                      - Constant: 17
                   span: "#"
               dims: []
           typ:

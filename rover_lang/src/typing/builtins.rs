@@ -1,11 +1,10 @@
 use std::sync::LazyLock;
 
-use index_vec::IndexVec;
+use index_vec::{IndexVec, index_vec};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    parser::ast::Ident,
-    typing::{
+    Dim, VariableRef, parser::ast::Ident, typing::{
         functions::FuncType,
         scope::{TypeEnvironment, TypeScope},
         types::{ResolvedType, Scalar},
@@ -50,7 +49,6 @@ impl Builtin {
         for (name, scalar) in [
             ("int", Scalar::Integral),
             ("float", Scalar::Rational),
-            ("str", Scalar::String),
             ("bool", Scalar::Boolean),
         ] {
             ty_env.as_scope().new_parsed_type(name, scalar);
@@ -67,9 +65,9 @@ pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Iden
             Builtin::Print,
             "print",
             FuncType {
-                args: vec![("printee", ResolvedType::scalar(Scalar::TyVar(0)))],
-                generics: vec!["T"],
-                named_dims: IndexVec::new(),
+                args: vec![("printee", ResolvedType { scalar: Scalar::Integral, dims: Some(vec![Dim::Variable(VariableRef::Dim(0.into()))]) })],
+                generics: vec![],
+                named_dims: index_vec!["L"],
                 ret: ResolvedType::scalar(Scalar::Unit),
             },
         ));
@@ -146,13 +144,14 @@ pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Iden
             FuncType::new_simple(vec![Scalar::Boolean], Scalar::Boolean),
         ));
 
-        let string_logical = FuncType::new_simple(vec![Scalar::String; 2], Scalar::Boolean);
-        funcs.push((
-            Builtin::StringEqual { negate: false },
-            "==",
-            string_logical.clone(),
-        ));
-        funcs.push((Builtin::StringEqual { negate: true }, "!=", string_logical));
+        // TODO:
+        // let string_logical = FuncType::new_simple(vec![Scalar::String; 2], Scalar::Boolean);
+        // funcs.push((
+        //     Builtin::StringEqual { negate: false },
+        //     "==",
+        //     string_logical.clone(),
+        // ));
+        // funcs.push((Builtin::StringEqual { negate: true }, "!=", string_logical));
 
         funcs
             .into_iter()
