@@ -176,7 +176,7 @@ impl<'a> FunctionTranslator<'a> {
                 let RtVal::DynArray(arr_val) = &self.vars[arr] else {
                     panic!()
                 };
-                let RtType::DynArray(elem_ty, dims_ty) = &self.function.types[self.function.places[arr]] else {
+                let RtType::Array(elem_ty, dims_ty) = &self.function.types[self.function.places[arr]] else {
                     panic!()
                 };
                 let ty_dim = dims_ty[dim];
@@ -312,7 +312,7 @@ impl<'a> FunctionTranslator<'a> {
             .unwrap_or(self.builder.ins().iconst(pointer, 1));
         let pointer_type = self.module.target_config().pointer_type();
         // TODO: assert lengths match expected for dest
-        let RtType::DynArray(elem_ty, dims) = &self.function.types[self.function.places[dest]]
+        let RtType::Array(elem_ty, dims) = &self.function.types[self.function.places[dest]]
         else {
             panic!()
         };
@@ -333,10 +333,10 @@ impl<'a> FunctionTranslator<'a> {
     }
 
     fn index(&mut self, arr: PlaceKey, index: PlaceKey, dest: PlaceKey) {
-        let RtType::DynArray(src_ty, src_dims) = &self.function.types[self.function.places[arr]] else {
+        let RtType::Array(src_ty, src_dims) = &self.function.types[self.function.places[arr]] else {
             panic!()
         };
-        let RtType::DynArray(dest_ty, _) = &self.function.types[self.function.places[dest]] else {
+        let RtType::Array(dest_ty, _) = &self.function.types[self.function.places[dest]] else {
             panic!()
         };
         assert!(src_ty == dest_ty);

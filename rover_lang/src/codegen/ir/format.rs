@@ -12,7 +12,7 @@ impl<'a> fmt::Display for FmtType<'a> {
         match self.1 {
             RtType::Unit => write!(f, "()"),
             RtType::Primitive(prim) => write!(f, "{}", prim),
-            RtType::DynArray(rt_type, dims) => {
+            RtType::Array(rt_type, dims) => {
                 if !dims.is_empty() {
                     write!(f, "{}[", FmtType(self.0, rt_type))?;
                     for (idx, &dim) in dims.iter().enumerate() {

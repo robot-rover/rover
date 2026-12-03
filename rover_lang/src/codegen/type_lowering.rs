@@ -62,7 +62,7 @@ impl RtVal {
         match ty {
             RtType::Unit => RtVal::Unit,
             &RtType::Primitive(ty) => RtVal::Primitive(builder.declare_var(ty)),
-            RtType::DynArray(_, ty_dims) => {
+            RtType::Array(_, ty_dims) => {
                 let meta = builder.declare_var(pointer_type);
                 let start = builder.declare_var(pointer_type);
                 let dims = ty_dims.iter()
@@ -119,7 +119,7 @@ pub enum RtType {
     Primitive(Type),
     // Pointer,
     // Array { element: Box<RtType>, length: u32 },
-    DynArray(Box<RtType>, Vec<RtTyDim>),
+    Array(Box<RtType>, Vec<RtTyDim>),
 }
 
 impl RtType {
@@ -133,7 +133,7 @@ impl RtType {
             //     layout.size *= *length;
             //     layout
             // }
-            RtType::DynArray(_, _) => {
+            RtType::Array(_, _) => {
                 let mut ptr = Layout::of(pointer_type);
                 ptr.size *= 2;
                 ptr
@@ -143,7 +143,7 @@ impl RtType {
 
     pub fn needs_slot(&self) -> bool {
         match self {
-            RtType::Unit | RtType::Primitive(_) | RtType::DynArray(_, _) => false,
+            RtType::Unit | RtType::Primitive(_) | RtType::Array(_, _) => false,
         }
     }
 
@@ -153,7 +153,7 @@ impl RtType {
             &RtType::Primitive(t) => vec![t],
             // RtType::Pointer => vec![pointer_type],
             // TODO: allow SOA
-            RtType::DynArray(_, _) => vec![pointer_type; 2],
+            RtType::Array(_, _) => vec![pointer_type; 2],
         }
     }
 
@@ -168,7 +168,7 @@ impl RtType {
         match (self, value) {
             (RtType::Unit, RtVal::Unit) => true,
             (RtType::Primitive(_), RtVal::Primitive(_)) => true,
-            (RtType::DynArray(_, ty_dims), RtVal::DynArray(RtArray { .. })) => true,
+            (RtType::Array(_, ty_dims), RtVal::DynArray(RtArray { .. })) => true,
             _ => false,
         }
     }
@@ -182,7 +182,7 @@ impl RtType {
 
     pub fn unwrap_arr(&self) -> (&RtType, &Vec<RtTyDim>) {
         match self {
-            RtType::DynArray(ty, dims) => (&ty, dims),
+            RtType::Array(ty, dims) => (&ty, dims),
             _ => panic!(),
         }
     }
@@ -261,11 +261,11 @@ impl ToRtType for ResolvedType {
                 Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
                 Dim::Top => panic!(),
                 Dim::Constant(n) => RtTyDim::Const(n),
-                Dim::Dynamic => todo!(),
+                Dim::Dynamic => RtTyDim::Dynamic,
             })
             .collect::<Vec<_>>();
 
-        RtType::DynArray(element.into(), subst_dims)
+        RtType::Array(element.into(), subst_dims)
     }
 }
 
