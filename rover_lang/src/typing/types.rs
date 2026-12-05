@@ -79,7 +79,6 @@ pub enum Dim {
     Top,
     Constant(u32),
     Variable(VariableRef),
-    Dynamic,
 }
 
 impl Dim {

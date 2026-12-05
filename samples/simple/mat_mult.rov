@@ -20,4 +20,4 @@ func sum<T>(a: T[N]) -> T:
 
 func zero() -> float:
   val t: float = 0.0
-  ret 0
+  ret 0.0

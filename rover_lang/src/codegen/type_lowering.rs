@@ -261,7 +261,6 @@ impl ToRtType for ResolvedType {
                 Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
                 Dim::Top => panic!(),
                 Dim::Constant(n) => RtTyDim::Const(n),
-                Dim::Dynamic => RtTyDim::Dynamic,
             })
             .collect::<Vec<_>>();
 

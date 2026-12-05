@@ -1,4 +1,5 @@
 use ena::unify::InPlaceUnificationTable;
+use hashbrown::HashMap;
 use index_vec::IndexVec;
 use itertools::Itertools;
 use multimap::MultiMap;
@@ -75,7 +76,7 @@ impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
 }
 
 impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
-    fn parse_src_dim(&self, dim: &'ast SrcDim) -> TypingResult<Dim> {
+    fn parse_src_dim(&self, dim: &'ast SrcDim, allow_out: bool) -> TypingResult<Dim> {
         match &dim.kind {
             &SrcDimKind::Sized(size) => u32::try_from(size)
                 .map(|s| Dim::Constant(s))
@@ -87,11 +88,14 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?;
                 Ok(Dim::Variable(*var_ref))
             },
-            SrcDimKind::Elided => Ok(Dim::Top),
+            SrcDimKind::Elided => {
+                assert!(allow_out);
+                Ok(Dim::Top)
+            },
         }
     }
 
-    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig) -> ResolvedType {
+    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig, allow_out: bool) -> ResolvedType {
         let scalar = self
             .types_vis
             .get(sig.scalar.name.as_str())
@@ -105,7 +109,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             .dims
             .iter()
             .map(|dim| {
-                self.parse_src_dim(dim)
+                self.parse_src_dim(dim, allow_out)
                     .map_err(|e| self.errors.push(e))
                     .unwrap_or(Dim::Top)
             })
@@ -126,6 +130,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .args
                 .iter()
                 .flat_map(|(_, ty)| ty.dims.iter())
+                .chain(func_def.ret_type.iter().flat_map(|ty| ty.dims.iter()))
                 .filter_map(|dim| {
                     if let SrcDimKind::Generic(ident) = &dim.kind {
                         Some(ident)
@@ -135,6 +140,8 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 })
                 .unique_by(|ident| &ident.name)
                 .collect::<IndexVec<_, _>>();
+            let in_dims = named_dims.len();
+
             for (idx, name) in named_dims.iter_enumerated() {
                 ty_scope.new_parsed_dim(&name.name, idx);
             }
@@ -142,19 +149,20 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             let args = func_def
                 .args
                 .iter()
-                .map(|(ident, ty)| (ident, ty_scope.parse_type_sig(ty)))
+                .map(|(ident, ty)| (ident, ty_scope.parse_type_sig(ty, false)))
                 .collect();
 
             let ret = func_def
                 .ret_type
                 .as_ref()
-                .map(|r| ty_scope.parse_type_sig(r))
+                .map(|r| ty_scope.parse_type_sig(r, true))
                 .unwrap_or(ResolvedType::unit());
 
             FuncType {
                 args,
                 generics,
                 named_dims,
+                in_dims,
                 ret,
             }
         })
@@ -222,6 +230,7 @@ pub struct FuncScope<'ast, 'm> {
     pub ms: &'m ModScope<'ast>,
 
     pub locals: IndexVec<LocalVarKey, (TypeKey, Ident)>,
+    pub dims: IndexVec<DimVarKey, Option<&'ast str>>,
 
     pub types_vis: TypeVis<'ast>,
 
@@ -251,6 +260,7 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             vals_vis,
             vals,
             locals: IndexVec::new(),
+            dims: IndexVec::new(),
             constraints: Vec::new(),
             calls: IndexVec::new(),
             errors: Vec::new(),

@@ -548,7 +548,8 @@ functions:
             typ:
               scalar: Integral
               dims:
-                - Dynamic
+                - Variable:
+                    Dim: 1
             span: "#"
           body:
             - Assign:
@@ -744,7 +745,8 @@ functions:
             typ:
               scalar: Integral
               dims:
-                - Dynamic
+                - Variable:
+                    Dim: 3
             span: "#"
           body:
             - ForLoop:
@@ -770,7 +772,8 @@ functions:
                   typ:
                     scalar: Integral
                     dims:
-                      - Dynamic
+                      - Variable:
+                          Dim: 4
                   span: "#"
                 body:
                   - VarDef:
@@ -1085,7 +1088,8 @@ functions:
             typ:
               scalar: Integral
               dims:
-                - Dynamic
+                - Variable:
+                    Dim: 0
             span: "#"
           slot: 1
       - VarDef:
@@ -1110,7 +1114,8 @@ functions:
             typ:
               scalar: Integral
               dims:
-                - Dynamic
+                - Variable:
+                    Dim: 1
             span: "#"
           slot: 2
       - VarDef:
@@ -1140,7 +1145,8 @@ functions:
                     typ:
                       scalar: Integral
                       dims:
-                        - Dynamic
+                        - Variable:
+                            Dim: 1
                     span: "#"
                   - body:
                       Indexed:
@@ -1157,13 +1163,15 @@ functions:
                     typ:
                       scalar: Integral
                       dims:
-                        - Dynamic
+                        - Variable:
+                            Dim: 1
                     span: "#"
                 dims: []
             typ:
               scalar: Integral
               dims:
-                - Dynamic
+                - Variable:
+                    Dim: 1
             span: "#"
           slot: 4
     contracts: []
@@ -1180,15 +1188,18 @@ functions:
           - Constant: 10
       - scalar: Integral
         dims:
-          - Dynamic
+          - Variable:
+              Dim: 0
       - scalar: Integral
         dims:
-          - Dynamic
+          - Variable:
+              Dim: 1
       - scalar: Integral
         dims: []
       - scalar: Integral
         dims:
-          - Dynamic
+          - Variable:
+              Dim: 1
     errors: []
   - name: bubble_sort
     is_pure: true
@@ -1293,7 +1304,8 @@ functions:
                   typ:
                     scalar: Integral
                     dims:
-                      - Dynamic
+                      - Variable:
+                          Dim: 1
                   span: "#"
                 body:
                   - IfStmt:

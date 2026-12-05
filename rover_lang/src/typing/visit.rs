@@ -1,3 +1,5 @@
+use itertools::Itertools;
+
 use crate::{
     TypingError, VariableRef,
     error::Span,
@@ -43,14 +45,15 @@ pub fn visit_function<'ast, 'm>(
     }
 
     for (idx, ident) in func_ty.named_dims.iter_enumerated() {
+        let key = fs.dims.push(Some(ident.name.as_str()));
+        assert_eq!(key, idx);
         fs.as_scope()
             .new_parsed_dim(&ident.name, idx);
     }
 
-    for (name, typ) in &func.args {
-        let resolved_type = fs.as_scope().parse_type_sig(typ);
-        let type_key = fs.as_scope().resolved_key(&resolved_type);
-        let var_key = fs.locals.push((type_key, name.clone()));
+    for (name, typ) in &func_ty.args {
+        let type_key = fs.as_scope().resolved_key(&typ);
+        let var_key = fs.locals.push((type_key, (*name).clone()));
         fs.as_scope()
             .new_value(name, type_key, VariableRef::Local(var_key));
     }
@@ -88,7 +91,7 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
         StatementBody::VarDef(var_def) => {
             let mut ts = bc.as_scope();
             let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
-                let res_type = ts.parse_type_sig(type_sig);
+                let res_type = ts.parse_type_sig(type_sig, true);
                 ts.resolved_key(&res_type)
             } else {
                 let ty = ts.vals.context.top();
@@ -296,7 +299,8 @@ where
             let end_ty = type_check_expr(end, bs);
             let res = bs.fs.vals.unify_var_var(end_ty, range_comp_tk);
             handle_result(res, &mut bs.fs, &end.span, &expr.span);
-            let range_ty = bs.fs.vals.context.range(Dim::Dynamic);
+            let dim_var = bs.fs.dims.push(None);
+            let range_ty = bs.fs.vals.context.range(Dim::Variable(VariableRef::Dim(dim_var)));
             bs.fs.vals.new_key(range_ty)
         }
     };

@@ -31,6 +31,7 @@ pub enum ModuleFnKind {
 pub struct FuncType<S> {
     pub args: Vec<(S, ResolvedType)>,
     pub generics: Vec<S>,
+    pub in_dims: usize,
     pub named_dims: IndexVec<DimVarKey, S>,
     pub ret: ResolvedType,
 }
@@ -51,6 +52,7 @@ impl<'a, S: From<&'a str>> FuncType<S> {
             args,
             ret,
             generics: Vec::new(),
+            in_dims: 0,
             named_dims: IndexVec::new(),
         }
     }
@@ -75,13 +77,12 @@ impl<'a, S> FuncType<S> {
                 .as_ref()
                 .expect("Function arg/return types always have defined dimensionality")
                 .iter()
-                .map(|d| {
-                    // A function's top level dims are always variables
-                    if let &Dim::Variable(VariableRef::Dim(i)) = d {
-                        dims[i]
-                    } else {
-                        panic!()
-                        // vals.context.dim.new_key(*d)
+                .map(|&d| {
+                    match d {
+                        Dim::Variable(VariableRef::Dim(i)) => dims[i],
+                        // Used by out dims
+                        Dim::Top => todo!(),
+                        _ => unreachable!(),
                     }
                 })
                 .collect();
@@ -114,6 +115,7 @@ impl<'a, S> FuncType<S> {
                 .collect(),
             generics: self.generics.iter().map(&mut f).collect(),
             named_dims: self.named_dims.iter().map(&mut f).collect(),
+            in_dims: self.in_dims,
             ret: self.ret.clone(),
         }
     }

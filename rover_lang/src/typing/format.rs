@@ -94,7 +94,6 @@ impl fmt::Debug for Dim {
             Dim::Variable(VariableRef::Local(i)) => write!(f, "#{}", i.raw()),
             Dim::Variable(VariableRef::Global(i)) => write!(f, "G{}", i.raw()),
             Dim::Variable(VariableRef::Dim(i)) => write!(f, "dim{}", i.raw()),
-            Dim::Dynamic => write!(f, "*"),
         }
     }
 }

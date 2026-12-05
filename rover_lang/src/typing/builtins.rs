@@ -68,6 +68,7 @@ pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Iden
                 args: vec![("printee", ResolvedType { scalar: Scalar::Integral, dims: Some(vec![Dim::Variable(VariableRef::Dim(0.into()))]) })],
                 generics: vec![],
                 named_dims: index_vec!["L"],
+                in_dims: 1,
                 ret: ResolvedType::scalar(Scalar::Unit),
             },
         ));
