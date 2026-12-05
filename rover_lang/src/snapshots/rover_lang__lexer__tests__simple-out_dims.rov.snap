@@ -1,0 +1,106 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/out_dims.rov
+---
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- Val
+- Ident: result
+- Colon
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- Assign
+- Ident: filter
+- OpenParen
+- OpenBrace
+- IntLiteral: 2
+- Comma
+- IntLiteral: 1
+- Comma
+- IntLiteral: 0
+- Comma
+- Subtract
+- IntLiteral: 1
+- CloseBrace
+- CloseParen
+- Newline
+- For
+- Ident: i
+- In
+- IntLiteral: 0
+- DoublePeriod
+- Ident: N
+- Colon
+- Newline
+- OpenBlock
+- Ident: print
+- OpenParen
+- StringLiteral: "\"X\""
+- CloseParen
+- Newline
+- CloseBlock
+- CloseBlock
+- Func
+- Ident: filter
+- OpenParen
+- Ident: ns
+- Colon
+- Ident: int
+- OpenBrace
+- Ident: N
+- CloseBrace
+- CloseParen
+- Returns
+- Ident: int
+- OpenBrace
+- Period
+- CloseBrace
+- Colon
+- Newline
+- OpenBlock
+- Var
+- Ident: len
+- Colon
+- Ident: int
+- Assign
+- IntLiteral: 0
+- Newline
+- For
+- Ident: i
+- In
+- IntLiteral: 0
+- DoublePeriod
+- Ident: N
+- Colon
+- Newline
+- OpenBlock
+- If
+- Ident: ns
+- OpenBrace
+- Ident: i
+- CloseBrace
+- GreaterThan
+- Assign
+- IntLiteral: 0
+- Colon
+- Newline
+- OpenBlock
+- Ident: len
+- AddAssign
+- IntLiteral: 1
+- Newline
+- CloseBlock
+- CloseBlock
+- Ret
+- IntLiteral: 0
+- DoublePeriod
+- Ident: len
+- Newline
+- CloseBlock

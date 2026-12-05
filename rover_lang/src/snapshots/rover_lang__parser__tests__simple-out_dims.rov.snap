@@ -1,0 +1,245 @@
+---
+source: rover_lang/src/parser.rs
+expression: actual_data
+---
+functions:
+  - is_pure: false
+    name:
+      name: main
+      span: "#"
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - body:
+          VarDef:
+            is_val: true
+            name:
+              name: result
+              span: "#"
+            typ:
+              scalar:
+                name: int
+                span: "#"
+              dims:
+                - kind:
+                    Generic:
+                      name: N
+                      span: "#"
+                  span: "#"
+              span: "#"
+            value:
+              body:
+                Call:
+                  func:
+                    name: filter
+                    span: "#"
+                  args:
+                    - body:
+                        Literal:
+                          Array:
+                            - body:
+                                Literal:
+                                  Int: 2
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 0
+                              span: "#"
+                            - body:
+                                Call:
+                                  func:
+                                    name: "-"
+                                    span: "#"
+                                  args:
+                                    - body:
+                                        Literal:
+                                          Int: 1
+                                      span: "#"
+                                  key: ~
+                              span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
+        span: "#"
+      - body:
+          ForLoop:
+            key_span: "#"
+            var:
+              name: i
+              span: "#"
+            range:
+              body:
+                Range:
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Ident:
+                        ident:
+                          name: N
+                          span: "#"
+                    span: "#"
+              span: "#"
+            body:
+              - body:
+                  Void:
+                    body:
+                      Call:
+                        func:
+                          name: print
+                          span: "#"
+                        args:
+                          - body:
+                              Literal:
+                                String: "\"X\""
+                            span: "#"
+                        key: ~
+                    span: "#"
+                span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: filter
+      span: "#"
+    generics: []
+    args:
+      - - name: ns
+          span: "#"
+        - scalar:
+            name: int
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: N
+                  span: "#"
+              span: "#"
+          span: "#"
+    ret_type:
+      scalar:
+        name: int
+        span: "#"
+      dims:
+        - kind: Elided
+          span: "#"
+      span: "#"
+    body:
+      - body:
+          VarDef:
+            is_val: false
+            name:
+              name: len
+              span: "#"
+            typ:
+              scalar:
+                name: int
+                span: "#"
+              dims: []
+              span: "#"
+            value:
+              body:
+                Literal:
+                  Int: 0
+              span: "#"
+        span: "#"
+      - body:
+          ForLoop:
+            key_span: "#"
+            var:
+              name: i
+              span: "#"
+            range:
+              body:
+                Range:
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Ident:
+                        ident:
+                          name: N
+                          span: "#"
+                    span: "#"
+              span: "#"
+            body:
+              - body:
+                  IfStmt:
+                    key_span: "#"
+                    cond:
+                      body:
+                        Call:
+                          func:
+                            name: ">="
+                            span: "#"
+                          args:
+                            - body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        ident:
+                                          name: ns
+                                          span: "#"
+                                    span: "#"
+                                  indicies:
+                                    - kind:
+                                        Single:
+                                          body:
+                                            Ident:
+                                              ident:
+                                                name: i
+                                                span: "#"
+                                          span: "#"
+                                      span: "#"
+                              span: "#"
+                            - body:
+                                Literal:
+                                  Int: 0
+                              span: "#"
+                          key: ~
+                      span: "#"
+                    body:
+                      - body:
+                          Assign:
+                            target:
+                              body:
+                                Ident:
+                                  ident:
+                                    name: len
+                                    span: "#"
+                              span: "#"
+                            typ: AddAssign
+                            value:
+                              body:
+                                Literal:
+                                  Int: 1
+                              span: "#"
+                        span: "#"
+                    else_body: []
+                span: "#"
+        span: "#"
+      - body:
+          Ret:
+            key_span: "#"
+            val:
+              body:
+                Range:
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Ident:
+                        ident:
+                          name: len
+                          span: "#"
+                    span: "#"
+              span: "#"
+        span: "#"

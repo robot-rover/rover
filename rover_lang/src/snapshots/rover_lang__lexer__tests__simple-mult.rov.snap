@@ -1,0 +1,93 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/mult.rov
+---
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- Ident: mult_generic
+- OpenParen
+- OpenBrace
+- IntLiteral: 1
+- Comma
+- IntLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- IntLiteral: 3
+- Comma
+- IntLiteral: 4
+- CloseBrace
+- CloseParen
+- Newline
+- Ident: mult_generic
+- OpenParen
+- OpenBrace
+- OpenBrace
+- FloatLiteral: 1
+- Comma
+- FloatLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- FloatLiteral: 3
+- Comma
+- FloatLiteral: 4
+- CloseBrace
+- CloseBrace
+- Comma
+- OpenBrace
+- OpenBrace
+- FloatLiteral: 1
+- Comma
+- FloatLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- FloatLiteral: 3
+- Comma
+- FloatLiteral: 4
+- CloseBrace
+- CloseBrace
+- CloseParen
+- Newline
+- Var
+- Ident: s
+- Assign
+- StringLiteral: "\"WOW\""
+- Newline
+- Ident: print
+- OpenParen
+- Ident: s
+- CloseParen
+- Newline
+- CloseBlock
+- Func
+- Ident: mult_generic
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Ident: T
+- Comma
+- Ident: b
+- Colon
+- Ident: T
+- CloseParen
+- Returns
+- Ident: T
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- Ident: a
+- Multiply
+- Ident: b
+- Newline
+- CloseBlock

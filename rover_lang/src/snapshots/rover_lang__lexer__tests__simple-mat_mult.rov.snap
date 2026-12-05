@@ -1,0 +1,221 @@
+---
+source: rover_lang/src/lexer.rs
+expression: lexer test for simple/mat_mult.rov
+---
+- Proc
+- Ident: main
+- OpenParen
+- CloseParen
+- Colon
+- Newline
+- OpenBlock
+- Ident: mat_mult
+- OpenParen
+- OpenBrace
+- OpenBrace
+- FloatLiteral: 1
+- Comma
+- FloatLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- FloatLiteral: 3
+- Comma
+- FloatLiteral: 4
+- CloseBrace
+- CloseBrace
+- Comma
+- OpenBrace
+- OpenBrace
+- FloatLiteral: 1
+- Comma
+- FloatLiteral: 2
+- CloseBrace
+- Comma
+- OpenBrace
+- FloatLiteral: 3
+- Comma
+- FloatLiteral: 4
+- CloseBrace
+- CloseBrace
+- CloseParen
+- Newline
+- CloseBlock
+- Func
+- Ident: mat_mult
+- OpenParen
+- Ident: a
+- Colon
+- Ident: float
+- OpenBrace
+- Ident: I
+- Comma
+- Ident: J
+- CloseBrace
+- Comma
+- Ident: b
+- Colon
+- Ident: float
+- OpenBrace
+- Ident: J
+- Comma
+- Ident: K
+- CloseBrace
+- CloseParen
+- Returns
+- Ident: float
+- OpenBrace
+- Ident: I
+- Comma
+- Ident: K
+- CloseBrace
+- Colon
+- Newline
+- OpenBlock
+- Var
+- Ident: c
+- Colon
+- Ident: float
+- OpenBrace
+- Period
+- Comma
+- Period
+- CloseBrace
+- Assign
+- FloatLiteral: 0
+- OpenBrace
+- Period
+- Comma
+- Period
+- CloseBrace
+- Newline
+- For
+- Ident: i
+- In
+- IntLiteral: 0
+- DoublePeriod
+- Ident: I
+- Colon
+- Newline
+- OpenBlock
+- For
+- Ident: j
+- In
+- IntLiteral: 0
+- DoublePeriod
+- Ident: J
+- Colon
+- Newline
+- OpenBlock
+- Val
+- Ident: dot
+- Assign
+- Ident: sum
+- OpenParen
+- Ident: a
+- OpenBrace
+- Ident: i
+- Comma
+- Colon
+- CloseBrace
+- Multiply
+- Ident: b
+- OpenBrace
+- Colon
+- Comma
+- Ident: j
+- CloseBrace
+- CloseParen
+- Newline
+- Ident: c
+- OpenBrace
+- Ident: i
+- Comma
+- Ident: j
+- CloseBrace
+- Assign
+- Ident: c
+- OpenBrace
+- Ident: i
+- Comma
+- Ident: j
+- CloseBrace
+- Add
+- Ident: dot
+- Newline
+- CloseBlock
+- CloseBlock
+- Ret
+- Ident: c
+- Newline
+- CloseBlock
+- Func
+- Ident: sum
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: a
+- Colon
+- Ident: T
+- OpenBrace
+- Ident: N
+- CloseBrace
+- CloseParen
+- Returns
+- Ident: T
+- Colon
+- Newline
+- OpenBlock
+- Var
+- Ident: s
+- Colon
+- Ident: T
+- Assign
+- Ident: zero
+- OpenParen
+- CloseParen
+- Newline
+- For
+- Ident: i
+- In
+- IntLiteral: 0
+- DoublePeriod
+- Ident: N
+- Colon
+- Newline
+- OpenBlock
+- Ident: s
+- Assign
+- Ident: s
+- Add
+- Ident: a
+- OpenBrace
+- Ident: i
+- CloseBrace
+- Newline
+- CloseBlock
+- Ret
+- Ident: s
+- Newline
+- CloseBlock
+- Func
+- Ident: zero
+- OpenParen
+- CloseParen
+- Returns
+- Ident: float
+- Colon
+- Newline
+- OpenBlock
+- Val
+- Ident: t
+- Colon
+- Ident: float
+- Assign
+- FloatLiteral: 0
+- Newline
+- Ret
+- FloatLiteral: 0
+- Newline
+- CloseBlock

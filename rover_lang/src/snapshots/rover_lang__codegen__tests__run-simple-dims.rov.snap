@@ -1,5 +1,0 @@
----
-source: rover_lang/src/codegen.rs
-expression: codegen run test for simple/dims.rov
----
-"Hello, world!"

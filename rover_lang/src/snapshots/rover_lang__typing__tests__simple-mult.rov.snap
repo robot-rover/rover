@@ -1,0 +1,332 @@
+---
+source: rover_lang/src/typing.rs
+expression: typed_tree
+---
+functions:
+  - name: main
+    is_pure: false
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - Void:
+          body:
+            Call:
+              func:
+                Program:
+                  - 0
+                  - 1
+              args:
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Int: 1
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                        - body:
+                            Literal:
+                              Int: 2
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 2
+                  span: "#"
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Int: 3
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                        - body:
+                            Literal:
+                              Int: 4
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 2
+                  span: "#"
+              dims: []
+          typ:
+            scalar: Integral
+            dims:
+              - Constant: 2
+          span: "#"
+      - Void:
+          body:
+            Call:
+              func:
+                Program:
+                  - 1
+                  - 2
+              args:
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 1
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 2
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 3
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 4
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                  typ:
+                    scalar: Rational
+                    dims:
+                      - Constant: 2
+                      - Constant: 2
+                  span: "#"
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 1
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 2
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 3
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 4
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                  typ:
+                    scalar: Rational
+                    dims:
+                      - Constant: 2
+                      - Constant: 2
+                  span: "#"
+              dims: []
+          typ:
+            scalar: Rational
+            dims:
+              - Constant: 2
+              - Constant: 2
+          span: "#"
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Literal:
+                String: "\"WOW\""
+            typ:
+              scalar: Integral
+              dims:
+                - Constant: 5
+            span: "#"
+          slot: 0
+      - Void:
+          body:
+            Call:
+              func:
+                Builtin:
+                  - Print
+                  - 0
+              args:
+                - body:
+                    Ident:
+                      Local: 0
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 5
+                  span: "#"
+              dims: []
+          typ:
+            scalar: Unit
+            dims: []
+          span: "#"
+    contracts: []
+    callees:
+      - - key: 1
+          generics:
+            - Integral
+        - start: 15
+          end: 43
+      - - key: 1
+          generics:
+            - Rational
+        - start: 46
+          end: 110
+    children_contract_map:
+      - - Builtin:
+            - BinaryNumeric:
+                kind: Multiply
+                integral: true
+            - 0
+      - - Builtin:
+            - BinaryNumeric:
+                kind: Multiply
+                integral: false
+            - 0
+    locals:
+      - scalar: Integral
+        dims:
+          - Constant: 5
+    errors: []
+  - name: mult_generic
+    is_pure: true
+    generics:
+      - name: T
+        span: "#"
+    named_dims: []
+    args:
+      - - name: a
+          span: "#"
+        - scalar:
+            TyVar: 0
+          dims: []
+      - - name: b
+          span: "#"
+        - scalar:
+            TyVar: 0
+          dims: []
+    ret_type:
+      scalar:
+        TyVar: 0
+      dims: []
+    body:
+      - Ret:
+          key_span: "#"
+          val:
+            body:
+              Call:
+                func:
+                  Contract: 0
+                args:
+                  - body:
+                      Ident:
+                        Local: 0
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+                    span: "#"
+                  - body:
+                      Ident:
+                        Local: 1
+                    typ:
+                      scalar:
+                        TyVar: 0
+                      dims: []
+                    span: "#"
+                dims: []
+            typ:
+              scalar:
+                TyVar: 0
+              dims: []
+            span: "#"
+    contracts:
+      - name: "*"
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+        call_site:
+          start: 184
+          end: 189
+    callees: []
+    children_contract_map: []
+    locals:
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar:
+          TyVar: 0
+        dims: []
+    errors: []

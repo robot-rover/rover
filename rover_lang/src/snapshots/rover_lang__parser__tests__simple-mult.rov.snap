@@ -1,0 +1,199 @@
+---
+source: rover_lang/src/parser.rs
+expression: actual_data
+---
+functions:
+  - is_pure: false
+    name:
+      name: main
+      span: "#"
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: mult_generic
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 1
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 2
+                            span: "#"
+                    span: "#"
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 3
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 4
+                            span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: mult_generic
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 1
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 2
+                                    span: "#"
+                            span: "#"
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 3
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 4
+                                    span: "#"
+                            span: "#"
+                    span: "#"
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 1
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 2
+                                    span: "#"
+                            span: "#"
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 3
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 4
+                                    span: "#"
+                            span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+      - body:
+          VarDef:
+            is_val: false
+            name:
+              name: s
+              span: "#"
+            typ: ~
+            value:
+              body:
+                Literal:
+                  String: "\"WOW\""
+              span: "#"
+        span: "#"
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: print
+                  span: "#"
+                args:
+                  - body:
+                      Ident:
+                        ident:
+                          name: s
+                          span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: mult_generic
+      span: "#"
+    generics:
+      - name: T
+        span: "#"
+    args:
+      - - name: a
+          span: "#"
+        - scalar:
+            name: T
+            span: "#"
+          dims: []
+          span: "#"
+      - - name: b
+          span: "#"
+        - scalar:
+            name: T
+            span: "#"
+          dims: []
+          span: "#"
+    ret_type:
+      scalar:
+        name: T
+        span: "#"
+      dims: []
+      span: "#"
+    body:
+      - body:
+          Ret:
+            key_span: "#"
+            val:
+              body:
+                Call:
+                  func:
+                    name: "*"
+                    span: "#"
+                  args:
+                    - body:
+                        Ident:
+                          ident:
+                            name: a
+                            span: "#"
+                      span: "#"
+                    - body:
+                        Ident:
+                          ident:
+                            name: b
+                            span: "#"
+                      span: "#"
+                  key: ~
+              span: "#"
+        span: "#"

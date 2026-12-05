@@ -1,0 +1,11 @@
+proc main():
+  val result: int[N] = filter([2, 1, 0, -1])
+  for i in 0..N:
+    print("X")
+
+func filter(ns: int[N]) -> int[.]:
+  var len: int = 0
+  for i in 0..N:
+    if ns[i] >= 0:
+      len += 1
+  ret 0..len

@@ -1,0 +1,732 @@
+---
+source: rover_lang/src/typing.rs
+expression: typed_tree
+---
+functions:
+  - name: main
+    is_pure: false
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Unit
+      dims: []
+    body:
+      - Void:
+          body:
+            Call:
+              func:
+                Program:
+                  - 0
+                  - 0
+              args:
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 1
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 2
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 3
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 4
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                  typ:
+                    scalar: Rational
+                    dims:
+                      - Constant: 2
+                      - Constant: 2
+                  span: "#"
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 1
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 2
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                        - body:
+                            Literal:
+                              Array:
+                                - body:
+                                    Literal:
+                                      Float: 3
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                                - body:
+                                    Literal:
+                                      Float: 4
+                                  typ:
+                                    scalar: Rational
+                                    dims: []
+                                  span: "#"
+                          typ:
+                            scalar: Rational
+                            dims:
+                              - Constant: 2
+                          span: "#"
+                  typ:
+                    scalar: Rational
+                    dims:
+                      - Constant: 2
+                      - Constant: 2
+                  span: "#"
+              dims:
+                - Constant: 2
+                - Constant: 2
+                - Constant: 2
+          typ:
+            scalar: Rational
+            dims:
+              - Constant: 2
+              - Constant: 2
+          span: "#"
+    contracts: []
+    callees:
+      - - key: 1
+          generics: []
+        - start: 15
+          end: 75
+    children_contract_map:
+      - []
+    locals: []
+    errors: []
+  - name: mat_mult
+    is_pure: true
+    generics: []
+    named_dims:
+      - name: I
+        span: "#"
+      - name: J
+        span: "#"
+      - name: K
+        span: "#"
+    args:
+      - - name: a
+          span: "#"
+        - scalar: Rational
+          dims:
+            - Variable:
+                Dim: 0
+            - Variable:
+                Dim: 1
+      - - name: b
+          span: "#"
+        - scalar: Rational
+          dims:
+            - Variable:
+                Dim: 1
+            - Variable:
+                Dim: 2
+    ret_type:
+      scalar: Rational
+      dims:
+        - Variable:
+            Dim: 0
+        - Variable:
+            Dim: 2
+    body:
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Indexed:
+                array:
+                  body:
+                    Literal:
+                      Float: 0
+                  typ:
+                    scalar: Rational
+                    dims: []
+                  span: "#"
+                indicies:
+                  - Broadcast
+                  - Broadcast
+            typ:
+              scalar: Rational
+              dims:
+                - Variable:
+                    Dim: 0
+                - Variable:
+                    Dim: 2
+            span: "#"
+          slot: 5
+      - ForLoop:
+          key_span: "#"
+          var: 6
+          range:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
+                - body:
+                    Ident:
+                      Dim: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
+            typ:
+              scalar: Integral
+              dims:
+                - Variable:
+                    Dim: 3
+            span: "#"
+          body:
+            - ForLoop:
+                key_span: "#"
+                var: 7
+                range:
+                  body:
+                    Range:
+                      - body:
+                          Literal:
+                            Int: 0
+                        typ:
+                          scalar: Integral
+                          dims: []
+                        span: "#"
+                      - body:
+                          Ident:
+                            Dim: 1
+                        typ:
+                          scalar: Integral
+                          dims: []
+                        span: "#"
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Variable:
+                          Dim: 4
+                  span: "#"
+                body:
+                  - VarDef:
+                      is_val: true
+                      value:
+                        body:
+                          Call:
+                            func:
+                              Program:
+                                - 0
+                                - 0
+                            args:
+                              - body:
+                                  Call:
+                                    func:
+                                      Builtin:
+                                        - BinaryNumeric:
+                                            kind: Multiply
+                                            integral: false
+                                        - 1
+                                    args:
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  Local: 0
+                                              typ:
+                                                scalar: Rational
+                                                dims:
+                                                  - Variable:
+                                                      Dim: 0
+                                                  - Variable:
+                                                      Dim: 1
+                                              span: "#"
+                                            indicies:
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      Local: 6
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                                  span: "#"
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                        typ:
+                                          scalar: Rational
+                                          dims:
+                                            - Variable:
+                                                Dim: 1
+                                        span: "#"
+                                      - body:
+                                          Indexed:
+                                            array:
+                                              body:
+                                                Ident:
+                                                  Local: 1
+                                              typ:
+                                                scalar: Rational
+                                                dims:
+                                                  - Variable:
+                                                      Dim: 1
+                                                  - Variable:
+                                                      Dim: 2
+                                              span: "#"
+                                            indicies:
+                                              - Sliced:
+                                                  - ~
+                                                  - ~
+                                              - Single:
+                                                  body:
+                                                    Ident:
+                                                      Local: 7
+                                                  typ:
+                                                    scalar: Integral
+                                                    dims: []
+                                                  span: "#"
+                                        typ:
+                                          scalar: Rational
+                                          dims:
+                                            - Variable:
+                                                Dim: 1
+                                        span: "#"
+                                    dims: []
+                                typ:
+                                  scalar: Rational
+                                  dims:
+                                    - Variable:
+                                        Dim: 1
+                                span: "#"
+                            dims:
+                              - Variable:
+                                  Dim: 1
+                        typ:
+                          scalar: Rational
+                          dims: []
+                        span: "#"
+                      slot: 8
+                  - Assign:
+                      target:
+                        body:
+                          Indexed:
+                            array:
+                              body:
+                                Ident:
+                                  Local: 5
+                              typ:
+                                scalar: Rational
+                                dims:
+                                  - Variable:
+                                      Dim: 0
+                                  - Variable:
+                                      Dim: 2
+                              span: "#"
+                            indicies:
+                              - Single:
+                                  body:
+                                    Ident:
+                                      Local: 6
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                                  span: "#"
+                              - Single:
+                                  body:
+                                    Ident:
+                                      Local: 7
+                                  typ:
+                                    scalar: Integral
+                                    dims: []
+                                  span: "#"
+                        typ:
+                          scalar: Rational
+                          dims: []
+                        span: "#"
+                      typ: Assign
+                      value:
+                        body:
+                          Call:
+                            func:
+                              Builtin:
+                                - BinaryNumeric:
+                                    kind: Add
+                                    integral: false
+                                - 0
+                            args:
+                              - body:
+                                  Indexed:
+                                    array:
+                                      body:
+                                        Ident:
+                                          Local: 5
+                                      typ:
+                                        scalar: Rational
+                                        dims:
+                                          - Variable:
+                                              Dim: 0
+                                          - Variable:
+                                              Dim: 2
+                                      span: "#"
+                                    indicies:
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              Local: 6
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                          span: "#"
+                                      - Single:
+                                          body:
+                                            Ident:
+                                              Local: 7
+                                          typ:
+                                            scalar: Integral
+                                            dims: []
+                                          span: "#"
+                                typ:
+                                  scalar: Rational
+                                  dims: []
+                                span: "#"
+                              - body:
+                                  Ident:
+                                    Local: 8
+                                typ:
+                                  scalar: Rational
+                                  dims: []
+                                span: "#"
+                            dims: []
+                        typ:
+                          scalar: Rational
+                          dims: []
+                        span: "#"
+      - Ret:
+          key_span: "#"
+          val:
+            body:
+              Ident:
+                Local: 5
+            typ:
+              scalar: Rational
+              dims:
+                - Variable:
+                    Dim: 0
+                - Variable:
+                    Dim: 2
+            span: "#"
+    contracts: []
+    callees:
+      - - key: 2
+          generics:
+            - Rational
+        - start: 252
+          end: 274
+      - - key: 3
+          generics: []
+        - start: 0
+          end: 0
+    children_contract_map:
+      - - Program:
+            - 1
+            - 0
+        - Builtin:
+            - BinaryNumeric:
+                kind: Add
+                integral: false
+            - 0
+      - []
+    locals:
+      - scalar: Rational
+        dims:
+          - Variable:
+              Dim: 0
+          - Variable:
+              Dim: 1
+      - scalar: Rational
+        dims:
+          - Variable:
+              Dim: 1
+          - Variable:
+              Dim: 2
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Rational
+        dims:
+          - Variable:
+              Dim: 0
+          - Variable:
+              Dim: 2
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Rational
+        dims: []
+    errors: []
+  - name: sum
+    is_pure: true
+    generics:
+      - name: T
+        span: "#"
+    named_dims:
+      - name: N
+        span: "#"
+    args:
+      - - name: a
+          span: "#"
+        - scalar:
+            TyVar: 0
+          dims:
+            - Variable:
+                Dim: 0
+    ret_type:
+      scalar:
+        TyVar: 0
+      dims: []
+    body:
+      - VarDef:
+          is_val: false
+          value:
+            body:
+              Call:
+                func:
+                  Contract: 0
+                args: []
+                dims: []
+            typ:
+              scalar:
+                TyVar: 0
+              dims: []
+            span: "#"
+          slot: 2
+      - ForLoop:
+          key_span: "#"
+          var: 3
+          range:
+            body:
+              Range:
+                - body:
+                    Literal:
+                      Int: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
+                - body:
+                    Ident:
+                      Dim: 0
+                  typ:
+                    scalar: Integral
+                    dims: []
+                  span: "#"
+            typ:
+              scalar: Integral
+              dims:
+                - Variable:
+                    Dim: 1
+            span: "#"
+          body:
+            - Assign:
+                target:
+                  body:
+                    Ident:
+                      Local: 2
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                  span: "#"
+                typ: Assign
+                value:
+                  body:
+                    Call:
+                      func:
+                        Contract: 1
+                      args:
+                        - body:
+                            Ident:
+                              Local: 2
+                          typ:
+                            scalar:
+                              TyVar: 0
+                            dims: []
+                          span: "#"
+                        - body:
+                            Indexed:
+                              array:
+                                body:
+                                  Ident:
+                                    Local: 0
+                                typ:
+                                  scalar:
+                                    TyVar: 0
+                                  dims:
+                                    - Variable:
+                                        Dim: 0
+                                span: "#"
+                              indicies:
+                                - Single:
+                                    body:
+                                      Ident:
+                                        Local: 3
+                                    typ:
+                                      scalar: Integral
+                                      dims: []
+                                    span: "#"
+                          typ:
+                            scalar:
+                              TyVar: 0
+                            dims: []
+                          span: "#"
+                      dims: []
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims: []
+                  span: "#"
+      - Ret:
+          key_span: "#"
+          val:
+            body:
+              Ident:
+                Local: 2
+            typ:
+              scalar:
+                TyVar: 0
+              dims: []
+            span: "#"
+    contracts:
+      - name: zero
+        args: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+        call_site:
+          start: 354
+          end: 360
+      - name: +
+        args:
+          - scalar:
+              TyVar: 0
+            dims: []
+          - scalar:
+              TyVar: 0
+            dims: []
+        ret:
+          scalar:
+            TyVar: 0
+          dims: []
+        call_site:
+          start: 429
+          end: 437
+    callees: []
+    children_contract_map: []
+    locals:
+      - scalar:
+          TyVar: 0
+        dims:
+          - Variable:
+              Dim: 0
+      - scalar: Integral
+        dims: []
+      - scalar:
+          TyVar: 0
+        dims: []
+      - scalar: Integral
+        dims: []
+    errors: []
+  - name: zero
+    is_pure: true
+    generics: []
+    named_dims: []
+    args: []
+    ret_type:
+      scalar: Rational
+      dims: []
+    body:
+      - VarDef:
+          is_val: true
+          value:
+            body:
+              Literal:
+                Float: 0
+            typ:
+              scalar: Rational
+              dims: []
+            span: "#"
+          slot: 0
+      - Ret:
+          key_span: "#"
+          val:
+            body:
+              Literal:
+                Float: 0
+            typ:
+              scalar: Rational
+              dims: []
+            span: "#"
+    contracts: []
+    callees: []
+    children_contract_map: []
+    locals:
+      - scalar: Rational
+        dims: []
+    errors: []

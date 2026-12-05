@@ -1,0 +1,544 @@
+---
+source: rover_lang/src/parser.rs
+expression: actual_data
+---
+functions:
+  - is_pure: false
+    name:
+      name: main
+      span: "#"
+    generics: []
+    args: []
+    ret_type: ~
+    body:
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: mat_mult
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 1
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 2
+                                    span: "#"
+                            span: "#"
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 3
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 4
+                                    span: "#"
+                            span: "#"
+                    span: "#"
+                  - body:
+                      Literal:
+                        Array:
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 1
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 2
+                                    span: "#"
+                            span: "#"
+                          - body:
+                              Literal:
+                                Array:
+                                  - body:
+                                      Literal:
+                                        Float: 3
+                                    span: "#"
+                                  - body:
+                                      Literal:
+                                        Float: 4
+                                    span: "#"
+                            span: "#"
+                    span: "#"
+                key: ~
+            span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: mat_mult
+      span: "#"
+    generics: []
+    args:
+      - - name: a
+          span: "#"
+        - scalar:
+            name: float
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: I
+                  span: "#"
+              span: "#"
+            - kind:
+                Generic:
+                  name: J
+                  span: "#"
+              span: "#"
+          span: "#"
+      - - name: b
+          span: "#"
+        - scalar:
+            name: float
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: J
+                  span: "#"
+              span: "#"
+            - kind:
+                Generic:
+                  name: K
+                  span: "#"
+              span: "#"
+          span: "#"
+    ret_type:
+      scalar:
+        name: float
+        span: "#"
+      dims:
+        - kind:
+            Generic:
+              name: I
+              span: "#"
+          span: "#"
+        - kind:
+            Generic:
+              name: K
+              span: "#"
+          span: "#"
+      span: "#"
+    body:
+      - body:
+          VarDef:
+            is_val: false
+            name:
+              name: c
+              span: "#"
+            typ:
+              scalar:
+                name: float
+                span: "#"
+              dims:
+                - kind: Elided
+                  span: "#"
+                - kind: Elided
+                  span: "#"
+              span: "#"
+            value:
+              body:
+                Indexed:
+                  array:
+                    body:
+                      Literal:
+                        Float: 0
+                    span: "#"
+                  indicies:
+                    - kind: Broadcast
+                      span: "#"
+                    - kind: Broadcast
+                      span: "#"
+              span: "#"
+        span: "#"
+      - body:
+          ForLoop:
+            key_span: "#"
+            var:
+              name: i
+              span: "#"
+            range:
+              body:
+                Range:
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Ident:
+                        ident:
+                          name: I
+                          span: "#"
+                    span: "#"
+              span: "#"
+            body:
+              - body:
+                  ForLoop:
+                    key_span: "#"
+                    var:
+                      name: j
+                      span: "#"
+                    range:
+                      body:
+                        Range:
+                          - body:
+                              Literal:
+                                Int: 0
+                            span: "#"
+                          - body:
+                              Ident:
+                                ident:
+                                  name: J
+                                  span: "#"
+                            span: "#"
+                      span: "#"
+                    body:
+                      - body:
+                          VarDef:
+                            is_val: true
+                            name:
+                              name: dot
+                              span: "#"
+                            typ: ~
+                            value:
+                              body:
+                                Call:
+                                  func:
+                                    name: sum
+                                    span: "#"
+                                  args:
+                                    - body:
+                                        Call:
+                                          func:
+                                            name: "*"
+                                            span: "#"
+                                          args:
+                                            - body:
+                                                Indexed:
+                                                  array:
+                                                    body:
+                                                      Ident:
+                                                        ident:
+                                                          name: a
+                                                          span: "#"
+                                                    span: "#"
+                                                  indicies:
+                                                    - kind:
+                                                        Single:
+                                                          body:
+                                                            Ident:
+                                                              ident:
+                                                                name: i
+                                                                span: "#"
+                                                          span: "#"
+                                                      span: "#"
+                                                    - kind:
+                                                        Sliced:
+                                                          - ~
+                                                          - ~
+                                                      span: "#"
+                                              span: "#"
+                                            - body:
+                                                Indexed:
+                                                  array:
+                                                    body:
+                                                      Ident:
+                                                        ident:
+                                                          name: b
+                                                          span: "#"
+                                                    span: "#"
+                                                  indicies:
+                                                    - kind:
+                                                        Sliced:
+                                                          - ~
+                                                          - ~
+                                                      span: "#"
+                                                    - kind:
+                                                        Single:
+                                                          body:
+                                                            Ident:
+                                                              ident:
+                                                                name: j
+                                                                span: "#"
+                                                          span: "#"
+                                                      span: "#"
+                                              span: "#"
+                                          key: ~
+                                      span: "#"
+                                  key: ~
+                              span: "#"
+                        span: "#"
+                      - body:
+                          Assign:
+                            target:
+                              body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        ident:
+                                          name: c
+                                          span: "#"
+                                    span: "#"
+                                  indicies:
+                                    - kind:
+                                        Single:
+                                          body:
+                                            Ident:
+                                              ident:
+                                                name: i
+                                                span: "#"
+                                          span: "#"
+                                      span: "#"
+                                    - kind:
+                                        Single:
+                                          body:
+                                            Ident:
+                                              ident:
+                                                name: j
+                                                span: "#"
+                                          span: "#"
+                                      span: "#"
+                              span: "#"
+                            typ: Assign
+                            value:
+                              body:
+                                Call:
+                                  func:
+                                    name: +
+                                    span: "#"
+                                  args:
+                                    - body:
+                                        Indexed:
+                                          array:
+                                            body:
+                                              Ident:
+                                                ident:
+                                                  name: c
+                                                  span: "#"
+                                            span: "#"
+                                          indicies:
+                                            - kind:
+                                                Single:
+                                                  body:
+                                                    Ident:
+                                                      ident:
+                                                        name: i
+                                                        span: "#"
+                                                  span: "#"
+                                              span: "#"
+                                            - kind:
+                                                Single:
+                                                  body:
+                                                    Ident:
+                                                      ident:
+                                                        name: j
+                                                        span: "#"
+                                                  span: "#"
+                                              span: "#"
+                                      span: "#"
+                                    - body:
+                                        Ident:
+                                          ident:
+                                            name: dot
+                                            span: "#"
+                                      span: "#"
+                                  key: ~
+                              span: "#"
+                        span: "#"
+                span: "#"
+        span: "#"
+      - body:
+          Ret:
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: c
+                    span: "#"
+              span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: sum
+      span: "#"
+    generics:
+      - name: T
+        span: "#"
+    args:
+      - - name: a
+          span: "#"
+        - scalar:
+            name: T
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: N
+                  span: "#"
+              span: "#"
+          span: "#"
+    ret_type:
+      scalar:
+        name: T
+        span: "#"
+      dims: []
+      span: "#"
+    body:
+      - body:
+          VarDef:
+            is_val: false
+            name:
+              name: s
+              span: "#"
+            typ:
+              scalar:
+                name: T
+                span: "#"
+              dims: []
+              span: "#"
+            value:
+              body:
+                Call:
+                  func:
+                    name: zero
+                    span: "#"
+                  args: []
+                  key: ~
+              span: "#"
+        span: "#"
+      - body:
+          ForLoop:
+            key_span: "#"
+            var:
+              name: i
+              span: "#"
+            range:
+              body:
+                Range:
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Ident:
+                        ident:
+                          name: N
+                          span: "#"
+                    span: "#"
+              span: "#"
+            body:
+              - body:
+                  Assign:
+                    target:
+                      body:
+                        Ident:
+                          ident:
+                            name: s
+                            span: "#"
+                      span: "#"
+                    typ: Assign
+                    value:
+                      body:
+                        Call:
+                          func:
+                            name: +
+                            span: "#"
+                          args:
+                            - body:
+                                Ident:
+                                  ident:
+                                    name: s
+                                    span: "#"
+                              span: "#"
+                            - body:
+                                Indexed:
+                                  array:
+                                    body:
+                                      Ident:
+                                        ident:
+                                          name: a
+                                          span: "#"
+                                    span: "#"
+                                  indicies:
+                                    - kind:
+                                        Single:
+                                          body:
+                                            Ident:
+                                              ident:
+                                                name: i
+                                                span: "#"
+                                          span: "#"
+                                      span: "#"
+                              span: "#"
+                          key: ~
+                      span: "#"
+                span: "#"
+        span: "#"
+      - body:
+          Ret:
+            key_span: "#"
+            val:
+              body:
+                Ident:
+                  ident:
+                    name: s
+                    span: "#"
+              span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: zero
+      span: "#"
+    generics: []
+    args: []
+    ret_type:
+      scalar:
+        name: float
+        span: "#"
+      dims: []
+      span: "#"
+    body:
+      - body:
+          VarDef:
+            is_val: true
+            name:
+              name: t
+              span: "#"
+            typ:
+              scalar:
+                name: float
+                span: "#"
+              dims: []
+              span: "#"
+            value:
+              body:
+                Literal:
+                  Float: 0
+              span: "#"
+        span: "#"
+      - body:
+          Ret:
+            key_span: "#"
+            val:
+              body:
+                Literal:
+                  Float: 0
+              span: "#"
+        span: "#"
