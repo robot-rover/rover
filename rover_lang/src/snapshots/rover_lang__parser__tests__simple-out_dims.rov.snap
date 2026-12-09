@@ -72,6 +72,12 @@ functions:
             var:
               name: i
               span: "#"
+            typ:
+              scalar:
+                name: int
+                span: "#"
+              dims: []
+              span: "#"
             range:
               body:
                 Range:
@@ -102,6 +108,29 @@ functions:
                         key: ~
                     span: "#"
                 span: "#"
+        span: "#"
+      - body:
+          Void:
+            body:
+              Call:
+                func:
+                  name: select
+                  span: "#"
+                args:
+                  - body:
+                      Literal:
+                        Boolean: false
+                    span: "#"
+                  - body:
+                      Literal:
+                        Int: 0
+                    span: "#"
+                  - body:
+                      Literal:
+                        Int: 1
+                    span: "#"
+                key: ~
+            span: "#"
         span: "#"
   - is_pure: true
     name:
@@ -154,6 +183,7 @@ functions:
             var:
               name: i
               span: "#"
+            typ: ~
             range:
               body:
                 Range:
@@ -242,4 +272,87 @@ functions:
                           span: "#"
                     span: "#"
               span: "#"
+        span: "#"
+  - is_pure: true
+    name:
+      name: select
+      span: "#"
+    generics:
+      - name: T
+        span: "#"
+    args:
+      - - name: s
+          span: "#"
+        - scalar:
+            name: bool
+            span: "#"
+          dims: []
+          span: "#"
+      - - name: a
+          span: "#"
+        - scalar:
+            name: T
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: A
+                  span: "#"
+              span: "#"
+          span: "#"
+      - - name: b
+          span: "#"
+        - scalar:
+            name: T
+            span: "#"
+          dims:
+            - kind:
+                Generic:
+                  name: B
+                  span: "#"
+              span: "#"
+          span: "#"
+    ret_type:
+      scalar:
+        name: T
+        span: "#"
+      dims:
+        - kind: Elided
+          span: "#"
+      span: "#"
+    body:
+      - body:
+          IfStmt:
+            key_span: "#"
+            cond:
+              body:
+                Ident:
+                  ident:
+                    name: s
+                    span: "#"
+              span: "#"
+            body:
+              - body:
+                  Ret:
+                    key_span: "#"
+                    val:
+                      body:
+                        Ident:
+                          ident:
+                            name: a
+                            span: "#"
+                      span: "#"
+                span: "#"
+            else_body:
+              - body:
+                  Ret:
+                    key_span: "#"
+                    val:
+                      body:
+                        Ident:
+                          ident:
+                            name: b
+                            span: "#"
+                      span: "#"
+                span: "#"
         span: "#"

@@ -1,7 +1,9 @@
 proc main():
   val result: int[N] = filter([2, 1, 0, -1])
-  for i in 0..N:
+  for i: int in 0..N:
     print("X")
+
+  select(false, [0], [1, 2])
 
 func filter(ns: int[N]) -> int[.]:
   var len: int = 0
@@ -9,3 +11,9 @@ func filter(ns: int[N]) -> int[.]:
     if ns[i] >= 0:
       len += 1
   ret 0..len
+
+func select<T>(s: bool, a: T[A], b: T[B]) -> T[.]:
+  if s:
+    ret a
+  else:
+    ret b

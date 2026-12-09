@@ -182,9 +182,9 @@ AssignType: AssignType = {
 }
 
 ForLoop: ForLoop = {
-  <l: @L> "for" <r: @R> <var: Ident> "in" <range: Expr> ":" "\n"
+  <l: @L> "for" <r: @R> <var: Ident> <typ: (":" <Type>)?> "in" <range: Expr> ":" "\n"
     "{" <body: Block> "}"
-      => ForLoop { key_span: l..r, var, range, body, var_key: None.into() }
+      => ForLoop { key_span: l..r, var, typ, range, body, var_key: None.into() }
 }
 
 WhileLoop: WhileLoop = {

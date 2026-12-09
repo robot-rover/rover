@@ -66,7 +66,7 @@ impl fmt::Debug for ResolvedType {
                 write!(f, "]")?;
             }
         } else {
-            write!(f, "[*]")?;
+            write!(f, "[...]")?;
         }
 
         Ok(())
@@ -89,11 +89,11 @@ impl fmt::Debug for Scalar {
 impl fmt::Debug for Dim {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Dim::Top => write!(f, "?"),
+            Dim::Top => write!(f, "."),
             Dim::Constant(n) => write!(f, "{n}"),
-            Dim::Variable(VariableRef::Local(i)) => write!(f, "#{}", i.raw()),
-            Dim::Variable(VariableRef::Global(i)) => write!(f, "G{}", i.raw()),
-            Dim::Variable(VariableRef::Dim(i)) => write!(f, "dim{}", i.raw()),
+            // Dim::Variable(VariableRef::Local(i)) => write!(f, "L{}", i.raw()),
+            // Dim::Variable(VariableRef::Global(i)) => write!(f, "G{}", i.raw()),
+            Dim::Variable(i) => write!(f, "#{}", i.raw()),
         }
     }
 }

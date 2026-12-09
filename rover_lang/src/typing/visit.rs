@@ -1,13 +1,9 @@
+use im::hashmap::Entry;
 use itertools::Itertools;
 
 use crate::{
-    TypingError, VariableRef,
-    error::Span,
-    parser::ast::*,
-    typing::{
-        constraints::CallConstraint,
-        scope::TypeScope,
-        types::{ResolvedType, TypeUnificationError},
+    TypingError, VariableRef, error::Span, parser::ast::*, typing::{
+        constraints::CallConstraint, scope::TypeScope, types::{ResolvedType, TypeUnificationError}, variable::PreVariableRef,
     },
 };
 
@@ -55,7 +51,7 @@ pub fn visit_function<'ast, 'm>(
         let type_key = fs.as_scope().resolved_key(&typ);
         let var_key = fs.locals.push((type_key, (*name).clone()));
         fs.as_scope()
-            .new_value(name, type_key, VariableRef::Local(var_key));
+            .new_value(name, type_key, PreVariableRef::Local(var_key));
     }
     assert!(
         fs.locals.len() == func.args.len(),
@@ -91,8 +87,9 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
         StatementBody::VarDef(var_def) => {
             let mut ts = bc.as_scope();
             let type_key = if let Some(type_sig) = var_def.typ.as_ref() {
-                let res_type = ts.parse_type_sig(type_sig, true);
-                ts.resolved_key(&res_type)
+                let res_ty = ts.parse_type_sig(type_sig, true, true);
+                let res_tk = ts.vals.new_key(res_ty);
+                res_tk
             } else {
                 let ty = ts.vals.context.top();
                 ts.typed_key(ty)
@@ -102,7 +99,7 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
 
             let var_key =
                 bc.as_scope()
-                    .new_value(&var_def.name, type_key, VariableRef::Local(slot));
+                    .new_value(&var_def.name, type_key, PreVariableRef::Local(slot));
 
             let def_key = type_check_expr(&var_def.value, bc);
             let res = bc.fs.vals.unify_var_var(def_key, var_key);
@@ -121,13 +118,17 @@ fn visit_stmt<'ast, 'm, 'f>(bc: &mut BlockScope<'ast, 'm, 'f>, stmt: &'ast State
         StatementBody::ForLoop(for_loop) => {
             let mut inner_bc = bc.reborrow();
             // TODO: need to constrain the loop variable to the iterator's type
-            let ty = inner_bc.fs.vals.context.top();
-            let type_key = inner_bc.fs.vals.new_key(ty);
+            let var_ty = if let Some(type_sig) = &for_loop.typ {
+                inner_bc.fs.as_scope().parse_type_sig(type_sig, false, false)
+            } else {
+                inner_bc.fs.vals.context.top()
+            };
+            let type_key = inner_bc.fs.vals.new_key(var_ty);
             let slot = inner_bc.fs.locals.push((type_key, for_loop.var.clone()));
             assert!(for_loop.var_key.replace(Some(slot)).is_none());
             inner_bc
                 .as_scope()
-                .new_value(&for_loop.var, type_key, VariableRef::Local(slot));
+                .new_value(&for_loop.var, type_key, PreVariableRef::Local(slot));
             type_check_expr(&for_loop.range, &mut inner_bc);
             visit_block(&mut inner_bc, &for_loop.body);
         }
@@ -300,7 +301,7 @@ where
             let res = bs.fs.vals.unify_var_var(end_ty, range_comp_tk);
             handle_result(res, &mut bs.fs, &end.span, &expr.span);
             let dim_var = bs.fs.dims.push(None);
-            let range_ty = bs.fs.vals.context.range(Dim::Variable(VariableRef::Dim(dim_var)));
+            let range_ty = bs.fs.vals.context.range(Dim::Variable(dim_var));
             bs.fs.vals.new_key(range_ty)
         }
     };

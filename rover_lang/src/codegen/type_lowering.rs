@@ -256,9 +256,9 @@ impl ToRtType for ResolvedType {
             .get_dims()
             .iter()
             .map(|&d| match d {
-                Dim::Variable(VariableRef::Dim(dvk)) => RtTyDim::Place(builder.dim_place(dvk)),
-                Dim::Variable(VariableRef::Local(lvk)) => RtTyDim::Place(builder.get_place_of_local(lvk)),
-                Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
+                Dim::Variable(dvk) => RtTyDim::Place(builder.dim_place(dvk)),
+                // Dim::Variable(VariableRef::Local(lvk)) => RtTyDim::Place(builder.get_place_of_local(lvk)),
+                // Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
                 Dim::Top => panic!(),
                 Dim::Constant(n) => RtTyDim::Const(n),
             })

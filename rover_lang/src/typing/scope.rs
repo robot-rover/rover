@@ -1,13 +1,13 @@
 use ena::unify::InPlaceUnificationTable;
 use hashbrown::HashMap;
+use im::hashmap::Entry;
 use index_vec::IndexVec;
 use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
     TypingError, TypingResult, VariableRef, indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
-        functions::{CallKind, FuncType, ModuleFnKind},
-        types::ResolvedType,
+        format::TypeRenderer, functions::{CallKind, FuncType, ModuleFnKind}, types::{DimKey, ResolvedType}, variable::PreVariableRef,
     },
 };
 
@@ -42,13 +42,15 @@ impl From<&Index> for IndexDelta {
 }
 
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
-pub type ValVis<'ast> = im::HashMap<&'ast str, (VariableRef, TypeKey)>;
+pub type ValVis<'ast> = im::HashMap<&'ast str, (PreVariableRef, TypeKey)>;
+pub type DimVars<'ast> = IndexVec<DimVarKey, Option<&'ast str>>;
 
 pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
     pub vals_vis: &'a mut ValVis<'ast>,
     pub vals: &'a mut InPlaceUnificationTable<TypeKey>,
     pub errors: &'a mut Vec<TypingError>,
+    pub dims: Option<&'a mut DimVars<'ast>>,
 }
 pub trait TypeScope<'ast> {
     fn as_scope<'a>(&'a mut self) -> TypeScopeParts<'a, 'ast>;
@@ -71,31 +73,46 @@ impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
             vals_vis: &mut self.vals_vis,
             vals: &mut self.vals,
             errors: &mut self.errors,
+            // TypeEnvironment shouldn't have any Dim::Variable dims in it
+            dims: None,
         }
     }
 }
 
 impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
-    fn parse_src_dim(&self, dim: &'ast SrcDim, allow_out: bool) -> TypingResult<Dim> {
+    fn parse_src_dim(&mut self, dim: &'ast SrcDim, allow_out: bool, allow_undef: bool) -> TypingResult<DimKey> {
         match &dim.kind {
             &SrcDimKind::Sized(size) => u32::try_from(size)
-                .map(|s| Dim::Constant(s))
+                .map(|s| self.vals.context.dim.new_key(Dim::Constant(s)))
                 .map_err(|_| TypingError::FixedDimTooLarge(size, dim.span.clone())),
             SrcDimKind::Generic(ident) => {
-                let (var_ref, _tk) = self
+                let op = self
                     .vals_vis
-                    .get(ident.name.as_str())
-                    .ok_or_else(|| TypingError::UnknownIdent(ident.clone()))?;
-                Ok(Dim::Variable(*var_ref))
+                    .entry(ident.name.as_str());
+                match op {
+                    Entry::Vacant(v) if allow_undef => {
+                        let ty = self.vals.context.new_type(Scalar::Integral, Some(Vec::new()));
+                        let tk = self.vals.new_key(ty);
+                        let dk = self.vals.context.dim.new_key(Dim::Top);
+                        v.insert((PreVariableRef::Dim(dk), tk));
+                        Ok(dk)
+                    },
+                    Entry::Vacant(_) => Err(TypingError::UnknownIdent(ident.clone())),
+                    Entry::Occupied(o) => match o.get() {
+                        (PreVariableRef::Dim(dk), _) => Ok(*dk),
+                        // TODO: should be able to specify dims using local integers
+                        (_, _) => Err(TypingError::VariableInDimContext(ident.clone())),
+                    },
+                }
             },
             SrcDimKind::Elided => {
                 assert!(allow_out);
-                Ok(Dim::Top)
+                Ok(self.vals.context.dim.new_key(Dim::Top))
             },
         }
     }
 
-    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig, allow_out: bool) -> ResolvedType {
+    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig, allow_out: bool, allow_decl: bool) -> Type {
         let scalar = self
             .types_vis
             .get(sig.scalar.name.as_str())
@@ -105,17 +122,18 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                     .push(TypingError::UnknownType(sig.scalar.clone()))
             })
             .unwrap_or(Scalar::Top);
+        let scalar = self.vals.context.scalar.new_key(scalar);
         let dims = sig
             .dims
             .iter()
             .map(|dim| {
-                self.parse_src_dim(dim, allow_out)
-                    .map_err(|e| self.errors.push(e))
-                    .unwrap_or(Dim::Top)
+                self.parse_src_dim(dim, allow_out, allow_decl)
+                    .map_err(|e| if !(allow_decl && matches!(e, TypingError::UnknownIdent(_))) { self.errors.push(e) })
+                    .unwrap_or_else(|()| self.vals.context.dim.new_key(Dim::Top))
             })
             .collect_vec();
 
-        ResolvedType::new(scalar, dims)
+        Type { scalar, dims: Some(dims) }
     }
 
     pub fn parse_func_type(&mut self, func_def: &'ast FuncDef) -> FuncType<&'ast Ident> {
@@ -149,13 +167,18 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             let args = func_def
                 .args
                 .iter()
-                .map(|(ident, ty)| (ident, ty_scope.parse_type_sig(ty, false)))
+                .map(|(ident, ty)| {
+                    let ty = ty_scope.parse_type_sig(ty, false, false);
+                    let rty = ty_scope.vals.render(ty);
+                    (ident, rty)
+                })
                 .collect();
 
             let ret = func_def
                 .ret_type
                 .as_ref()
-                .map(|r| ty_scope.parse_type_sig(r, true))
+                .map(|r| ty_scope.parse_type_sig(r, true, false))
+                .map(| ty| ty_scope.vals.render(ty))
                 .unwrap_or(ResolvedType::unit());
 
             FuncType {
@@ -172,7 +195,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         &mut self,
         ident: &'ast Ident,
         type_key: TypeKey,
-        slot: VariableRef,
+        slot: PreVariableRef,
     ) -> TypeKey {
         self.vals_vis
             .insert(ident.name.as_str(), (slot, type_key));
@@ -187,7 +210,8 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: DimVarKey) {
         let ty = self.vals.context.scalar(Scalar::Integral);
         let tk = self.typed_key(ty);
-        self.vals_vis.insert(ident, (VariableRef::Dim(dim), tk));
+        let dk = self.vals.context.dim.new_key(Dim::Variable(dim));
+        self.vals_vis.insert(ident, (PreVariableRef::Dim(dk), tk));
     }
 
     pub fn typed_key(&mut self, ty: Type) -> TypeKey {
@@ -217,11 +241,16 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             vals_vis: &mut vals_vis,
             vals: &mut self.vals,
             errors: &mut self.errors,
+            dims: self.dims.as_deref_mut(),
         });
         self.vals.rollback_to(type_snapshot);
         self.vals.context.rollback_to(context_snapshot);
 
         ret_val
+    }
+
+    pub fn new_dim_var(&mut self, name: Option<&'ast str>) -> DimVarKey {
+        self.dims.as_mut().unwrap().push(name)
     }
 }
 
@@ -230,7 +259,7 @@ pub struct FuncScope<'ast, 'm> {
     pub ms: &'m ModScope<'ast>,
 
     pub locals: IndexVec<LocalVarKey, (TypeKey, Ident)>,
-    pub dims: IndexVec<DimVarKey, Option<&'ast str>>,
+    pub dims: DimVars<'ast>,
 
     pub types_vis: TypeVis<'ast>,
 
@@ -284,6 +313,7 @@ impl<'ast, 'm> TypeScope<'ast> for FuncScope<'ast, 'm> {
             vals_vis: &mut self.vals_vis,
             vals: &mut self.vals,
             errors: &mut self.errors,
+            dims: Some(&mut self.dims),
         }
     }
 }
@@ -310,6 +340,7 @@ impl<'ast, 'm, 'f> TypeScope<'ast> for BlockScope<'ast, 'm, 'f> {
             vals_vis: &mut self.vals_vis,
             vals: &mut self.fs.vals,
             errors: &mut self.fs.errors,
+            dims: Some(&mut self.fs.dims),
         }
     }
 }

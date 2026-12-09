@@ -2,10 +2,7 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    Dim, ResolvedType, Scalar, TypingError,
-    error::Span,
-    parser::ast::{self, Ident},
-    typing::{
+    Dim, PreVariableRef, ResolvedType, Scalar, TypingError, VariableRef, error::Span, indices::LocalVarKey, parser::ast::{self, Ident}, typing::{
         constraints::CallConstraint,
         contract::{ChildContractMap, Contract},
         format::TypeKeyRenderer,
@@ -16,6 +13,10 @@ use crate::{
 };
 
 const VISITOR_SETS: &str = "The AST visitor, visit_function, sets this cell";
+
+fn new_local(typed: &mut tst::FuncDef) -> LocalVarKey {
+    typed.locals.push(ResolvedType::top())
+}
 
 fn validate_type(ty: ResolvedType, span: Span, errors: &mut Vec<TypingError>) -> ResolvedType {
     let invalid = match &ty {
@@ -99,7 +100,8 @@ fn typify_statement(
         ast::StatementBody::VarDef(var_def) => tst::Statement::VarDef(tst::VarDef {
             is_val: var_def.is_val,
             value: Box::new(typify_expression(&var_def.value, fs, typed)),
-            slot: var_def.var_key.get().expect(VISITOR_SETS),
+            // If this is unset, the variable is undeclared
+            slot: var_def.var_key.get().unwrap_or_else(|| new_local(typed)),
         }),
         ast::StatementBody::Assign(assign) => {
             let target = Box::new(typify_expression(&assign.target, fs, typed));
@@ -112,7 +114,7 @@ fn typify_statement(
         }
         ast::StatementBody::ForLoop(for_loop) => {
             let key_span = for_loop.key_span.clone();
-            let var = for_loop.var_key.get().expect(VISITOR_SETS);
+            let var = for_loop.var_key.get().unwrap_or_else(|| new_local(typed));
             let range = Box::new(typify_expression(&for_loop.range, fs, typed));
             let body = for_loop
                 .body
@@ -181,7 +183,17 @@ fn typify_expression(
             tst::ExpressionBody::Indexed(typify_indexed(indexed, fs, typed))
         }
         ast::ExpressionBody::Ident(ident_ref) => {
-            tst::ExpressionBody::Ident(ident_ref.var_key.get().expect(VISITOR_SETS))
+            let vr = match ident_ref.var_key.get() {
+                // TODO: validate that dim isn't Top here?
+                Some(PreVariableRef::Dim(dk)) => VariableRef::Dim(fs.vals.context.dim.probe_value(dk)),
+                Some(PreVariableRef::Local(lvk)) => VariableRef::Local(lvk),
+                Some(PreVariableRef::Global(gvk)) => VariableRef::Global(gvk),
+                // This only happens if there isn't a defined variable that matches
+                // this ident, so there is already an error and we just recover
+                // gracefully
+                None => VariableRef::Local(new_local(typed))
+            };
+            tst::ExpressionBody::Ident(vr)
         }
         ast::ExpressionBody::Call(call) => {
             let call_key = call.key.get().expect(VISITOR_SETS);

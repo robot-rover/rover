@@ -4,10 +4,7 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    VariableRef,
-    error::Span,
-    indices::{CallKey, LocalVarKey, ProgramFnKey},
-    typing::TypeKey,
+    PreVariableRef, VariableRef, error::Span, indices::{CallKey, LocalVarKey, ProgramFnKey}, typing::TypeKey,
 };
 
 // Basics
@@ -69,7 +66,7 @@ impl Expression {
 pub struct IdentRef {
     pub ident: Ident,
     #[serde(skip)]
-    pub var_key: Cell<Option<VariableRef>>,
+    pub var_key: Cell<Option<PreVariableRef>>,
 }
 
 impl IdentRef {
@@ -210,6 +207,7 @@ pub enum AssignType {
 pub struct ForLoop {
     pub key_span: Span,
     pub var: Ident,
+    pub typ: Option<TypeSig>,
     pub range: Expr,
     pub body: Vec<Statement>,
     #[serde(skip)]

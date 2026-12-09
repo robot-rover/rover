@@ -78,7 +78,7 @@ impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 pub enum Dim {
     Top,
     Constant(u32),
-    Variable(VariableRef),
+    Variable(DimVarKey),
 }
 
 impl Dim {
@@ -107,7 +107,7 @@ impl UnifyValue for Dim {
     }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DimKey(u32);
 impl_unify_key!(DimKey, Dim, "DimKey");
 
@@ -147,6 +147,10 @@ impl ResolvedType {
 
     pub fn unit() -> Self {
         Self::scalar(Scalar::Unit)
+    }
+
+    pub fn top() -> Self {
+        ResolvedType { scalar: Scalar::Top, dims: None }
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar]) -> ResolvedType {

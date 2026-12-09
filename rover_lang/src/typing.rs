@@ -17,7 +17,7 @@ pub use scope::ModScope;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 pub use types::{Dim, ResolvedType, Scalar, TypeKey, TypeUnificationError};
-pub use variable::VariableRef;
+pub use variable::{PreVariableRef, VariableRef};
 
 use crate::{
     builtins::BUILTINS,

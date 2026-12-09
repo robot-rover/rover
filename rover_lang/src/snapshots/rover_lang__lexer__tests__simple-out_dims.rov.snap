@@ -33,6 +33,8 @@ expression: lexer test for simple/out_dims.rov
 - Newline
 - For
 - Ident: i
+- Colon
+- Ident: int
 - In
 - IntLiteral: 0
 - DoublePeriod
@@ -46,6 +48,15 @@ expression: lexer test for simple/out_dims.rov
 - CloseParen
 - Newline
 - CloseBlock
+- Ident: select
+- OpenParen
+- BoolLiteral: false
+- Comma
+- IntLiteral: 0
+- Comma
+- IntLiteral: 1
+- CloseParen
+- Newline
 - CloseBlock
 - Func
 - Ident: filter
@@ -103,4 +114,54 @@ expression: lexer test for simple/out_dims.rov
 - DoublePeriod
 - Ident: len
 - Newline
+- CloseBlock
+- Func
+- Ident: select
+- LessThan
+- Ident: T
+- GreaterThan
+- OpenParen
+- Ident: s
+- Colon
+- Ident: bool
+- Comma
+- Ident: a
+- Colon
+- Ident: T
+- OpenBrace
+- Ident: A
+- CloseBrace
+- Comma
+- Ident: b
+- Colon
+- Ident: T
+- OpenBrace
+- Ident: B
+- CloseBrace
+- CloseParen
+- Returns
+- Ident: T
+- OpenBrace
+- Period
+- CloseBrace
+- Colon
+- Newline
+- OpenBlock
+- If
+- Ident: s
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- Ident: a
+- Newline
+- CloseBlock
+- Else
+- Colon
+- Newline
+- OpenBlock
+- Ret
+- Ident: b
+- Newline
+- CloseBlock
 - CloseBlock

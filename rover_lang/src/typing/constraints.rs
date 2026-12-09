@@ -456,7 +456,9 @@ fn unify_vectored_fn_call<'ast>(
         });
     }
 
-    let instance = func_ty.instantiate(&mut ts.vals);
+    dbg!(&ts.dims);
+    let instance = func_ty.instantiate(&mut ts);
+    dbg!(ts.vals.render_func(&instance));
 
     let vectored_dim_keys = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top))
         .take(vectored_dims)

@@ -417,6 +417,7 @@ functions:
             var:
               name: i
               span: "#"
+            typ: ~
             range:
               body:
                 Range:
@@ -584,6 +585,7 @@ functions:
             var:
               name: i
               span: "#"
+            typ: ~
             range:
               body:
                 Range:
@@ -605,6 +607,7 @@ functions:
                     var:
                       name: j
                       span: "#"
+                    typ: ~
                     range:
                       body:
                         Range:
@@ -994,6 +997,7 @@ functions:
                     var:
                       name: i
                       span: "#"
+                    typ: ~
                     range:
                       body:
                         Range:

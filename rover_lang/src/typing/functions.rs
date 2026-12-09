@@ -4,9 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     TypeKey, VariableRef, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
-        builtins::Builtin,
-        constraints::CallConstraint,
-        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+        builtins::Builtin, constraints::CallConstraint, scope::TypeScopeParts, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
@@ -59,18 +57,18 @@ impl<'a, S: From<&'a str>> FuncType<S> {
 }
 
 impl<'a, S> FuncType<S> {
-    pub fn instantiate(&self, vals: &mut InPlaceUnificationTable<TypeKey>) -> FuncInstance {
+    pub fn instantiate(&self, ts: &mut TypeScopeParts) -> FuncInstance {
         let generics: Vec<ScalarKey> = (0..self.generics.len())
-            .map(|_| vals.context.scalar.new_key(Scalar::Top))
+            .map(|_| ts.vals.context.scalar.new_key(Scalar::Top))
             .collect();
         let dims = self.named_dims.indices()
-            .map(|_| vals.context.dim.new_key(Dim::Top))
+            .map(|_| ts.vals.context.dim.new_key(Dim::Top))
             .collect::<IndexVec<DimVarKey, DimKey>>();
-        let mut subst_type = |ty: &ResolvedType| {
+        let mut subst_type = |ty: &ResolvedType, allow_out_dim: bool| {
             let scalar = if let Scalar::TyVar(i) = ty.scalar {
                 generics[i as usize]
             } else {
-                vals.context.scalar.new_key(ty.scalar)
+                ts.vals.context.scalar.new_key(ty.scalar)
             };
             let dims = ty
                 .dims
@@ -79,10 +77,13 @@ impl<'a, S> FuncType<S> {
                 .iter()
                 .map(|&d| {
                     match d {
-                        Dim::Variable(VariableRef::Dim(i)) => dims[i],
-                        // Used by out dims
-                        Dim::Top => todo!(),
-                        _ => unreachable!(),
+                        Dim::Variable(i) => dims[i],
+                        Dim::Constant(_) => ts.vals.context.dim.new_key(d),
+                        Dim::Top if allow_out_dim => {
+                            let dvk = ts.dims.as_mut().unwrap().push(None);
+                            ts.vals.context.dim.new_key(Dim::Variable(dvk))
+                        },
+                        Dim::Top => unreachable!(),
                     }
                 })
                 .collect();
@@ -91,10 +92,10 @@ impl<'a, S> FuncType<S> {
                 scalar,
                 dims: Some(dims),
             };
-            vals.new_key(ty)
+            ts.vals.new_key(ty)
         };
-        let args = self.args.iter().map(|(_, ty)| subst_type(ty)).collect();
-        let ret = subst_type(&self.ret);
+        let args = self.args.iter().map(|(_, ty)| subst_type(ty, false)).collect();
+        let ret = subst_type(&self.ret, true);
         FuncInstance {
             args,
             generics,
