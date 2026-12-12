@@ -1,8 +1,15 @@
 use std::{fmt, sync::atomic::AtomicBool};
 
-use owo_colors::{OwoColorize, Stream::Stdout, colors::css::DimGrey};
+use owo_colors::{OwoColorize, colors::css::DimGrey};
 
-use crate::{builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric}, codegen::{ir::{CallTarget, Function, Immediate, Instr, Literal, Program, TermInstr}, type_lowering::{RtTyDim, RtType}}, indices::PlaceKey};
+use crate::{
+    builtins::{BinaryNumeric, Builtin, CompareKind, UnaryNumeric},
+    codegen::{
+        ir::{CallTarget, Function, Immediate, Instr, Literal, TermInstr},
+        type_lowering::{RtTyDim, RtType},
+    },
+    indices::PlaceKey,
+};
 
 pub static ENABLE_COLORS: AtomicBool = AtomicBool::new(false);
 
@@ -22,14 +29,14 @@ impl<'a> fmt::Display for FmtType<'a> {
                             RtTyDim::Dynamic => write!(f, "."),
                         }?;
                         if idx + 1 < dims.len() {
-                            write!(f, ", ");
+                            write!(f, ", ")?;
                         }
                     }
                     write!(f, "]")
                 } else {
                     write!(f, "&{}", FmtType(self.0, rt_type))
                 }
-            },
+            }
         }
     }
 }
@@ -56,9 +63,20 @@ pub struct FmtPlace<'a>(pub &'a Function, pub PlaceKey);
 impl<'a> fmt::Display for FmtPlace<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         if ENABLE_COLORS.load(std::sync::atomic::Ordering::Relaxed) {
-            write!(f, "p{}{}{}", self.1.raw(), ": ".fg::<DimGrey>(), FmtType(self.0, &self.0.types[self.0.places[self.1]]).fg::<DimGrey>())
+            write!(
+                f,
+                "p{}{}{}",
+                self.1.raw(),
+                ": ".fg::<DimGrey>(),
+                FmtType(self.0, &self.0.types[self.0.places[self.1]]).fg::<DimGrey>()
+            )
         } else {
-            write!(f, "p{}: {}", self.1.raw(), FmtType(self.0, &self.0.types[self.0.places[self.1]]))
+            write!(
+                f,
+                "p{}: {}",
+                self.1.raw(),
+                FmtType(self.0, &self.0.types[self.0.places[self.1]])
+            )
         }
     }
 }
@@ -84,15 +102,33 @@ impl fmt::Display for Builtin {
                     BinaryNumeric::Subtract => "sub",
                     BinaryNumeric::Multiply => "mul",
                     BinaryNumeric::Divide => "div",
-                    BinaryNumeric::Compare { kind: CompareKind::Less, invert: false } => "`<`",
-                    BinaryNumeric::Compare { kind: CompareKind::Less, invert: true } => "`>=`",
-                    BinaryNumeric::Compare { kind: CompareKind::Equal, invert: false } => "`=`",
-                    BinaryNumeric::Compare { kind: CompareKind::Equal, invert: true } => "`!=`",
-                    BinaryNumeric::Compare { kind: CompareKind::Greater, invert: false } => "`>`",
-                    BinaryNumeric::Compare { kind: CompareKind::Greater, invert: true } => "`<=`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Less,
+                        invert: false,
+                    } => "`<`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Less,
+                        invert: true,
+                    } => "`>=`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Equal,
+                        invert: false,
+                    } => "`=`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Equal,
+                        invert: true,
+                    } => "`!=`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Greater,
+                        invert: false,
+                    } => "`>`",
+                    BinaryNumeric::Compare {
+                        kind: CompareKind::Greater,
+                        invert: true,
+                    } => "`<=`",
                 };
                 write!(f, "{}{}", prefix, name)
-            },
+            }
             Builtin::UnaryNumeric { kind, integral } => {
                 let prefix = if integral { 'i' } else { 'f' };
                 let name = match kind {
@@ -100,7 +136,7 @@ impl fmt::Display for Builtin {
                     UnaryNumeric::Negate => "neg",
                 };
                 write!(f, "{}{}", prefix, name)
-            },
+            }
             Builtin::Not => write!(f, "!"),
             Builtin::StringEqual { .. } => todo!(),
         }
@@ -111,16 +147,32 @@ struct FmtInstr<'a>(&'a Function, &'a Instr);
 impl<'a> fmt::Display for FmtInstr<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> std::fmt::Result {
         match self.1 {
-            Instr::Constant(ck, pk)
-                => write!(f, "{} <- {} (c{})", FmtPlace(self.0, *pk), self.0.constants[*ck], ck.raw()),
-            Instr::Immediate(imm, pk)
-                => write!(f, "{} <- {}", FmtPlace(self.0, *pk), imm),
-            Instr::Move { src, dest }
-                => write!(f, "{} <- {}", FmtPlace(self.0, *dest), FmtPlace(self.0, *src)),
-            Instr::Store { src, arr }
-                => write!(f, "*({}) <- {}", FmtPlace(self.0, *arr), FmtPlace(self.0, *src)),
-            Instr::Load { arr, dest }
-                => write!(f, "{} <- *({})", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr)),
+            Instr::Constant(ck, pk) => write!(
+                f,
+                "{} <- {} (c{})",
+                FmtPlace(self.0, *pk),
+                self.0.constants[*ck],
+                ck.raw()
+            ),
+            Instr::Immediate(imm, pk) => write!(f, "{} <- {}", FmtPlace(self.0, *pk), imm),
+            Instr::Move { src, dest } => write!(
+                f,
+                "{} <- {}",
+                FmtPlace(self.0, *dest),
+                FmtPlace(self.0, *src)
+            ),
+            Instr::Store { src, arr } => write!(
+                f,
+                "*({}) <- {}",
+                FmtPlace(self.0, *arr),
+                FmtPlace(self.0, *src)
+            ),
+            Instr::Load { arr, dest } => write!(
+                f,
+                "{} <- *({})",
+                FmtPlace(self.0, *dest),
+                FmtPlace(self.0, *arr)
+            ),
             Instr::Call { func, args, dest } => {
                 write!(f, "{} <- {}(", FmtPlace(self.0, *dest), func)?;
                 for (idx, pk) in args.iter().enumerate() {
@@ -146,11 +198,21 @@ impl<'a> fmt::Display for FmtInstr<'a> {
                 Ok(())
             }
             Instr::Index { arr, index, dest } => {
-                write!(f, "{} <- ({})[", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr))?;
+                write!(
+                    f,
+                    "{} <- ({})[",
+                    FmtPlace(self.0, *dest),
+                    FmtPlace(self.0, *arr)
+                )?;
                 write!(f, "{}]", FmtPlace(self.0, *index))
             }
-            Instr::DynLen { arr, dim, dest }
-                => write!(f, "{} <- len({}, {})", FmtPlace(self.0, *dest), FmtPlace(self.0, *arr), *dim),
+            Instr::DynLen { arr, dim, dest } => write!(
+                f,
+                "{} <- len({}, {})",
+                FmtPlace(self.0, *dest),
+                FmtPlace(self.0, *arr),
+                *dim
+            ),
             Instr::Assert(pk) => write!(f, "assert {}", FmtPlace(self.0, *pk)),
         }
     }
@@ -162,8 +224,17 @@ impl<'a> fmt::Display for FmtTerm<'a> {
         match self.1 {
             TermInstr::Return => write!(f, "ret"),
             TermInstr::Jump(block_key) => write!(f, "jmp B{}", block_key.raw()),
-            TermInstr::Branch { cond, true_block, false_block }
-                => write!(f, "br ({}) ? B{} : B{}", FmtPlace(self.0, *cond), true_block.raw(), false_block.raw()),
+            TermInstr::Branch {
+                cond,
+                true_block,
+                false_block,
+            } => write!(
+                f,
+                "br ({}) ? B{} : B{}",
+                FmtPlace(self.0, *cond),
+                true_block.raw(),
+                false_block.raw()
+            ),
             TermInstr::Trap => write!(f, "trap"),
         }
     }
@@ -174,7 +245,12 @@ impl fmt::Display for Function {
         let kw = if self.is_pure { "func" } else { "proc" };
         write!(f, "{} {}(", kw, self.name)?;
         for (idx, (arg_name, arg_tk)) in self.args.iter().enumerate() {
-            write!(f, "{}: {}", arg_name.name, FmtType(self, &self.types[*arg_tk]))?;
+            write!(
+                f,
+                "{}: {}",
+                arg_name.name,
+                FmtType(self, &self.types[*arg_tk])
+            )?;
             if idx + 1 < self.args.len() {
                 write!(f, ", ")?;
             }
@@ -211,4 +287,3 @@ impl fmt::Display for Function {
         Ok(())
     }
 }
-

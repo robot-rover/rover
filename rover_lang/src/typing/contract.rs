@@ -1,17 +1,23 @@
 use hashbrown::HashSet;
-use index_vec::{IndexSlice, IndexVec, index_vec};
+use index_vec::{IndexVec, index_vec};
 use itertools::Itertools;
 use petgraph::{Direction, Graph, graph::NodeIndex};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ModScope, TypingError, VariableRef, error::Span, indices::{ChildFnKey, ContractKey, DimVarKey, ProgramFnKey, ResolvedContractKey}, parser::ast::Ident, tst::FuncDef, typing::{
+    ModScope, TypingError,
+    error::Span,
+    indices::{ChildFnKey, ContractKey, ProgramFnKey, ResolvedContractKey},
+    parser::ast::Ident,
+    tst::FuncDef,
+    typing::{
         constraints::{CallConstraint, solve_call},
         functions::{CallKind, ModuleFnKind},
         scope::{TypeEnvironment, TypeScope},
         tst::{Child, Program, ProgramFnCall},
-        types::{Dim, ResolvedType, Scalar},
-    }, unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
+        types::{ResolvedType, Scalar},
+    },
+    unique_index_vec::{UniqueIndexMap, UniqueIndexVec},
 };
 
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
@@ -221,7 +227,7 @@ fn find_resolver(
         Some(CallKind::ModuleFn {
             key,
             generics,
-            dims,
+            dims: _,
             vec_dims,
         }) => match module.functions[key].0 {
             ModuleFnKind::Builtin(builtin) => Ok(Child::Builtin(builtin, vec_dims)),
@@ -235,13 +241,9 @@ fn find_resolver(
                     .into_iter()
                     .map(|sk| ty_scope.vals.context.scalar.probe_value(sk))
                     .collect();
-                let cfk = function.callees.push((
-                    ProgramFnCall {
-                        key,
-                        generics,
-                    },
-                    0..0,
-                ));
+                let cfk = function
+                    .callees
+                    .push((ProgramFnCall { key, generics }, 0..0));
                 // Add an entry for the resolver
                 pccm.0.push(Some(IndexVec::new()));
                 Ok(Child::Program(cfk, vec_dims))
@@ -351,8 +353,7 @@ impl<'a, T> Resolver<'a, T> {
                     .contracts
                     .iter()
                     .map(|contract| {
-                        let my_contract =
-                            contract.subst_ty_vars(&subst_call.generics);
+                        let my_contract = contract.subst_ty_vars(&subst_call.generics);
                         if my_contract.is_generic() {
                             ParentContractKey::Inherited(self.contracts.insert(my_contract))
                         } else {

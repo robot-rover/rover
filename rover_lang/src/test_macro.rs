@@ -1,7 +1,6 @@
 #[macro_export]
 macro_rules! test_simple {
     ($func:ident) => {
-
         use crate::test_macro::data::simple::*;
         #[test]
         fn nofunc() {
@@ -37,14 +36,12 @@ macro_rules! test_simple {
         fn out_dims() {
             $func(OUT_DIMS_PATH, OUT_DIMS_CONTENTS);
         }
-
     };
 }
 
 #[macro_export]
 macro_rules! test_lexer {
     ($func:ident) => {
-
         use crate::test_macro::data::lexer::*;
         #[test]
         fn bad_lits() {
@@ -60,14 +57,12 @@ macro_rules! test_lexer {
         fn bad_indent() {
             $func(BAD_INDENT_PATH, BAD_INDENT_CONTENTS);
         }
-
     };
 }
 
 #[macro_export]
 macro_rules! test_parser {
     ($func:ident) => {
-
         use crate::test_macro::data::parser::*;
         #[test]
         fn end_early() {
@@ -78,7 +73,6 @@ macro_rules! test_parser {
         fn unexpected() {
             $func(UNEXPECTED_PATH, UNEXPECTED_CONTENTS);
         }
-
     };
 }
 
@@ -104,18 +98,17 @@ pub mod data {
 
         pub const OUT_DIMS_PATH: &str = "simple/out_dims.rov";
         pub const OUT_DIMS_CONTENTS: &str = include_str!("../../samples/simple/out_dims.rov");
-
     }
     pub mod lexer {
         pub const BAD_LITS_PATH: &str = "lexer/bad_lits.rov";
         pub const BAD_LITS_CONTENTS: &str = include_str!("../../samples/lexer/bad_lits.rov");
 
         pub const UNRECOGNIZED_PATH: &str = "lexer/unrecognized.rov";
-        pub const UNRECOGNIZED_CONTENTS: &str = include_str!("../../samples/lexer/unrecognized.rov");
+        pub const UNRECOGNIZED_CONTENTS: &str =
+            include_str!("../../samples/lexer/unrecognized.rov");
 
         pub const BAD_INDENT_PATH: &str = "lexer/bad_indent.rov";
         pub const BAD_INDENT_CONTENTS: &str = include_str!("../../samples/lexer/bad_indent.rov");
-
     }
     pub mod parser {
         pub const END_EARLY_PATH: &str = "parser/end_early.rov";
@@ -123,6 +116,5 @@ pub mod data {
 
         pub const UNEXPECTED_PATH: &str = "parser/unexpected.rov";
         pub const UNEXPECTED_CONTENTS: &str = include_str!("../../samples/parser/unexpected.rov");
-
     }
 }

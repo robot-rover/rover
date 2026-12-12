@@ -1,7 +1,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Dim, indices::{DimVarKey, GlobalVarKey, LocalVarKey}, typing::types::DimKey,
+    Dim,
+    indices::{GlobalVarKey, LocalVarKey},
+    typing::types::DimKey,
 };
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]

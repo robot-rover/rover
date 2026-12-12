@@ -4,7 +4,8 @@ use ena::unify::InPlaceUnificationTable;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey, VariableRef, typing::{
+    TypeKey,
+    typing::{
         functions::{FuncInstance, FuncType},
         types::{Dim, ResolvedType, Scalar, Type, TypeContext},
     },
@@ -89,11 +90,12 @@ impl fmt::Debug for Scalar {
 impl fmt::Debug for Dim {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Dim::Top => write!(f, "."),
+            Dim::Top => write!(f, "?"),
             Dim::Constant(n) => write!(f, "{n}"),
             // Dim::Variable(VariableRef::Local(i)) => write!(f, "L{}", i.raw()),
             // Dim::Variable(VariableRef::Global(i)) => write!(f, "G{}", i.raw()),
             Dim::Variable(i) => write!(f, "#{}", i.raw()),
+            Dim::Dynamic => write!(f, "."),
         }
     }
 }

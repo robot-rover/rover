@@ -4,7 +4,10 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    PreVariableRef, VariableRef, error::Span, indices::{CallKey, LocalVarKey, ProgramFnKey}, typing::TypeKey,
+    PreVariableRef,
+    error::Span,
+    indices::{CallKey, LocalVarKey, ProgramFnKey},
+    typing::TypeKey,
 };
 
 // Basics

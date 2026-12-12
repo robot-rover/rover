@@ -1,10 +1,14 @@
-use ena::unify::InPlaceUnificationTable;
 use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey, VariableRef, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
-        builtins::Builtin, constraints::CallConstraint, scope::TypeScopeParts, types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+    TypeKey,
+    indices::{DimVarKey, ModuleFnKey, ProgramFnKey},
+    typing::{
+        builtins::Builtin,
+        constraints::CallConstraint,
+        scope::TypeScopeParts,
+        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
@@ -61,7 +65,9 @@ impl<'a, S> FuncType<S> {
         let generics: Vec<ScalarKey> = (0..self.generics.len())
             .map(|_| ts.vals.context.scalar.new_key(Scalar::Top))
             .collect();
-        let dims = self.named_dims.indices()
+        let dims = self
+            .named_dims
+            .indices()
             .map(|_| ts.vals.context.dim.new_key(Dim::Top))
             .collect::<IndexVec<DimVarKey, DimKey>>();
         let mut subst_type = |ty: &ResolvedType, allow_out_dim: bool| {
@@ -75,16 +81,14 @@ impl<'a, S> FuncType<S> {
                 .as_ref()
                 .expect("Function arg/return types always have defined dimensionality")
                 .iter()
-                .map(|&d| {
-                    match d {
-                        Dim::Variable(i) => dims[i],
-                        Dim::Constant(_) => ts.vals.context.dim.new_key(d),
-                        Dim::Top if allow_out_dim => {
-                            let dvk = ts.dims.as_mut().unwrap().push(None);
-                            ts.vals.context.dim.new_key(Dim::Variable(dvk))
-                        },
-                        Dim::Top => unreachable!(),
+                .map(|&d| match d {
+                    Dim::Variable(i) => dims[i],
+                    Dim::Constant(_) => ts.vals.context.dim.new_key(d),
+                    Dim::Dynamic if allow_out_dim => {
+                        let dvk = ts.dims.as_mut().unwrap().push(None);
+                        ts.vals.context.dim.new_key(Dim::Variable(dvk))
                     }
+                    Dim::Top | Dim::Dynamic => unreachable!(),
                 })
                 .collect();
 
@@ -94,7 +98,11 @@ impl<'a, S> FuncType<S> {
             };
             ts.vals.new_key(ty)
         };
-        let args = self.args.iter().map(|(_, ty)| subst_type(ty, false)).collect();
+        let args = self
+            .args
+            .iter()
+            .map(|(_, ty)| subst_type(ty, false))
+            .collect();
         let ret = subst_type(&self.ret, true);
         FuncInstance {
             args,

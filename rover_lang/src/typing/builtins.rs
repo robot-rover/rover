@@ -1,10 +1,12 @@
 use std::sync::LazyLock;
 
-use index_vec::{IndexVec, index_vec};
+use index_vec::index_vec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    Dim, VariableRef, parser::ast::Ident, typing::{
+    Dim,
+    parser::ast::Ident,
+    typing::{
         functions::FuncType,
         scope::{TypeEnvironment, TypeScope},
         types::{ResolvedType, Scalar},
@@ -65,7 +67,13 @@ pub static BUILTINS: LazyLock<Vec<(Builtin, &'static str, FuncType<&'static Iden
             Builtin::Print,
             "print",
             FuncType {
-                args: vec![("printee", ResolvedType { scalar: Scalar::Integral, dims: Some(vec![Dim::Variable(0.into())]) })],
+                args: vec![(
+                    "printee",
+                    ResolvedType {
+                        scalar: Scalar::Integral,
+                        dims: Some(vec![Dim::Variable(0.into())]),
+                    },
+                )],
                 generics: vec![],
                 named_dims: index_vec!["L"],
                 in_dims: 1,

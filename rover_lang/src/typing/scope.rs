@@ -1,13 +1,19 @@
 use ena::unify::InPlaceUnificationTable;
-use hashbrown::HashMap;
 use im::hashmap::Entry;
 use index_vec::IndexVec;
 use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult, VariableRef, indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
-        format::TypeRenderer, functions::{CallKind, FuncType, ModuleFnKind}, types::{DimKey, ResolvedType}, variable::PreVariableRef,
+    TypingError, TypingResult,
+    indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
+    parser::ast::*,
+    typing::{
+        constraints::MergeConstraint,
+        format::TypeRenderer,
+        functions::{CallKind, FuncType, ModuleFnKind},
+        types::{DimKey, ResolvedType},
+        variable::PreVariableRef,
     },
 };
 
@@ -42,6 +48,7 @@ impl From<&Index> for IndexDelta {
 }
 
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
+// TODO: maybe this shouldn't have a TypeKey, get from globals/locals instead?
 pub type ValVis<'ast> = im::HashMap<&'ast str, (PreVariableRef, TypeKey)>;
 pub type DimVars<'ast> = IndexVec<DimVarKey, Option<&'ast str>>;
 
@@ -80,23 +87,29 @@ impl<'a, 'ast> TypeScope<'ast> for TypeEnvironment<'ast> {
 }
 
 impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
-    fn parse_src_dim(&mut self, dim: &'ast SrcDim, allow_out: bool, allow_undef: bool) -> TypingResult<DimKey> {
+    fn parse_src_dim(
+        &mut self,
+        dim: &'ast SrcDim,
+        allow_out: bool,
+        allow_undef: bool,
+    ) -> TypingResult<DimKey> {
         match &dim.kind {
             &SrcDimKind::Sized(size) => u32::try_from(size)
                 .map(|s| self.vals.context.dim.new_key(Dim::Constant(s)))
                 .map_err(|_| TypingError::FixedDimTooLarge(size, dim.span.clone())),
             SrcDimKind::Generic(ident) => {
-                let op = self
-                    .vals_vis
-                    .entry(ident.name.as_str());
+                let op = self.vals_vis.entry(ident.name.as_str());
                 match op {
                     Entry::Vacant(v) if allow_undef => {
-                        let ty = self.vals.context.new_type(Scalar::Integral, Some(Vec::new()));
+                        let ty = self
+                            .vals
+                            .context
+                            .new_type(Scalar::Integral, Some(Vec::new()));
                         let tk = self.vals.new_key(ty);
                         let dk = self.vals.context.dim.new_key(Dim::Top);
                         v.insert((PreVariableRef::Dim(dk), tk));
                         Ok(dk)
-                    },
+                    }
                     Entry::Vacant(_) => Err(TypingError::UnknownIdent(ident.clone())),
                     Entry::Occupied(o) => match o.get() {
                         (PreVariableRef::Dim(dk), _) => Ok(*dk),
@@ -104,15 +117,20 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                         (_, _) => Err(TypingError::VariableInDimContext(ident.clone())),
                     },
                 }
-            },
+            }
             SrcDimKind::Elided => {
                 assert!(allow_out);
                 Ok(self.vals.context.dim.new_key(Dim::Top))
-            },
+            }
         }
     }
 
-    pub fn parse_type_sig(&mut self, sig: &'ast TypeSig, allow_out: bool, allow_decl: bool) -> Type {
+    pub fn parse_type_sig(
+        &mut self,
+        sig: &'ast TypeSig,
+        allow_out: bool,
+        allow_decl: bool,
+    ) -> Type {
         let scalar = self
             .types_vis
             .get(sig.scalar.name.as_str())
@@ -128,12 +146,19 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             .iter()
             .map(|dim| {
                 self.parse_src_dim(dim, allow_out, allow_decl)
-                    .map_err(|e| if !(allow_decl && matches!(e, TypingError::UnknownIdent(_))) { self.errors.push(e) })
+                    .map_err(|e| {
+                        if !(allow_decl && matches!(e, TypingError::UnknownIdent(_))) {
+                            self.errors.push(e)
+                        }
+                    })
                     .unwrap_or_else(|()| self.vals.context.dim.new_key(Dim::Top))
             })
             .collect_vec();
 
-        Type { scalar, dims: Some(dims) }
+        Type {
+            scalar,
+            dims: Some(dims),
+        }
     }
 
     pub fn parse_func_type(&mut self, func_def: &'ast FuncDef) -> FuncType<&'ast Ident> {
@@ -178,7 +203,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                 .ret_type
                 .as_ref()
                 .map(|r| ty_scope.parse_type_sig(r, true, false))
-                .map(| ty| ty_scope.vals.render(ty))
+                .map(|ty| ty_scope.vals.render(ty))
                 .unwrap_or(ResolvedType::unit());
 
             FuncType {
@@ -197,8 +222,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         type_key: TypeKey,
         slot: PreVariableRef,
     ) -> TypeKey {
-        self.vals_vis
-            .insert(ident.name.as_str(), (slot, type_key));
+        self.vals_vis.insert(ident.name.as_str(), (slot, type_key));
 
         type_key
     }
@@ -258,14 +282,14 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
 pub struct FuncScope<'ast, 'm> {
     pub ms: &'m ModScope<'ast>,
 
-    pub locals: IndexVec<LocalVarKey, (TypeKey, Ident)>,
+    pub locals: IndexVec<LocalVarKey, (TypeKey, Ident, Option<MergeConstraint<TypeKey>>)>,
     pub dims: DimVars<'ast>,
 
     pub types_vis: TypeVis<'ast>,
 
     pub vals_vis: ValVis<'ast>,
     pub vals: InPlaceUnificationTable<TypeKey>,
-    pub ret_key: TypeKey,
+    pub ret_merge: MergeConstraint<TypeKey>,
 
     pub constraints: Vec<Constraint<'ast>>,
     pub calls: IndexVec<CallKey, Option<CallKind<'ast>>>,
@@ -281,10 +305,12 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
         let mut vals = ms.ty_env.vals.clone();
         let ret_ty = vals.context.top();
         let ret_key = vals.new_key(ret_ty);
+        // TODO: initing this to 0..0 and then reiniting by the caller is awkward
+        let ret_merge = MergeConstraint::new(ret_key, 0..0);
 
         FuncScope {
             ms,
-            ret_key,
+            ret_merge,
             types_vis,
             vals_vis,
             vals,
@@ -294,6 +320,16 @@ impl<'ast, 'm> FuncScope<'ast, 'm> {
             calls: IndexVec::new(),
             errors: Vec::new(),
         }
+    }
+
+    pub fn merge_to_constraint(&mut self) {
+        for (_tk, _ident, mc_op) in &mut self.locals {
+            if let Some(mc) = mc_op.take() {
+                self.constraints.push(Constraint::Merge(mc))
+            }
+        }
+        self.constraints
+            .push(Constraint::Merge(self.ret_merge.clone()))
     }
 
     pub fn init_block<'f>(&'f mut self) -> BlockScope<'ast, 'm, 'f> {

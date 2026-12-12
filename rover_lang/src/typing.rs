@@ -113,6 +113,7 @@ pub fn check_program<'ast>(prog: &'ast ast::Program) -> tst::Program {
         .into_iter()
         .map(|(func, func_ty)| {
             let mut fs = visit_function(&ms, func);
+            fs.merge_to_constraint();
             solve_constraints(&mut fs);
             typify_function(func, &func_ty, &mut fs)
         })

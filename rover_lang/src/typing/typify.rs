@@ -2,7 +2,11 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    Dim, PreVariableRef, ResolvedType, Scalar, TypingError, VariableRef, error::Span, indices::LocalVarKey, parser::ast::{self, Ident}, typing::{
+    Dim, PreVariableRef, ResolvedType, Scalar, TypingError, VariableRef,
+    error::Span,
+    indices::LocalVarKey,
+    parser::ast::{self, Ident},
+    typing::{
         constraints::CallConstraint,
         contract::{ChildContractMap, Contract},
         format::TypeKeyRenderer,
@@ -54,7 +58,7 @@ pub fn typify_function<'ast>(
         .locals
         .clone()
         .into_iter()
-        .map(|(tk, ident)| {
+        .map(|(tk, ident, _merge)| {
             validate_type(
                 fs.as_scope().vals.render_key(tk),
                 ident.span,
@@ -185,13 +189,15 @@ fn typify_expression(
         ast::ExpressionBody::Ident(ident_ref) => {
             let vr = match ident_ref.var_key.get() {
                 // TODO: validate that dim isn't Top here?
-                Some(PreVariableRef::Dim(dk)) => VariableRef::Dim(fs.vals.context.dim.probe_value(dk)),
+                Some(PreVariableRef::Dim(dk)) => {
+                    VariableRef::Dim(fs.vals.context.dim.probe_value(dk))
+                }
                 Some(PreVariableRef::Local(lvk)) => VariableRef::Local(lvk),
                 Some(PreVariableRef::Global(gvk)) => VariableRef::Global(gvk),
                 // This only happens if there isn't a defined variable that matches
                 // this ident, so there is already an error and we just recover
                 // gracefully
-                None => VariableRef::Local(new_local(typed))
+                None => VariableRef::Local(new_local(typed)),
             };
             tst::ExpressionBody::Ident(vr)
         }
@@ -231,7 +237,10 @@ fn typify_expression(
                             ret,
                             call_site: expr.span.clone(),
                         };
-                        (Some(Child::Contract(typed.contracts.push(contract))), IndexVec::new())
+                        (
+                            Some(Child::Contract(typed.contracts.push(contract))),
+                            IndexVec::new(),
+                        )
                     }
                     CallKind::ModuleFn {
                         key,
@@ -253,16 +262,19 @@ fn typify_expression(
                                     .iter()
                                     .map(|k| fs.vals.context.dim.probe_value(*k))
                                     .collect();
-                                (Some(Child::Program(
-                                    typed.callees.push((
-                                        ProgramFnCall {
-                                            key: *prog_func_key,
-                                            generics,
-                                        },
-                                        expr.span.clone(),
+                                (
+                                    Some(Child::Program(
+                                        typed.callees.push((
+                                            ProgramFnCall {
+                                                key: *prog_func_key,
+                                                generics,
+                                            },
+                                            expr.span.clone(),
+                                        )),
+                                        *vec_dims,
                                     )),
-                                    *vec_dims,
-                                )), dims)
+                                    dims,
+                                )
                             }
                         }
                     }
@@ -276,7 +288,11 @@ fn typify_expression(
                 .map(|arg| typify_expression(arg, fs, typed))
                 .collect();
             // TODO this should be an index vec
-            tst::ExpressionBody::Call(tst::Call { func: child, args, dims })
+            tst::ExpressionBody::Call(tst::Call {
+                func: child,
+                args,
+                dims,
+            })
         }
         ast::ExpressionBody::Range(start, end) => {
             let start = Box::new(typify_expression(start, fs, typed));

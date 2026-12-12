@@ -3,7 +3,9 @@ use cranelift_frontend::{FunctionBuilder, Variable};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 
-use crate::{Dim, ResolvedType, Scalar, VariableRef, codegen::ir::translate::{FunctionTranslator, MonoCall}, indices::{DimVarKey, PlaceKey}};
+use crate::{
+    Dim, ResolvedType, Scalar, codegen::ir::translate::FunctionTranslator, indices::PlaceKey,
+};
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub enum RtTyDim {
@@ -35,16 +37,16 @@ pub struct RtArray {
 }
 
 impl RtArray {
-    pub fn define(
-        &self,
-        builder: &mut FunctionBuilder,
-        meta: Value,
-        start: Value,
-        dims: &[Value],
-    ) {
+    pub fn define(&self, builder: &mut FunctionBuilder, meta: Value, start: Value, dims: &[Value]) {
         builder.def_var(self.meta, meta);
         builder.def_var(self.start, start);
-        for (var, &val) in self.dims.iter().cloned().filter_map(RtDim::to_op).zip_eq(dims) {
+        for (var, &val) in self
+            .dims
+            .iter()
+            .cloned()
+            .filter_map(RtDim::to_op)
+            .zip_eq(dims)
+        {
             builder.def_var(var, val);
         }
     }
@@ -65,12 +67,11 @@ impl RtVal {
             RtType::Array(_, ty_dims) => {
                 let meta = builder.declare_var(pointer_type);
                 let start = builder.declare_var(pointer_type);
-                let dims = ty_dims.iter()
-                    .map(|d| {
-                        match d {
-                            RtTyDim::Dynamic => RtDim::Dynamic(builder.declare_var(pointer_type)),
-                            _ => RtDim::Static,
-                        }
+                let dims = ty_dims
+                    .iter()
+                    .map(|d| match d {
+                        RtTyDim::Dynamic => RtDim::Dynamic(builder.declare_var(pointer_type)),
+                        _ => RtDim::Static,
                     })
                     .collect();
                 RtVal::DynArray(RtArray { meta, start, dims })
@@ -168,7 +169,7 @@ impl RtType {
         match (self, value) {
             (RtType::Unit, RtVal::Unit) => true,
             (RtType::Primitive(_), RtVal::Primitive(_)) => true,
-            (RtType::Array(_, ty_dims), RtVal::DynArray(RtArray { .. })) => true,
+            (RtType::Array(_, _ty_dims), RtVal::DynArray(RtArray { .. })) => true,
             _ => false,
         }
     }
@@ -261,6 +262,7 @@ impl ToRtType for ResolvedType {
                 // Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
                 Dim::Top => panic!(),
                 Dim::Constant(n) => RtTyDim::Const(n),
+                Dim::Dynamic => RtTyDim::Dynamic,
             })
             .collect::<Vec<_>>();
 

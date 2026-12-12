@@ -13,7 +13,8 @@ use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::codegen::{
-    runtime::{RuntimeCache, RuntimeFn}, type_lowering::{BOOLEAN, FALSE, INTEGRAL, RtDim, RtTyDim, TRUE},
+    runtime::{RuntimeCache, RuntimeFn},
+    type_lowering::{BOOLEAN, FALSE, INTEGRAL, RtDim, RtTyDim, TRUE},
 };
 use crate::{
     codegen::{
@@ -123,7 +124,12 @@ impl<'a> FunctionTranslator<'a> {
                 self.translate_lit(&self.function.constants[constant], dest);
             }
             &ir::Instr::Load { arr, dest } => {
-                assert!(self.function.types[self.function.places[arr]].unwrap_arr().1.is_empty());
+                assert!(
+                    self.function.types[self.function.places[arr]]
+                        .unwrap_arr()
+                        .1
+                        .is_empty()
+                );
 
                 let RtVal::DynArray(arr) = &self.vars[arr] else {
                     panic!()
@@ -139,7 +145,12 @@ impl<'a> FunctionTranslator<'a> {
                 self.builder.def_var(self.vars[dest].unwrap_prim(), val);
             }
             &ir::Instr::Store { src, arr } => {
-                assert!(self.function.types[self.function.places[arr]].unwrap_arr().1.is_empty());
+                assert!(
+                    self.function.types[self.function.places[arr]]
+                        .unwrap_arr()
+                        .1
+                        .is_empty()
+                );
 
                 let RtVal::DynArray(arr) = &self.vars[arr] else {
                     panic!()
@@ -158,11 +169,7 @@ impl<'a> FunctionTranslator<'a> {
             },
             &ir::Instr::Immediate(imm, dest) => self.translate_imm(imm, dest),
             ir::Instr::Alloc { lengths, dest } => self.allocate_buffer(lengths, *dest),
-            &ir::Instr::Index {
-                arr,
-                index,
-                dest,
-            } => self.index(arr, index, dest),
+            &ir::Instr::Index { arr, index, dest } => self.index(arr, index, dest),
             &ir::Instr::Move { src, dest } => {
                 assert_eq!(self.function.places[src], self.function.places[dest]);
                 let src_vars = self.vars[src].to_vars();
@@ -176,7 +183,9 @@ impl<'a> FunctionTranslator<'a> {
                 let RtVal::DynArray(arr_val) = &self.vars[arr] else {
                     panic!()
                 };
-                let RtType::Array(elem_ty, dims_ty) = &self.function.types[self.function.places[arr]] else {
+                let RtType::Array(_elem_ty, dims_ty) =
+                    &self.function.types[self.function.places[arr]]
+                else {
                     panic!()
                 };
                 let ty_dim = dims_ty[dim];
@@ -190,7 +199,7 @@ impl<'a> FunctionTranslator<'a> {
             &ir::Instr::Assert(cond) => {
                 let val = self.builder.use_var(self.vars[cond].unwrap_prim());
                 self.builder.ins().trapnz(val, TrapCode::unwrap_user(1));
-            },
+            }
         };
     }
 
@@ -312,8 +321,7 @@ impl<'a> FunctionTranslator<'a> {
             .unwrap_or(self.builder.ins().iconst(pointer, 1));
         let pointer_type = self.module.target_config().pointer_type();
         // TODO: assert lengths match expected for dest
-        let RtType::Array(elem_ty, dims) = &self.function.types[self.function.places[dest]]
-        else {
+        let RtType::Array(elem_ty, _dims) = &self.function.types[self.function.places[dest]] else {
             panic!()
         };
         let size = self.builder.ins().imul_imm_u(
@@ -332,8 +340,9 @@ impl<'a> FunctionTranslator<'a> {
         arr.define(&mut self.builder, start, start, &lengths);
     }
 
-    fn index(&mut self, arr: PlaceKey, index: PlaceKey, dest: PlaceKey) {
-        let RtType::Array(src_ty, src_dims) = &self.function.types[self.function.places[arr]] else {
+    fn index(&mut self, arr: PlaceKey, _index: PlaceKey, dest: PlaceKey) {
+        let RtType::Array(src_ty, src_dims) = &self.function.types[self.function.places[arr]]
+        else {
             panic!()
         };
         let RtType::Array(dest_ty, _) = &self.function.types[self.function.places[dest]] else {
@@ -347,12 +356,17 @@ impl<'a> FunctionTranslator<'a> {
         let RtVal::DynArray(dest_arr) = self.vars[dest].clone() else {
             panic!()
         };
-        let dim_vals = arr.dims.iter().zip_eq(src_dims).skip(1).map(|(&dim, &ty_dim)| {
-            self.get_dim_val(dim, ty_dim)
-        }).collect_vec();
-        let stride = dim_vals.into_iter().reduce(|lhs, rhs| {
-            self.builder.ins().imul(lhs, rhs)
-        }).unwrap();
+        let dim_vals = arr
+            .dims
+            .iter()
+            .zip_eq(src_dims)
+            .skip(1)
+            .map(|(&dim, &ty_dim)| self.get_dim_val(dim, ty_dim))
+            .collect_vec();
+        let stride = dim_vals
+            .into_iter()
+            .reduce(|lhs, rhs| self.builder.ins().imul(lhs, rhs))
+            .unwrap();
         match &arr.dims[..] {
             [] => unreachable!(),
             [dim] => {
@@ -371,7 +385,9 @@ impl<'a> FunctionTranslator<'a> {
 
     fn get_dim_val(&mut self, dim: RtDim<Variable>, ty_dim: RtTyDim) -> Value {
         match (dim, ty_dim) {
-            (RtDim::Static, RtTyDim::Place(pk)) => self.builder.use_var(self.vars[pk].unwrap_prim()),
+            (RtDim::Static, RtTyDim::Place(pk)) => {
+                self.builder.use_var(self.vars[pk].unwrap_prim())
+            }
             (RtDim::Static, RtTyDim::Const(n)) => self.builder.ins().iconst(INTEGRAL, n as i64),
             (RtDim::Dynamic(pk), RtTyDim::Dynamic) => self.builder.use_var(pk),
             _ => panic!(),

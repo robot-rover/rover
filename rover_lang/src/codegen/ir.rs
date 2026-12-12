@@ -8,8 +8,8 @@ use crate::{
     parser::ast::Ident,
 };
 
-pub mod translate;
 pub mod format;
+pub mod translate;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Program {
@@ -139,7 +139,7 @@ mod tests {
 
     use std::fmt::Write;
 
-use crate::{
+    use crate::{
         check_program, codegen::ir::translate::IrBuilder, lexer, parser::grammar, test_simple,
     };
 

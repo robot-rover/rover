@@ -1,10 +1,9 @@
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
-use index_vec::IndexSlice;
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{VariableRef, error::Span, indices::DimVarKey, typing::format::TypeRenderer};
+use crate::{error::Span, indices::DimVarKey, typing::format::TypeRenderer};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -79,6 +78,7 @@ pub enum Dim {
     Top,
     Constant(u32),
     Variable(DimVarKey),
+    Dynamic,
 }
 
 impl Dim {
@@ -150,14 +150,16 @@ impl ResolvedType {
     }
 
     pub fn top() -> Self {
-        ResolvedType { scalar: Scalar::Top, dims: None }
+        ResolvedType {
+            scalar: Scalar::Top,
+            dims: None,
+        }
     }
 
     pub fn subst_ty_vars(&self, type_args: &[Scalar]) -> ResolvedType {
         ResolvedType {
             scalar: self.scalar.subst_ty_vars(type_args),
-            dims: self
-                .dims.clone()
+            dims: self.dims.clone(),
         }
     }
 

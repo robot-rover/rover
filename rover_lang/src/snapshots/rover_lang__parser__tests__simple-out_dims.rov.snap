@@ -123,11 +123,23 @@ functions:
                     span: "#"
                   - body:
                       Literal:
-                        Int: 0
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 0
+                            span: "#"
                     span: "#"
                   - body:
                       Literal:
-                        Int: 1
+                        Array:
+                          - body:
+                              Literal:
+                                Int: 1
+                            span: "#"
+                          - body:
+                              Literal:
+                                Int: 2
+                            span: "#"
                     span: "#"
                 key: ~
             span: "#"
