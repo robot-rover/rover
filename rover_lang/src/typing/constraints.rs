@@ -1,19 +1,12 @@
-use std::{collections::VecDeque, iter, mem};
+use std::{cmp::min, collections::VecDeque, iter, mem};
 
-use ena::unify::InPlaceUnificationTable;
+use ena::unify::{InPlaceUnificationTable, UnifyValue};
 use index_vec::IndexVec;
 use itertools::Itertools;
 
 use crate::{
-    ModScope, MultiMapExt, NotEnoughDimsReason, TypeUnificationError, TypingError, TypingResult,
-    error::Span,
-    indices::CallKey,
-    parser::ast::Ident,
-    typing::{
-        format::{TypeKeyRenderer, Types},
-        functions::{CallKind, FuncInstance, FuncType},
-        scope::{TypeScope, TypeScopeParts},
-        types::{Dim, DimKey, Scalar, Type},
+    ModScope, MultiMapExt, NotEnoughDimsReason, TypeUnificationError, TypingError, TypingResult, error::Span, indices::CallKey, parser::ast::Ident, typing::{
+        format::{TypeKeyRenderer, Types}, functions::{CallKind, FuncInstance, FuncType}, scope::{TypeScope, TypeScopeParts}, types::{Dim, DimKey, DimPrio, Priority, Scalar, Type},
     },
 };
 
@@ -117,12 +110,16 @@ pub fn solve_constraints(fs: &mut FuncScope) {
         .map(|c| (progress, c))
         .collect::<VecDeque<_>>();
     while let Some((constraint_progress, constraint)) = constraints.pop_front() {
-        match solve_constraint(fs, &constraint) {
-            Ok(ConstraintResolve::Keep) => constraints.push_back((progress, constraint)),
+        let res = solve_constraint(fs, &constraint);
+        match res {
+            Ok(ConstraintResolve::Keep) | Ok(ConstraintResolve::KeepProgress) => {
+                if matches!(res, Ok(ConstraintResolve::KeepProgress)) { progress += 1 };
+                constraints.push_back((progress, constraint));
+            }
             Ok(ConstraintResolve::Done) => progress += 1,
             Ok(ConstraintResolve::Replace(new)) => {
-                constraints.extend(new.into_iter().map(|c| (progress, c)));
                 progress += 1;
+                constraints.extend(new.into_iter().map(|c| (progress, c)));
             }
             Err(err) => fs.errors.push(err),
         }
@@ -135,10 +132,11 @@ pub fn solve_constraints(fs: &mut FuncScope) {
     fs.constraints = constraints.into_iter().map(|(_, c)| c).collect();
 }
 
-enum ConstraintResolve<'a> {
+enum ConstraintResolve<'ast> {
     Done,
     Keep,
-    Replace(Vec<Constraint<'a>>),
+    Replace(Vec<Constraint<'ast>>),
+    KeepProgress,
 }
 
 // TODO: can all of these be reduced to a type unification?
@@ -181,7 +179,7 @@ fn solve_constraint<'a, 'b>(
                 let scalar = elem.scalar;
                 let mut expected_array_dims = vec![fs.vals.context.dim.new_key(Dim::Constant(
                     len.try_into().expect("Array literal too big"),
-                ))];
+                ).into())];
                 expected_array_dims.extend(elem_dims);
 
                 let expected_array_ty = Type {
@@ -277,7 +275,7 @@ fn solve_constraint<'a, 'b>(
                 let expected_elem_dims = index
                     .iter()
                     .flat_map(|(index_type, _s)| match index_type {
-                        IndexDelta::New => Some(fs.vals.context.dim.new_key(Dim::Top)),
+                        IndexDelta::New => Some(fs.vals.context.dim.new_key(DimPrio::Top)),
                         IndexDelta::Keep => Some(arr_it.next().expect(reason)),
                         IndexDelta::Reduce => {
                             arr_it.next().expect(reason);
@@ -328,7 +326,6 @@ fn solve_constraint<'a, 'b>(
                 Ok(ConstraintResolve::Keep)
             }
         }
-        // TODO: break intomultiple dim merges once all types have set dimensionality
         Constraint::Merge(ref merge_constraint) => {
             let merge_keys = merge_constraint
                 .inputs
@@ -369,7 +366,7 @@ fn solve_constraint<'a, 'b>(
             let mut get_dim_keys =
                 |n_dims, ty_key: TypeKey, inner_span| -> Result<_, TypingError> {
                     let dims = (0..n_dims)
-                        .map(|_| fs.vals.context.dim.new_key(Dim::Top))
+                        .map(|_| fs.vals.context.dim.new_key(DimPrio::Top))
                         .collect_vec();
                     let scalar = fs.vals.context.scalar.new_key(Scalar::Top);
                     let ty = Type {
@@ -431,46 +428,97 @@ fn solve_constraint<'a, 'b>(
 
             Ok(ConstraintResolve::Replace(merge_dims))
         }
+        // TODO: Under what conditions can this constraint be `Done`?
         Constraint::MergeDim(ref merge_constraint, dim_idx) => {
-            let output_dim = fs.vals.context.dim.probe_value(merge_constraint.output.0);
-            match output_dim {
-                Dim::Top => return Ok(ConstraintResolve::Keep),
-                Dim::Constant(_) | Dim::Variable(_) => {}
-                Dim::Dynamic => return Ok(ConstraintResolve::Done),
-            }
+            let mut made_progress = false;
 
-            for ((input_dim, input_tk), span) in &merge_constraint.inputs {
-                // Need to store the source TypeKey with the span
-                fs.vals
-                    .context
-                    .dim
-                    .unify_var_var(merge_constraint.output.0, *input_dim)
-                    .map_err(|()| {
-                        let inner = fs.vals.probe_value(*input_tk);
-                        let outer = fs.vals.probe_value(merge_constraint.output.1);
-                        let n_dims = outer
-                            .dims
-                            .as_ref()
-                            .expect("MergeDim is only created once dims are locked")
-                            .len();
-                        let mut dims = vec![false; n_dims];
-                        dims[dim_idx] = true;
+            let output_key = merge_constraint.output.0;
+            let output_dim = fs.vals.context.dim.probe_value(output_key);
+
+            let input_dim = merge_constraint.inputs.iter().map(|((dk, _tk), _sp)| {
+                fs.vals.context.dim.probe_value(*dk)
+            }).try_fold(DimPrio::Top, |l, r| {
+                DimPrio::unify_values(&l, &r, &mut ())
+            });
+
+            let to_inputs = match output_dim {
+                DimPrio::Top | DimPrio::Dynamic => None,
+                DimPrio::Constant(_, _) | DimPrio::Variable(_, _)
+                    => Some(output_dim),
+            };
+            if let Some(dim) = to_inputs {
+                for ((dk, tk), sp) in merge_constraint.inputs.iter() {
+                    let initial_dim = fs.vals.context.dim.probe_value(*dk);
+                    fs.vals.context.dim.unify_var_value(*dk, dim).map_err(|()| {
                         let e = TypeUnificationError {
-                            inner,
-                            outer,
+                            inner: *tk,
+                            outer: merge_constraint.output.1,
                             scalar: false,
                             dimensionality: false,
-                            dims,
+                            dims: vec![dim_idx],
                         };
-                        e.render(
-                            &mut fs.vals,
-                            span.clone(),
-                            merge_constraint.output_span.clone(),
-                        )
+                        e.deref(&mut fs.vals)
+                        .render(&mut fs.vals, sp.clone(), merge_constraint.output_span.clone())
                     })?;
+                    made_progress |= fs.vals.context.dim.probe_value(*dk) != initial_dim;
+                }
             }
 
-            Ok(ConstraintResolve::Done)
+            let to_output = match input_dim {
+                Ok(DimPrio::Top) => None,
+                Ok(d @ DimPrio::Constant(_, _)) | Ok(d @ DimPrio::Variable(_, _))
+                    => Some(d.max_priority(Priority::Assignment)),
+                Ok(DimPrio::Dynamic) | Err(_) => Some(DimPrio::Dynamic),
+            };
+            if let Some(dim) = to_output {
+                let initial_dim = fs.vals.context.dim.probe_value(merge_constraint.output.0);
+                fs.vals.context.dim.unify_var_value(merge_constraint.output.0, dim).map_err(|()| {
+                    // TODO: this could be better
+                    let outer = fs.vals.probe_value(merge_constraint.output.1);
+                    let mut inner = outer.clone();
+                    let dk = fs.vals.context.dim.new_key(dim);
+                    inner.dims.as_mut().expect("Dims must be locked by now")[dim_idx] = dk;
+                    let e = TypeUnificationError {
+                        inner,
+                        outer,
+                        scalar: false,
+                        dimensionality: false,
+                        dims: vec![dim_idx],
+                    };
+                    let sp = &merge_constraint.output_span;
+                    e.render(&mut fs.vals, sp.clone(), sp.clone())
+                })?;
+                made_progress |= fs.vals.context.dim.probe_value(merge_constraint.output.0) != initial_dim;
+            }
+
+            let input_share = match to_output {
+                None | Some(DimPrio::Top) | Some(DimPrio::Dynamic) => None,
+                Some(d @ DimPrio::Constant(_, _)) | Some(d @ DimPrio::Variable(_, _))
+                    => Some(d.max_priority(Priority::Sibling)),
+            };
+            if let Some(dim) = input_share {
+                for ((dk, tk), sp) in merge_constraint.inputs.iter() {
+                    let initial_dim = fs.vals.context.dim.probe_value(*dk);
+                    fs.vals.context.dim.unify_var_value(*dk, dim).map_err(|()| {
+                        let e = TypeUnificationError {
+                            inner: *tk,
+                            outer: merge_constraint.output.1,
+                            scalar: false,
+                            dimensionality: false,
+                            dims: vec![dim_idx],
+                        };
+                        e.deref(&mut fs.vals)
+                        .render(&mut fs.vals, sp.clone(), merge_constraint.output_span.clone())
+                    })?;
+                    made_progress |= fs.vals.context.dim.probe_value(*dk) != initial_dim;
+                }
+            }
+
+            if made_progress {
+                Ok(ConstraintResolve::KeepProgress)
+            } else {
+                Ok(ConstraintResolve::Keep)
+            }
         }
     }
 }
@@ -632,7 +680,7 @@ fn unify_vectored_fn_call<'ast>(
     let instance = func_ty.instantiate(&mut ts);
     dbg!(ts.vals.render_func(&instance));
 
-    let vectored_dim_keys = iter::repeat_with(|| ts.vals.context.dim.new_key(Dim::Top))
+    let vectored_dim_keys = iter::repeat_with(|| ts.vals.context.dim.new_key(DimPrio::Top))
         .take(vectored_dims)
         .collect_vec();
 

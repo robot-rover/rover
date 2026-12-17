@@ -5,15 +5,8 @@ use itertools::Itertools;
 use multimap::MultiMap;
 
 use crate::{
-    TypingError, TypingResult,
-    indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey},
-    parser::ast::*,
-    typing::{
-        constraints::MergeConstraint,
-        format::TypeRenderer,
-        functions::{CallKind, FuncType, ModuleFnKind},
-        types::{DimKey, ResolvedType},
-        variable::PreVariableRef,
+    TypingError, TypingResult, indices::{CallKey, DimVarKey, GlobalVarKey, LocalVarKey, ModuleFnKey}, parser::ast::*, typing::{
+        constraints::MergeConstraint, format::TypeRenderer, functions::{CallKind, FuncType, ModuleFnKind}, types::{DimKey, DimPrio, ResolvedType}, variable::PreVariableRef,
     },
 };
 
@@ -95,7 +88,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     ) -> TypingResult<DimKey> {
         match &dim.kind {
             &SrcDimKind::Sized(size) => u32::try_from(size)
-                .map(|s| self.vals.context.dim.new_key(Dim::Constant(s)))
+                .map(|s| self.vals.context.dim.new_key(Dim::Constant(s).into()))
                 .map_err(|_| TypingError::FixedDimTooLarge(size, dim.span.clone())),
             SrcDimKind::Generic(ident) => {
                 let op = self.vals_vis.entry(ident.name.as_str());
@@ -106,7 +99,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                             .context
                             .new_type(Scalar::Integral, Some(Vec::new()));
                         let tk = self.vals.new_key(ty);
-                        let dk = self.vals.context.dim.new_key(Dim::Top);
+                        let dk = self.vals.context.dim.new_key(DimPrio::Top);
                         v.insert((PreVariableRef::Dim(dk), tk));
                         Ok(dk)
                     }
@@ -120,7 +113,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
             }
             SrcDimKind::Elided => {
                 assert!(allow_out);
-                Ok(self.vals.context.dim.new_key(Dim::Top))
+                Ok(self.vals.context.dim.new_key(DimPrio::Top))
             }
         }
     }
@@ -151,7 +144,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
                             self.errors.push(e)
                         }
                     })
-                    .unwrap_or_else(|()| self.vals.context.dim.new_key(Dim::Top))
+                    .unwrap_or_else(|()| self.vals.context.dim.new_key(DimPrio::Top))
             })
             .collect_vec();
 
@@ -234,7 +227,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
     pub fn new_parsed_dim(&mut self, ident: &'ast str, dim: DimVarKey) {
         let ty = self.vals.context.scalar(Scalar::Integral);
         let tk = self.typed_key(ty);
-        let dk = self.vals.context.dim.new_key(Dim::Variable(dim));
+        let dk = self.vals.context.dim.new_key(Dim::Variable(dim).into());
         self.vals_vis.insert(ident, (PreVariableRef::Dim(dk), tk));
     }
 
@@ -246,7 +239,7 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         let scalar = self.vals.context.scalar.new_key(ty.scalar);
         let dims = ty.dims.as_ref().map(|vec| {
             vec.iter()
-                .map(|&dim| self.vals.context.dim.new_key(dim))
+                .map(|&dim| self.vals.context.dim.new_key(dim.into()))
                 .collect()
         });
         self.typed_key(Type { scalar, dims })

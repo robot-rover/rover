@@ -190,7 +190,7 @@ fn typify_expression(
             let vr = match ident_ref.var_key.get() {
                 // TODO: validate that dim isn't Top here?
                 Some(PreVariableRef::Dim(dk)) => {
-                    VariableRef::Dim(fs.vals.context.dim.probe_value(dk))
+                    VariableRef::Dim(fs.vals.context.dim.probe_value(dk).into())
                 }
                 Some(PreVariableRef::Local(lvk)) => VariableRef::Local(lvk),
                 Some(PreVariableRef::Global(gvk)) => VariableRef::Global(gvk),
@@ -260,7 +260,7 @@ fn typify_expression(
                                     .collect();
                                 let dims = dims
                                     .iter()
-                                    .map(|k| fs.vals.context.dim.probe_value(*k))
+                                    .map(|k| fs.vals.context.dim.probe_value(*k).into())
                                     .collect();
                                 (
                                     Some(Child::Program(

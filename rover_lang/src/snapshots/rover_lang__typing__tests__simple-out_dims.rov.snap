@@ -128,13 +128,79 @@ functions:
                   scalar: Unit
                   dims: []
                 span: "#"
+      - Void:
+          body:
+            Call:
+              func:
+                Program:
+                  - 1
+                  - 0
+              args:
+                - body:
+                    Literal:
+                      Boolean: false
+                  typ:
+                    scalar: Boolean
+                    dims: []
+                  span: "#"
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Int: 0
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 1
+                  span: "#"
+                - body:
+                    Literal:
+                      Array:
+                        - body:
+                            Literal:
+                              Int: 1
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                        - body:
+                            Literal:
+                              Int: 2
+                          typ:
+                            scalar: Integral
+                            dims: []
+                          span: "#"
+                  typ:
+                    scalar: Integral
+                    dims:
+                      - Constant: 2
+                  span: "#"
+              dims:
+                - Constant: 1
+                - Constant: 2
+          typ:
+            scalar: Integral
+            dims:
+              - Variable: 4
+          span: "#"
     contracts: []
     callees:
       - - key: 1
           generics: []
         - start: 36
           end: 57
+      - - key: 2
+          generics:
+            - Integral
+        - start: 98
+          end: 124
     children_contract_map:
+      - []
       - []
     locals:
       - scalar: Integral
@@ -302,6 +368,94 @@ functions:
           - Variable: 0
       - scalar: Integral
         dims: []
+      - scalar: Integral
+        dims: []
+      - scalar: Integral
+        dims: []
+    errors: []
+  - name: select
+    is_pure: true
+    generics:
+      - name: T
+        span: "#"
+    named_dims:
+      - name: A
+        span: "#"
+      - name: B
+        span: "#"
+    args:
+      - - name: s
+          span: "#"
+        - scalar: Boolean
+          dims: []
+      - - name: a
+          span: "#"
+        - scalar:
+            TyVar: 0
+          dims:
+            - Variable: 0
+      - - name: b
+          span: "#"
+        - scalar:
+            TyVar: 0
+          dims:
+            - Variable: 1
+    ret_type:
+      scalar:
+        TyVar: 0
+      dims:
+        - Top
+    body:
+      - IfStmt:
+          key_span: "#"
+          cond:
+            body:
+              Ident:
+                Local: 0
+            typ:
+              scalar: Boolean
+              dims: []
+            span: "#"
+          body:
+            - Ret:
+                key_span: "#"
+                val:
+                  body:
+                    Ident:
+                      Local: 1
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims:
+                      - Variable: 0
+                  span: "#"
+          else_body:
+            - Ret:
+                key_span: "#"
+                val:
+                  body:
+                    Ident:
+                      Local: 2
+                  typ:
+                    scalar:
+                      TyVar: 0
+                    dims:
+                      - Variable: 1
+                  span: "#"
+    contracts: []
+    callees: []
+    children_contract_map: []
+    locals:
+      - scalar: Boolean
+        dims: []
+      - scalar:
+          TyVar: 0
+        dims:
+          - Variable: 0
+      - scalar:
+          TyVar: 0
+        dims:
+          - Variable: 1
       - scalar: Integral
         dims: []
       - scalar: Integral

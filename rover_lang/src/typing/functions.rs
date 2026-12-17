@@ -2,13 +2,8 @@ use index_vec::IndexVec;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    TypeKey,
-    indices::{DimVarKey, ModuleFnKey, ProgramFnKey},
-    typing::{
-        builtins::Builtin,
-        constraints::CallConstraint,
-        scope::TypeScopeParts,
-        types::{Dim, DimKey, ResolvedType, Scalar, ScalarKey, Type},
+    TypeKey, indices::{DimVarKey, ModuleFnKey, ProgramFnKey}, typing::{
+        builtins::Builtin, constraints::CallConstraint, scope::TypeScopeParts, types::{Dim, DimKey, DimPrio, ResolvedType, Scalar, ScalarKey, Type},
     },
 };
 
@@ -68,7 +63,7 @@ impl<'a, S> FuncType<S> {
         let dims = self
             .named_dims
             .indices()
-            .map(|_| ts.vals.context.dim.new_key(Dim::Top))
+            .map(|_| ts.vals.context.dim.new_key(DimPrio::Top))
             .collect::<IndexVec<DimVarKey, DimKey>>();
         let mut subst_type = |ty: &ResolvedType, allow_out_dim: bool| {
             let scalar = if let Scalar::TyVar(i) = ty.scalar {
@@ -83,10 +78,10 @@ impl<'a, S> FuncType<S> {
                 .iter()
                 .map(|&d| match d {
                     Dim::Variable(i) => dims[i],
-                    Dim::Constant(_) => ts.vals.context.dim.new_key(d),
-                    Dim::Dynamic if allow_out_dim => {
+                    Dim::Constant(_) => ts.vals.context.dim.new_key(d.into()),
+                    Dim::Top if allow_out_dim => {
                         let dvk = ts.dims.as_mut().unwrap().push(None);
-                        ts.vals.context.dim.new_key(Dim::Variable(dvk))
+                        ts.vals.context.dim.new_key(Dim::Variable(dvk).into())
                     }
                     Dim::Top | Dim::Dynamic => unreachable!(),
                 })

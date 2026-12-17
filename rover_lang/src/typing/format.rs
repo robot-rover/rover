@@ -34,7 +34,7 @@ impl TypeRenderer for TypeContext {
         let dims = ty
             .dims
             .as_ref()
-            .map(|dims| dims.iter().map(|&dim| self.dim.probe_value(dim)).collect());
+            .map(|dims| dims.iter().map(|&dim| self.dim.probe_value(dim).into()).collect());
 
         ResolvedType { scalar, dims }
     }

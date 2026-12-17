@@ -1,9 +1,11 @@
+use std::cmp::{Ordering, max, min};
+
 use ena::unify::{InPlace, InPlaceUnificationTable, Snapshot, UnifyKey, UnifyValue};
 use itertools::Itertools;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{error::Span, indices::DimVarKey, typing::format::TypeRenderer};
+use crate::{error::Span, indices::DimVarKey, typing::format::{TypeKeyRenderer, TypeRenderer}};
 
 macro_rules! impl_unify_key {
     ($type:ty, $val:ty, $tag:expr) => {
@@ -73,6 +75,13 @@ impl UnifyValue for Scalar {
 pub struct ScalarKey(u32);
 impl_unify_key!(ScalarKey, Scalar, "ScalarKey");
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Priority {
+    Sibling = 0,
+    Assignment = 1,
+    Declaration = 2,
+}
+
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Dim {
     Top,
@@ -81,35 +90,90 @@ pub enum Dim {
     Dynamic,
 }
 
-impl Dim {
-    // pub fn subst_ty_vars(self, dim_args: &IndexSlice<DimVarKey, [Dim]>) -> Dim {
-    //     match self {
-    //         Dim::Variable(idx) => dim_args[idx],
-    //         other => other,
-    //     }
-    // }
-    //
-    // pub fn variable(idx: usize) -> Self {
-    //     Dim::Variable(idx.into())
-    // }
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum DimPrio {
+    Top,
+    Constant(u32, Priority),
+    Variable(DimVarKey, Priority),
+    Dynamic,
 }
 
-impl UnifyValue for Dim {
+impl DimPrio {
+    pub fn priority(&self) -> Option<Priority> {
+        match *self {
+            DimPrio::Top => None,
+            DimPrio::Constant(_, prio) => Some(prio),
+            DimPrio::Variable(_, prio) => Some(prio),
+            DimPrio::Dynamic => None,
+        }
+    }
+
+    pub fn max_priority(&self, priority: Priority) -> Self {
+        match *self {
+            DimPrio::Top | DimPrio::Dynamic => unreachable!(),
+            DimPrio::Constant(c, p) => DimPrio::Constant(c, min(p, priority)),
+            DimPrio::Variable(dvk, p) => DimPrio::Variable(dvk, min(p, priority)),
+        }
+    }
+}
+
+impl From<DimPrio> for Dim {
+    fn from(value: DimPrio) -> Self {
+        match value {
+            DimPrio::Top => Dim::Top,
+            DimPrio::Constant(c, _) => Dim::Constant(c),
+            DimPrio::Variable(dvk, _) => Dim::Variable(dvk),
+            DimPrio::Dynamic => Dim::Dynamic,
+        }
+    }
+}
+
+impl From<Dim> for DimPrio {
+    fn from(value: Dim) -> Self {
+        match value {
+            Dim::Top => DimPrio::Top,
+            Dim::Constant(c) => DimPrio::Constant(c, Priority::Declaration),
+            Dim::Variable(dvk) => DimPrio::Variable(dvk, Priority::Declaration),
+            Dim::Dynamic => DimPrio::Dynamic,
+        }
+    }
+}
+
+impl UnifyValue for DimPrio {
     type Error = ();
     type Context = ();
     fn unify_values(value1: &Self, value2: &Self, _context: &mut ()) -> Result<Self, Self::Error> {
-        match [*value1, *value2] {
-            [Dim::Top, d] | [d, Dim::Top] => Ok(d),
-            [Dim::Constant(c1), Dim::Constant(c2)] if c1 == c2 => Ok(Dim::Constant(c1)),
-            [Dim::Variable(v1), Dim::Variable(v2)] if v1 == v2 => Ok(Dim::Variable(v1)),
-            _ => Err(()),
+        if let (DimPrio::Top, other) | (other, DimPrio::Top) = (*value1, *value2) {
+            return Ok(other);
         }
+        if let (Some(p1), Some(p2)) = (value1.priority(), value2.priority()) {
+            match p1.cmp(&p2) {
+                Ordering::Less => { return Ok(*value2) },
+                Ordering::Equal => {},
+                Ordering::Greater => { return Ok(*value1) },
+            }
+        }
+        if let (DimPrio::Constant(c1, p1), DimPrio::Constant(c2, p2)) = (*value1, *value2) && c1 == c2 {
+            return Ok(DimPrio::Constant(c1, max(p1, p2)));
+        }
+        if let (DimPrio::Variable(v1, p1), DimPrio::Variable(v2, p2)) = (*value1, *value2) && v1 == v2 {
+            return Ok(DimPrio::Variable(v1, max(p1, p2)));
+        }
+        if let (DimPrio::Dynamic, other) | (other, DimPrio::Dynamic) = (*value1, *value2) {
+            if other == DimPrio::Dynamic {
+                return Ok(DimPrio::Dynamic);
+            }
+            if let Some(prio) = other.priority() && prio < Priority::Declaration {
+                return Ok(DimPrio::Dynamic);
+            }
+        }
+        Err(())
     }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DimKey(u32);
-impl_unify_key!(DimKey, Dim, "DimKey");
+impl_unify_key!(DimKey, DimPrio, "DimKey");
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Type {
@@ -183,7 +247,7 @@ type TypeContextSnapshot = (Snapshot<InPlace<DimKey>>, Snapshot<InPlace<ScalarKe
 impl TypeContext {
     pub fn new_type(&mut self, scalar: Scalar, dims: Option<Vec<Dim>>) -> Type {
         let scalar = self.scalar.new_key(scalar);
-        let dims = dims.map(|v| v.into_iter().map(|d| self.dim.new_key(d)).collect());
+        let dims = dims.map(|v| v.into_iter().map(|d| self.dim.new_key(d.into())).collect());
         Type { scalar, dims }
     }
 
@@ -234,7 +298,27 @@ pub struct TypeUnificationError<T> {
     // number of dimensions don't match
     pub dimensionality: bool,
     // Dims don't match
-    pub dims: Vec<bool>,
+    pub dims: Vec<usize>,
+}
+
+impl TypeUnificationError<TypeKey> {
+    pub fn deref<R: TypeKeyRenderer>(
+        self,
+        renderer: &mut R
+    ) -> TypeUnificationError<Type> {
+        let Self {
+            inner,
+            outer,
+            scalar,
+            dimensionality,
+            dims,
+        } = self;
+        let inner = renderer.get_ty(inner);
+        let outer = renderer.get_ty(outer);
+        TypeUnificationError {
+            inner, outer, scalar, dimensionality, dims
+        }
+    }
 }
 
 impl TypeUnificationError<Type> {
@@ -299,26 +383,22 @@ impl UnifyValue for Type {
                         Err(()) => Err(idx),
                     })
                     .partition_result();
-                Ok((Some(oks), errs, d1.len()))
+                Ok((Some(oks), errs))
             }
         } else {
-            Ok((d1.as_ref().or(d2.as_ref()).cloned(), vec![], 0))
+            Ok((d1.as_ref().or(d2.as_ref()).cloned(), vec![]))
         };
 
         match (scalar, dims) {
-            (Ok(scalar), Ok((dims, dim_errs, _ndim))) if dim_errs.is_empty() => {
+            (Ok(scalar), Ok((dims, dim_errs))) if dim_errs.is_empty() => {
                 context.commit(snapshot);
                 Ok(Type { scalar, dims })
             }
             (scalar_res, dims_res) => {
                 let scalar = scalar_res.is_err();
                 let (dimensionality, dims) = match dims_res {
-                    Ok((_dims, errs, len)) => {
-                        let mut dims = vec![false; len];
-                        for err in errs {
-                            dims[err] = true
-                        }
-                        (false, dims)
+                    Ok((_dims, errs)) => {
+                        (false, errs)
                     }
                     Err(()) => (true, vec![]),
                 };

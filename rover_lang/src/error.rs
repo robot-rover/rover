@@ -261,13 +261,11 @@ pub fn render_typing_mismatch<'a>(
     if error.dimensionality {
         builder = builder.with_note("The types have a conflicting number of dimensions");
     }
-    if error.dims.iter().any(|&b| b) {
+    if !error.dims.is_empty() {
         let mismatches = error
             .dims
             .iter()
-            .enumerate()
-            .filter(|&(_idx, &b)| b)
-            .map(|(idx, _b)| format!("{}", idx))
+            .map(|idx| format!("{}", idx))
             .collect_vec();
         builder = builder.with_note(format!(
             "Dimension(s) {} of the types conflict",
