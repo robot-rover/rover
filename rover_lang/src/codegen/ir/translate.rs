@@ -10,7 +10,7 @@ use crate::codegen::type_lowering::{INTEGRAL, RtTyDim, ToRtType};
 use crate::indices::{ChildFnKey, ContractKey, DimVarKey, LocalVarKey, ProgramFnKey};
 use crate::tst::ProgramFnCall;
 use crate::unique_index_vec::UniqueIndexVec;
-use crate::{ResolvedType, Scalar};
+use crate::{Dim, ResolvedType, Scalar};
 use crate::{VariableRef, parser::ast::AssignType, tst};
 
 pub const INTEGER_SUB: CallTarget = CallTarget::Builtin(Builtin::BinaryNumeric {
@@ -329,7 +329,16 @@ impl<'a> FunctionTranslator<'a> {
     fn translate_expr(&mut self, expr: &tst::Expression, dest: PlaceKey) {
         let ty = &expr.typ;
         let ty_key = self.types.insert(ty.to_rt_type(&self));
-        assert_eq!(ty_key, self.places[dest]);
+        if ty_key != self.places[dest] {
+            let expr_ty = self.types.get(ty_key);
+            let dest_ty = self.types.get(self.places[dest]);
+            match (expr_ty, dest_ty) {
+                (RtType::Array(expr_elem, expr_dims),
+                 RtType::Array(dest_elem, dest_dims))
+                if expr_elem == dest_elem && expr_dims.len() == dest_dims.len() => {},
+                _ => panic!("Incompatible `RtType`s! dest: {:?}, expr: {:?}", dest_ty, expr_ty),
+            }
+        }
 
         match &expr.body {
             tst::ExpressionBody::Literal(literal) => self.translate_lit(literal, dest),
@@ -364,7 +373,7 @@ impl<'a> FunctionTranslator<'a> {
         let mut arr = self.translate_expr_new(&indexed.array);
 
         // TODO: handle indexing to a scalar
-        let (dest_dims, _dest_indirect) = match self.types.get(self.places[dest]) {
+        let (dest_dims, dest_indirect) = match self.types.get(self.places[dest]) {
             RtType::Unit => todo!(),
             RtType::Primitive(_) => (Vec::new(), false),
             RtType::Array(_rt_type, rt_ty_dims) => (rt_ty_dims.clone(), true),
@@ -457,7 +466,7 @@ impl<'a> FunctionTranslator<'a> {
                 });
                 dest
             })
-            .unwrap();
+            .unwrap_or_else(|| self.imm_new(&Scalar::Integral, Immediate::Int(1)));
         self.push(Instr::Alloc {
             lengths: output_dims,
             dest,
@@ -621,7 +630,14 @@ impl<'a> FunctionTranslator<'a> {
                 self.push(Instr::Move { src, dest })
             }
             VariableRef::Global(_global_var_key) => todo!(),
-            VariableRef::Dim(_dim_key) => todo!(),
+            VariableRef::Dim(Dim::Constant(c)) => {
+                self.imm(dest, Immediate::Int(c as i64));
+            },
+            VariableRef::Dim(Dim::Variable(v)) => {
+                let src = self.dim_place(v);
+                self.push(Instr::Move { src, dest });
+            },
+            VariableRef::Dim(_) => panic!(),
         }
     }
 

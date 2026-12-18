@@ -6,7 +6,12 @@ functions:
   - name: main
     is_pure: false
     generics: []
-    named_dims: []
+    named_dims:
+      - ~
+      - ~
+      - ~
+      - ~
+      - ~
     args: []
     ret_type:
       scalar: Unit
@@ -215,6 +220,8 @@ functions:
     named_dims:
       - name: N
         span: "#"
+      - ~
+      - ~
     args:
       - - name: ns
           span: "#"

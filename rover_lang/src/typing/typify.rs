@@ -51,7 +51,7 @@ pub fn typify_function<'ast>(
         .map(|((name, _), (_, typ))| (name.clone(), typ.clone()))
         .collect::<Vec<_>>();
 
-    let named_dims = func_type.named_dims.iter().map(|&id| id.clone()).collect();
+    let named_dims = fs.dims.iter().cloned().collect();
 
     // TODO: don't clone here when resolve and friends can be called on just `vals`
     let locals = fs

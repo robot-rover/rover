@@ -43,7 +43,7 @@ impl From<&Index> for IndexDelta {
 pub type TypeVis<'ast> = im::HashMap<&'ast str, Scalar>;
 // TODO: maybe this shouldn't have a TypeKey, get from globals/locals instead?
 pub type ValVis<'ast> = im::HashMap<&'ast str, (PreVariableRef, TypeKey)>;
-pub type DimVars<'ast> = IndexVec<DimVarKey, Option<&'ast str>>;
+pub type DimVars<'ast> = IndexVec<DimVarKey, Option<Ident>>;
 
 pub struct TypeScopeParts<'a, 'ast> {
     pub types_vis: &'a mut TypeVis<'ast>,
@@ -264,10 +264,6 @@ impl<'a, 'ast> TypeScopeParts<'a, 'ast> {
         self.vals.context.rollback_to(context_snapshot);
 
         ret_val
-    }
-
-    pub fn new_dim_var(&mut self, name: Option<&'ast str>) -> DimVarKey {
-        self.dims.as_mut().unwrap().push(name)
     }
 }
 

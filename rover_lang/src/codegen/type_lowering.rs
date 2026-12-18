@@ -258,9 +258,8 @@ impl ToRtType for ResolvedType {
             .iter()
             .map(|&d| match d {
                 Dim::Variable(dvk) => RtTyDim::Place(builder.dim_place(dvk)),
-                // Dim::Variable(VariableRef::Local(lvk)) => RtTyDim::Place(builder.get_place_of_local(lvk)),
-                // Dim::Variable(VariableRef::Global(_gvk)) => todo!(),
-                Dim::Top => panic!(),
+                // Should only be present in return types
+                Dim::Top => RtTyDim::Dynamic,
                 Dim::Constant(n) => RtTyDim::Const(n),
                 Dim::Dynamic => RtTyDim::Dynamic,
             })

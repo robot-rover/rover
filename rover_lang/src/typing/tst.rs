@@ -162,7 +162,7 @@ pub struct FuncDef {
     pub name: String,
     pub is_pure: bool,
     pub generics: Vec<Ident>,
-    pub named_dims: IndexVec<DimVarKey, Ident>,
+    pub named_dims: IndexVec<DimVarKey, Option<Ident>>,
     pub args: Vec<(Ident, ResolvedType)>,
     pub ret_type: ResolvedType,
     pub body: Vec<Statement>,

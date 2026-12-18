@@ -487,6 +487,7 @@ functions:
     named_dims:
       - name: N
         span: "#"
+      - ~
     args:
       - - name: a
           span: "#"
@@ -659,6 +660,8 @@ functions:
         span: "#"
       - name: K
         span: "#"
+      - ~
+      - ~
     args:
       - - name: a
           span: "#"
@@ -998,7 +1001,9 @@ functions:
   - name: test
     is_pure: false
     generics: []
-    named_dims: []
+    named_dims:
+      - ~
+      - ~
     args: []
     ret_type:
       scalar: Unit
@@ -1158,6 +1163,7 @@ functions:
     named_dims:
       - name: N
         span: "#"
+      - ~
     args:
       - - name: a
           span: "#"

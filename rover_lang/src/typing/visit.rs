@@ -43,8 +43,8 @@ pub fn visit_function<'ast, 'm>(
             .new_parsed_type(&ident.name, Scalar::ty_var(idx));
     }
 
-    for (idx, ident) in func_ty.named_dims.iter_enumerated() {
-        let key = fs.dims.push(Some(ident.name.as_str()));
+    for (idx, &ident) in func_ty.named_dims.iter_enumerated() {
+        let key = fs.dims.push(Some(ident.clone()));
         assert_eq!(key, idx);
         fs.as_scope().new_parsed_dim(&ident.name, idx);
     }

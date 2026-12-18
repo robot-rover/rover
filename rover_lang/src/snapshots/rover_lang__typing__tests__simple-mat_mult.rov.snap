@@ -156,6 +156,8 @@ functions:
         span: "#"
       - name: K
         span: "#"
+      - ~
+      - ~
     args:
       - - name: a
           span: "#"
@@ -500,6 +502,7 @@ functions:
     named_dims:
       - name: N
         span: "#"
+      - ~
     args:
       - - name: a
           span: "#"
